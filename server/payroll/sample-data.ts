@@ -1,0 +1,39 @@
+import { DEFAULT_RATES, emptyHours } from "./award";
+import type { AppState, Employee } from "./types";
+
+const clone = <T,>(o: T): T => JSON.parse(JSON.stringify(o)) as T;
+
+/** Fictional demo employees. 123 456 782 is a common test TFN. */
+export const SAMPLE_EMPLOYEES: readonly Employee[] = [
+  { id: "E001", name: "Mia Chen", title: "Sales assistant", type: "ft", cls: "Retail Employee Level 2", basis: "salary", salary: 63232, hourly: 0, hpw: 38, loadOn: true, loadPct: 17.5, bonus: 300, tfn: "123456782", resident: true, tft: true, help: false, fund: "Sample Super Fund", member: "88001234", shown: [], hrs: { ...emptyHours(), ord: 52, sat: 8, al: 8, pl: 8, ot1: 3, ot2: 1 } },
+  { id: "E002", name: "Leo Park", title: "Store assistant", type: "pt", cls: "Retail Employee Level 1", basis: "hourly", salary: 0, hourly: 33, hpw: 20, loadOn: true, loadPct: 17.5, bonus: 0, tfn: "876543210", resident: true, tft: true, help: true, fund: "Sample Super Fund", member: "88004417", shown: [], hrs: { ...emptyHours(), ord: 20, eve: 4, sun: 8, phnw: 8 } },
+  { id: "E003", name: "Zara Ali", title: "Casual retail assistant", type: "cas", cls: "Retail Employee Level 1", basis: "hourly", salary: 0, hourly: 30, hpw: 0, loadOn: false, loadPct: 17.5, bonus: 0, tfn: "", resident: true, tft: false, help: false, fund: "", member: "", shown: [], hrs: { ...emptyHours(), ord: 20, sat: 8, sun: 6 } },
+  { id: "E004", name: "Priya Shah", title: "Visual merchandiser", type: "ft", cls: "Retail Employee Level 3", basis: "hourly", salary: 0, hourly: 30, hpw: 38, loadOn: true, loadPct: 17.5, bonus: 0, tfn: "123456789", resident: true, tft: true, help: false, fund: "Sample Super Fund", member: "88007720", shown: [], hrs: { ...emptyHours(), ord: 60, lsl: 8, ul: 8 } },
+];
+
+export const defaultState = (): AppState => ({
+  settings: { freq: "fortnightly", start: "2026-11-16", pay: "2026-12-02", rates: clone(DEFAULT_RATES) },
+  emps: clone(SAMPLE_EMPLOYEES) as Employee[],
+  sel: "E001",
+  view: "runs",
+  run: null,
+  step: 1,
+  showIssues: false,
+  pane: { open: false, flow: true, w: 440 },
+});
+
+/**
+ * What a company starts with before anything is saved: the same settings, no employees (TAXUP, user decision
+ * 2026-12-01). The company or its CA adds employees; "Reset sample data" still loads the demo employees.
+ */
+export const emptyState = (): AppState => ({ ...defaultState(), emps: [], sel: "" });
+
+/** A blank full-time employee with the next free ID (E005, E006…). */
+export function newEmployee(existing: readonly Employee[]): Employee {
+  let n = existing.length + 1;
+  let id: string;
+  do {
+    id = "E" + String(n++).padStart(3, "0");
+  } while (existing.some((e) => e.id === id));
+  return { id, name: "New employee", title: "", type: "ft", cls: "Retail Employee Level 1", basis: "hourly", salary: 0, hourly: 28, hpw: 38, loadOn: true, loadPct: 17.5, bonus: 0, tfn: "", resident: true, tft: true, help: false, fund: "", member: "", shown: ["ord"], inc: true, hrs: emptyHours() };
+}

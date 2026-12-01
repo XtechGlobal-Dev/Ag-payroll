@@ -1,0 +1,14 @@
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+npm-debug.log*
+
+# local data written by the backend store
+server/data/*.json
+
+# secrets (DATABASE_URL, AUTH_SECRET); .env.example is the template
+.env
+.env.local
+.playwright-mcp/

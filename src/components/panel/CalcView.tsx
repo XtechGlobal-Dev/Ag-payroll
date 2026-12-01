@@ -1,0 +1,165 @@
+import type { ReactNode } from "react";
+import { hours, money, r2, sumAmounts, type Computation, type Employee, type PayLine, type PayFrequency } from "@server/payroll";
+
+/** Calculation view: five plain steps, always open. */
+export function CalcView({ e, c, freq }: { e: Employee; c: Computation; freq: PayFrequency }) {
+  const first = (e.name || "Employee").split(" ")[0];
+
+  return (
+    <div className="cx">
+      <RateStep e={e} c={c} first={first} />
+      <HoursStep e={e} c={c} freq={freq} />
+      <Step n={3} t="Price each line" d="Hours × rate for every line. The tag shows whether super will apply.">
+        <div className="cx-box">
+          {c.all.length ? (
+            c.all.map((L) => (
+              <Row key={L.k} k={<>{L.l}<Tag L={L} /></>} f={L.expr} v={money(L.amt)} cls={L.ote ? "" : L.amt ? "no" : ""} />
+            ))
+          ) : (
+            <div className="cx-r">
+              <span className="k muted">No hours yet. Add them in steps 5 and 6.</span>
+            </div>
+          )}
+        </div>
+      </Step>
+      <GrossStep c={c} />
+      <Step n={5} t="Split for super" d="Super is calculated later, on ordinary time earnings (OTE) only. Overtime is left out.">
+        <div className="cx-box">
+          <Row k="Gross pay" v={money(c.gross)} />
+          <Row k="Less: no super" f={c.nonOte ? "overtime" : "nothing this period"} v={"− " + money(c.nonOte)} cls="no" />
+          <Row k="Super applies on (OTE)" f={`${money(c.gross)} − ${money(c.nonOte)}`} v={money(c.ote)} cls="res yes" />
+        </div>
+        <div className="cx-note info">
+          Next module: super = 12% of {money(c.ote)}, and PAYG tax on {money(c.gross)}.
+        </div>
+      </Step>
+    </div>
+  );
+}
+
+function RateStep({ e, c, first }: { e: Employee; c: Computation; first: string }) {
+  if (c.salaried) {
+    const salary = +e.salary || 0;
+    const wk = r2(salary / 52);
+    return (
+      <Step n={1} t="Find the hourly rate" d={`${first} is on a yearly salary, so we turn it into an hourly rate.`}>
+        <div className="cx-box">
+          <Row k="Yearly salary" v={money(salary)} />
+          <Row k="Per week" f={`${money(salary)} ÷ 52 weeks`} v={money(wk)} />
+          <Row k="Per hour" f={`${money(wk)} ÷ ${hours(c.hpw)} hours`} v={money(c.base)} cls="res" />
+        </div>
+      </Step>
+    );
+  }
+  if (c.cas) {
+    return (
+      <Step n={1} t="Find the hourly rate" d={`${first} is casual: the award base rate plus 25% casual loading.`}>
+        <div className="cx-box">
+          <Row k="Base rate" f="from the award level" v={money(c.base)} />
+          <Row k="Casual weekday rate" f={`${money(c.base)} × 125%`} v={money(r2(c.base * 1.25))} cls="res" />
+        </div>
+      </Step>
+    );
+  }
+  return (
+    <Step n={1} t="Find the hourly rate" d={`${first} is paid by the hour, so the rate comes straight from the award or contract.`}>
+      <div className="cx-box">
+        <Row k="Hourly rate" f="award level or contract" v={money(c.base)} cls="res" />
+      </div>
+    </Step>
+  );
+}
+
+function HoursStep({ e, c, freq }: { e: Employee; c: Computation; freq: PayFrequency }) {
+  if (c.cas) {
+    return (
+      <Step n={2} t="Check the hours" d="Casuals have no fixed hours. They're paid for every hour worked (at least 3 hours a shift).">
+        <div className="cx-box">
+          <Row k="Hours worked" v={hours(c.ordW) + " hrs"} cls="res" />
+          {c.otH ? <Row k="Overtime (extra)" v={hours(c.otH) + " hrs"} cls="no" /> : null}
+        </div>
+      </Step>
+    );
+  }
+  const expected = c.expected ?? 0;
+  const ok = Math.abs(c.counted - expected) < 0.01;
+  const d = r2(c.counted - expected);
+  return (
+    <Step
+      n={2}
+      t="Check the hours"
+      d={`${e.type === "ft" ? "Full-time" : "Part-time"} hours this ${freq.replace("ly", "")} must add up to ${hours(expected)}. Paid and unpaid leave count towards them.`}
+    >
+      <div className="cx-box">
+        <Row k="Expected ordinary hours" f={`${hours(c.hpw)} hrs × ${hours(r2(c.weeks))} week${c.weeks === 1 ? "" : "s"}`} v={hours(expected) + " hrs"} />
+        <Row k="Worked" v={hours(c.ordW) + " hrs"} />
+        <Row k="Paid leave" v={hours(c.paidL) + " hrs"} />
+        <Row k="Unpaid leave" v={hours(c.unpaidH) + " hrs"} />
+        <Row k="Total" f={`${hours(c.ordW)} + ${hours(c.paidL)} + ${hours(c.unpaidH)}`} v={hours(c.counted) + " hrs"} cls="res" />
+      </div>
+      <div className={`cx-note ${ok ? "ok" : "warn"}`}>
+        {ok
+          ? `✓ Matches the ${hours(expected)} expected hours.`
+          : d > 0
+            ? `! ${hours(d)} hrs too many. Extra hours should be entered as overtime.`
+            : `! ${hours(-d)} hrs short. Add unpaid leave or check the timesheet.`}
+      </div>
+      {c.otH ? <div className="cx-note info">Plus {hours(c.otH)} hrs of overtime, on top of the ordinary hours.</div> : null}
+    </Step>
+  );
+}
+
+function GrossStep({ c }: { c: Computation }) {
+  const work = c.lines.filter((L) => L.kind === "work" && L.h > 0);
+  const ot = c.lines.filter((L) => L.kind === "ot" && L.h > 0);
+  const lv = c.lines.filter((L) => L.kind === "leave" && L.h > 0);
+  const parts = (
+    [
+      ["Ordinary hours + penalties", sumAmounts(work)],
+      ["Overtime", sumAmounts(ot)],
+      ["Paid leave", sumAmounts(lv)],
+      ["Leave loading", c.loading ? c.loading.amt : 0],
+      ["Bonus", c.bonus ? c.bonus.amt : 0],
+    ] as Array<[string, number]>
+  ).filter((x) => x[1] > 0);
+  return (
+    <Step n={4} t="Add up gross pay" d="Everything earned this period, before tax.">
+      <div className="cx-box">
+        {parts.map(([k, v]) => (
+          <Row key={k} k={k} v={money(v)} cls={k === "Overtime" ? "no" : ""} />
+        ))}
+        <Row k="Gross pay" f={parts.map((x) => money(x[1])).join(" + ")} v={money(c.gross)} cls="res" />
+      </div>
+    </Step>
+  );
+}
+
+function Step({ n, t, d, children }: { n: number; t: string; d: string; children: ReactNode }) {
+  return (
+    <div className="cx-step">
+      <span className="cx-n">{n}</span>
+      <div style={{ minWidth: 0 }}>
+        <div className="cx-t">{t}</div>
+        <div className="cx-d">{d}</div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function Row({ k, f, v, cls = "" }: { k: ReactNode; f?: string; v: string; cls?: string }) {
+  return (
+    <div className={`cx-r ${cls}`}>
+      <span className="k">
+        {k}
+        {f ? <small>{f}</small> : null}
+      </span>
+      <span className="v">{v}</span>
+    </div>
+  );
+}
+
+function Tag({ L }: { L: PayLine }) {
+  if (L.amt === 0) return <span className="cx-tag z">$0</span>;
+  return L.ote ? <span className="cx-tag y">super</span> : <span className="cx-tag n">no super</span>;
+}
