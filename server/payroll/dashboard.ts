@@ -12,7 +12,7 @@ export const PAY_PARTS: ReadonlyArray<{ key: PayPart; label: string; hint: strin
   { key: "ordinary", label: "Ordinary hours", hint: "Weekday ordinary hours" },
   { key: "penalty", label: "Penalty rates", hint: "Evening, weekend and public holiday hours" },
   { key: "overtime", label: "Overtime", hint: "Hours beyond ordinary hours" },
-  { key: "other", label: "Leave & other", hint: "Paid leave, leave loading and bonuses" },
+  { key: "other", label: "Leave & other", hint: "Paid leave, leave loading, bonuses and allowances" },
 ];
 
 export interface EmployeeSummary {
@@ -73,7 +73,7 @@ export function summariseRun(state: AppState): RunSummary {
     parts.ordinary = r2(parts.ordinary);
     parts.penalty = r2(parts.penalty);
     parts.overtime = r2(parts.overtime);
-    // Whatever is left (leave, loading, bonus) keeps the four parts adding up to gross exactly.
+    // Whatever is left (leave, loading, bonuses, allowances) keeps the four parts adding up to gross exactly.
     parts.other = r2(Math.max(0, c.gross - parts.ordinary - parts.penalty - parts.overtime));
     const steps = stepStates(e, c, state.run);
     return {

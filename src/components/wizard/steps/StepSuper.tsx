@@ -27,6 +27,8 @@ export function StepSuper() {
     ["Bonus / commission for normal work", "Part of ordinary time earnings", true],
     ["Overtime (all types)", "Hours beyond ordinary hours", false],
     ["Bonus paid only for overtime", "Follows the overtime", false],
+    ["Skill / condition allowances: leading hand, first aid, cold work", "Paid for ordinary work", true],
+    ["Expense allowances: overtime meal, laundry, vehicle", "Cover a cost, not ordinary hours", false],
     ["Unpaid leave", "$0, so nothing to apply super to", false],
   ];
 

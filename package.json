@@ -1,21 +1,21 @@
 {
-  "name": "taxup-gross-pay",
+  "name": "ag-payroll",
   "version": "0.1.0",
   "private": true,
-  "description": "TAXUP gross pay run: Next.js + TypeScript port of the Gross Pay Run prototype.",
+  "description": "Accountant Genie Payroll: Next.js + TypeScript payroll app, ported from the Gross Pay Run Classic prototype.",
   "scripts": {
     "predev": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/setup.ts",
-    "dev": "node node_modules/next/dist/bin/next dev",
+    "dev": "node node_modules/next/dist/bin/next dev -p 3001",
     "setup": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/setup.ts",
     "build": "node node_modules/next/dist/bin/next build",
     "start": "node node_modules/next/dist/bin/next start",
     "typecheck": "node node_modules/typescript/bin/tsc --noEmit",
     "db:migrate": "node --env-file=.env --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/db-migrate.ts",
-    "db:create-super-admin": "node --env-file=.env --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/create-super-admin.ts",
     "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./tests/register.mjs --test \"tests/*.test.ts\""
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.2",
+    "jose": "^6.2.19",
     "next": "^16.4.6",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

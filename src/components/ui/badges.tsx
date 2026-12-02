@@ -1,7 +1,7 @@
 import { initials, tfnCheck, type EmployeeStatus, type PayLine } from "@server/payroll";
 
 const AVATAR_COLOURS: ReadonlyArray<readonly [string, string]> = [
-  ["#ece8fd", "#4527b3"],
+  ["#e8f0ff", "#1d4ed8"],
   ["#ddf6ef", "#05705a"],
   ["#fff0d2", "#8a5a00"],
   ["#fde7f0", "#a1356a"],

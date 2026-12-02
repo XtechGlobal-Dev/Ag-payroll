@@ -26,7 +26,7 @@ export function CalcView({ e, c, freq }: { e: Employee; c: Computation; freq: Pa
       <Step n={5} t="Split for super" d="Super is calculated later, on ordinary time earnings (OTE) only. Overtime is left out.">
         <div className="cx-box">
           <Row k="Gross pay" v={money(c.gross)} />
-          <Row k="Less: no super" f={c.nonOte ? "overtime" : "nothing this period"} v={"− " + money(c.nonOte)} cls="no" />
+          <Row k="Less: no super" f={c.nonOte ? "overtime, expense allowances, overtime-only bonus" : "nothing this period"} v={"− " + money(c.nonOte)} cls="no" />
           <Row k="Super applies on (OTE)" f={`${money(c.gross)} − ${money(c.nonOte)}`} v={money(c.ote)} cls="res yes" />
         </div>
         <div className="cx-note info">
@@ -38,6 +38,13 @@ export function CalcView({ e, c, freq }: { e: Employee; c: Computation; freq: Pa
 }
 
 function RateStep({ e, c, first }: { e: Employee; c: Computation; first: string }) {
+  // Leading hand (all-purpose) comes on top of the rate found here; the rows below use the rate before it.
+  const leadingHand = c.ap.on ? (
+    <div className="cx-box" style={{ marginTop: 8 }}>
+      <Row k="+ Leading hand (all-purpose)" f={`${money(c.ap.rate)} a week ÷ 38 hrs`} v={"+ " + money(c.ap.amt)} />
+      <Row k="Rate used for every line" f={`${money(c.base0)} + ${money(c.ap.amt)}`} v={money(c.base)} cls="res" />
+    </div>
+  ) : null;
   if (c.salaried) {
     const salary = +e.salary || 0;
     const wk = r2(salary / 52);
@@ -46,8 +53,9 @@ function RateStep({ e, c, first }: { e: Employee; c: Computation; first: string 
         <div className="cx-box">
           <Row k="Yearly salary" v={money(salary)} />
           <Row k="Per week" f={`${money(salary)} ÷ 52 weeks`} v={money(wk)} />
-          <Row k="Per hour" f={`${money(wk)} ÷ ${hours(c.hpw)} hours`} v={money(c.base)} cls="res" />
+          <Row k="Per hour" f={`${money(wk)} ÷ ${hours(c.hpw)} hours`} v={money(c.base0)} cls="res" />
         </div>
+        {leadingHand}
       </Step>
     );
   }
@@ -55,17 +63,19 @@ function RateStep({ e, c, first }: { e: Employee; c: Computation; first: string 
     return (
       <Step n={1} t="Find the hourly rate" d={`${first} is casual: the award base rate plus 25% casual loading.`}>
         <div className="cx-box">
-          <Row k="Base rate" f="from the award level" v={money(c.base)} />
-          <Row k="Casual weekday rate" f={`${money(c.base)} × 125%`} v={money(r2(c.base * 1.25))} cls="res" />
+          <Row k="Base rate" f="from the award level" v={money(c.base0)} />
+          <Row k="Casual weekday rate" f={`${money(c.base0)} × 125%`} v={money(r2(c.base0 * 1.25))} cls="res" />
         </div>
+        {leadingHand}
       </Step>
     );
   }
   return (
     <Step n={1} t="Find the hourly rate" d={`${first} is paid by the hour, so the rate comes straight from the award or contract.`}>
       <div className="cx-box">
-        <Row k="Hourly rate" f="award level or contract" v={money(c.base)} cls="res" />
+        <Row k="Hourly rate" f="award level or contract" v={money(c.base0)} cls="res" />
       </div>
+      {leadingHand}
     </Step>
   );
 }
@@ -119,7 +129,8 @@ function GrossStep({ c }: { c: Computation }) {
       ["Overtime", sumAmounts(ot)],
       ["Paid leave", sumAmounts(lv)],
       ["Leave loading", c.loading ? c.loading.amt : 0],
-      ["Bonus", c.bonus ? c.bonus.amt : 0],
+      ["Bonuses", sumAmounts(c.bonuses)],
+      ["Allowances", sumAmounts(c.allows)],
     ] as Array<[string, number]>
   ).filter((x) => x[1] > 0);
   return (

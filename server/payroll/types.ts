@@ -21,7 +21,43 @@ export type LineKey =
   | "ul" | "ucl";
 
 export type LineGroup = "work" | "ot" | "leave" | "unpaid";
-export type LineKind = LineGroup | "load" | "bonus";
+export type LineKind = LineGroup | "load" | "bonus" | "allow";
+
+/** Award allowances (Classic artifact). `lh` is all-purpose: it is added to the hourly rate, not paid as a line. */
+export type AllowKey = "lh" | "fa" | "cold" | "meal" | "laundry" | "car";
+export interface AllowanceType {
+  k: AllowKey;
+  l: string;
+  /** Unit the employee's figure is counted in ("weeks", "hrs"…); for the all-purpose one, "applies". */
+  u: string;
+  /** Default dollar rate per `per`. Overridden company-wide by `settings.allowRates`. */
+  rate: number;
+  per: string;
+  /** Counts as ordinary time earnings (super applies). */
+  ote: boolean;
+  /** All-purpose: weekly rate ÷ 38 added to the hourly rate. */
+  ap?: boolean;
+  /** Most it can come to per week (laundry). */
+  cap?: number;
+  h: string;
+}
+/** Units per allowance for one employee this period (1 = applies, for the all-purpose one). */
+export type Allowances = Partial<Record<AllowKey, number>>;
+
+export type BonusType = "perf" | "comm" | "xmas" | "ot";
+export type BonusMethod = "amt" | "pct" | "comm";
+/** A bonus field the person may leave blank, as in the artifact ("" months means 12). */
+export type BlankableNumber = number | "";
+export interface Bonus {
+  t: BonusType;
+  how: BonusMethod;
+  amt: BlankableNumber;
+  pct: BlankableNumber;
+  sales: BlankableNumber;
+  thr: BlankableNumber;
+  mon: BlankableNumber;
+}
+export type BonusField = "amt" | "pct" | "sales" | "thr" | "mon";
 
 export interface HourType {
   k: LineKey;
@@ -49,7 +85,10 @@ export interface Employee {
   hpw: number;
   loadOn: boolean;
   loadPct: number;
-  bonus: number;
+  /** Allowance units this period (Classic artifact). */
+  allow: Allowances;
+  /** Bonuses this period (Classic artifact; replaces the single `bonus` amount, see `upgradeState`). */
+  bons: Bonus[];
   tfn: string;
   resident: boolean;
   tft: boolean;
@@ -66,6 +105,8 @@ export interface Settings {
   start: string;
   pay: string;
   rates: Rates;
+  /** Company-wide allowance rates that differ from the defaults in `ALLOWANCE_TYPES`. */
+  allowRates?: Partial<Record<AllowKey, number>>;
 }
 
 export interface PayRun {
@@ -134,8 +175,20 @@ export interface SalaryCheck {
   ok: boolean;
 }
 
+export interface AllPurpose {
+  on: boolean;
+  /** Weekly allowance rate. */
+  rate: number;
+  /** Added to every hourly rate: rate ÷ 38. */
+  amt: number;
+}
+
 export interface Computation {
+  /** Base hourly rate before any all-purpose allowance (used for salary checks and % of salary bonuses). */
+  base0: number;
+  /** Rate every line is built from: `base0` plus the all-purpose allowance. */
   base: number;
+  ap: AllPurpose;
   baseRows: BaseRow[];
   hpw: number;
   ppy: number;
@@ -144,7 +197,12 @@ export interface Computation {
   lines: PayLine[];
   all: PayLine[];
   loading: PayLine | null;
-  bonus: PayLine | null;
+  bonuses: PayLine[];
+  allows: PayLine[];
+  /** Bonuses then allowances, in that order. */
+  extras: PayLine[];
+  /** What the all-purpose allowance adds across this period's lines (shown only; already inside the line rates). */
+  lhPaid: number;
   gross: number;
   ote: number;
   nonOte: number;

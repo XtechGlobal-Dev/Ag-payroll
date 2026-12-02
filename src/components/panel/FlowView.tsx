@@ -45,7 +45,7 @@ export function FlowView({ e, c, run, current, opened, onToggle, onGoto }: Props
   const work = c.lines.filter((L) => (L.kind === "work" || L.kind === "ot") && L.h > 0);
   const lv = c.lines.filter((L) => (L.kind === "leave" || L.kind === "unpaid") && L.h > 0);
   const used = c.lines.filter((L) => L.h > 0 && L.pct > 0);
-  const workTotal = r2(sumAmounts(work) + (c.bonus ? c.bonus.amt : 0));
+  const workTotal = r2(sumAmounts(work) + sumAmounts(c.extras));
   const leaveTotal = r2(sumAmounts(lv) + (c.loading ? c.loading.amt : 0));
   const first = c.checks[0];
 
@@ -116,11 +116,13 @@ export function FlowView({ e, c, run, current, opened, onToggle, onGoto }: Props
     },
     {
       v: money(workTotal),
-      d: "Ordinary, penalties, overtime, bonus",
+      d: "Ordinary, penalties, overtime, bonus, allowances",
       b: (
         <>
           {work.length ? work.map((L) => <LineR key={L.k} L={L} />) : <None text="No hours entered yet." />}
-          {c.bonus ? <LineR L={c.bonus} /> : null}
+          {c.extras.map((L) => (
+            <LineR key={L.k} L={L} />
+          ))}
           <R k="Subtotal" v={money(workTotal)} cls="tot" />
         </>
       ),

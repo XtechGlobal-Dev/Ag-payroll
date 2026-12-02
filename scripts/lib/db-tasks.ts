@@ -2,7 +2,6 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import type { NeonQueryFunction } from "@neondatabase/serverless";
-import { generateTempPassword, hashPassword } from "../../server/auth/password.ts";
 
 type Sql = NeonQueryFunction<false, false>;
 
@@ -38,25 +37,4 @@ export async function migrate(sql: Sql, opts: { force?: boolean; log?: (line: st
     INSERT INTO schema_meta (key, value) VALUES ('schema_sha256', ${hash})
     ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`;
   return "applied";
-}
-
-export async function hasSuperAdmin(sql: Sql): Promise<boolean> {
-  const rows = await sql`SELECT 1 FROM users WHERE role = 'super_admin' LIMIT 1`;
-  return rows.length > 0;
-}
-
-export const isEmail = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
-
-/** Creates a super admin with a printed one-time password (changed at first sign in). */
-export async function createSuperAdmin(sql: Sql, email: string, name: string): Promise<{ ok: true; email: string; password: string } | { ok: false; reason: string }> {
-  const clean = email.trim().toLowerCase();
-  if (!isEmail(clean)) return { ok: false, reason: `"${email}" is not a valid email.` };
-  const existing = await sql`SELECT role FROM users WHERE lower(email) = ${clean}`;
-  if (existing.length) return { ok: false, reason: `${clean} already has an account (role: ${existing[0].role}).` };
-
-  const password = generateTempPassword();
-  await sql`
-    INSERT INTO users (role, name, email, password_hash, email_verified_at, must_change_password)
-    VALUES ('super_admin', ${name.trim() || "Super admin"}, ${clean}, ${await hashPassword(password)}, now(), true)`;
-  return { ok: true, email: clean, password };
 }

@@ -12,7 +12,7 @@ const settings = (freq: PayFrequency = "weekly"): Settings => ({ ...defaultState
 function emp(over: Partial<Omit<Employee, "hrs">> = {}, hrs: Partial<Hours> = {}): Employee {
   return {
     id: "T1", name: "Test Person", title: "", type: "ft", cls: "Retail Employee Level 1", basis: "hourly", salary: 0, hourly: 40, hpw: 38,
-    loadOn: true, loadPct: 17.5, bonus: 0, tfn: "123456782", resident: true, tft: true, help: false, fund: "", member: "", shown: [],
+    loadOn: true, loadPct: 17.5, allow: {}, bons: [], tfn: "123456782", resident: true, tft: true, help: false, fund: "", member: "", shown: [],
     ...over,
     hrs: { ...emptyHours(), ...hrs },
   };
@@ -109,7 +109,7 @@ describe("gross pay with leave", () => {
   });
 
   it("bonus is paid and counts for super", () => {
-    const c = compute(emp({ bonus: 300 }, { ord: 38 }), settings());
+    const c = compute(emp({ bons: [{ t: "perf", how: "amt", amt: 300, pct: 5, sales: 0, thr: 0, mon: 12 }] }, { ord: 38 }), settings());
     assert.equal(c.gross, 1820);
     assert.equal(c.ote, 1820);
   });
@@ -119,15 +119,25 @@ describe("sample data (regression: the figures the pay run screen shows)", () =>
   const st = defaultState(); // fortnightly
   const g = (id: string) => compute(st.emps.find((e) => e.id === id)!, st.settings);
 
-  it("Mia Chen $3,048.80 (super on $2,840.80, no super $208.00)", () => {
+  // Rule changed with the Classic artifact (2026-12-02): the samples now carry its allowances and bonuses.
+  // Before: Mia $3,048.80 (OTE $2,840.80), Leo $1,485.00, Priya $2,040.00. Each part is worked by hand in tests/extras.test.ts.
+  it("Mia Chen $3,160.30 (super on $2,872.80, no super $287.50)", () => {
     const c = g("E001");
-    assert.equal(c.gross, 3048.8);
-    assert.equal(c.ote, 2840.8);
-    assert.equal(c.nonOte, 208);
+    assert.equal(c.gross, 3160.3); // 3,048.80 + first aid 32 + meal 23 + laundry 12.50 + vehicle 44
+    assert.equal(c.ote, 2872.8); // 2,840.80 + first aid 32
+    assert.equal(c.nonOte, 287.5); // 208 overtime + 79.50 expense allowances
   });
-  it("Leo Park $1,485.00", () => assert.equal(g("E002").gross, 1485));
+  it("Leo Park $1,885.00 (1,485 + $400 commission, super applies)", () => {
+    const c = g("E002");
+    assert.equal(c.gross, 1885);
+    assert.equal(c.ote, 1885);
+  });
   it("Zara Ali $1,425.00", () => assert.equal(g("E003").gross, 1425));
-  it("Priya Shah $2,040.00", () => assert.equal(g("E004").gross, 2040));
+  it("Priya Shah $2,108.00 (leading hand: base $30 + $1.00 = $31)", () => {
+    const c = g("E004");
+    assert.equal(c.base, 31);
+    assert.equal(c.gross, 2108); // 60 x 31 + 8 LSL x 31 + 8 unpaid x 0
+  });
   it("dashboard breakdown adds up to gross for everyone", () => {
     const run = summariseRun(st);
     for (const e of run.employees) {

@@ -1,4 +1,4 @@
-import type { EmploymentType, HourType, Hours, LineKey, PayFrequency, RateKey, Rates } from "./types";
+import type { AllowanceType, AllowKey, BonusType, EmploymentType, HourType, Hours, LineKey, PayFrequency, RateKey, Rates, Settings } from "./types";
 
 /** General Retail Industry Award 2020 defaults, as % of the base hourly rate. */
 export const DEFAULT_RATES: Rates = {
@@ -41,6 +41,34 @@ export const HOUR_TYPES: readonly HourType[] = [
 export const HOUR_TYPE_BY_KEY = Object.fromEntries(HOUR_TYPES.map((t) => [t.k, t])) as Record<LineKey, HourType>;
 
 export const emptyHours = (): Hours => Object.fromEntries(HOUR_TYPES.map((t) => [t.k, 0])) as Hours;
+
+/**
+ * Example allowance rates (Classic artifact). Award allowances change every 1 July, so check the Fair Work pay guide.
+ * Skill and condition allowances count for super; expense allowances don't.
+ */
+export const ALLOWANCE_TYPES: readonly AllowanceType[] = [
+  { k: "lh", l: "Leading hand", u: "applies", rate: 38, per: "week", ote: true, ap: true, h: "Supervises staff. All-purpose: added to the hourly rate (weekly rate ÷ 38)" },
+  { k: "fa", l: "First aid", u: "weeks", rate: 16, per: "week", ote: true, h: "Qualified first aider, appointed by the employer" },
+  { k: "cold", l: "Cold work", u: "hrs", rate: 0.7, per: "hr", ote: true, h: "Hours worked in cold rooms or freezers" },
+  { k: "meal", l: "Overtime meal", u: "time(s)", rate: 23, per: "time", ote: false, h: "Overtime over 1 hr without a day's notice" },
+  { k: "laundry", l: "Laundry", u: "shifts", rate: 1.25, per: "shift", cap: 6.25, ote: false, h: "Washes own uniform · max $6.25 a week" },
+  { k: "car", l: "Vehicle", u: "km", rate: 0.88, per: "km", ote: false, h: "Own car used for work" },
+];
+
+export const ALLOWANCE_BY_KEY = Object.fromEntries(ALLOWANCE_TYPES.map((a) => [a.k, a])) as Record<AllowKey, AllowanceType>;
+
+/** The company's rate for an allowance: its own figure when set, otherwise the default. */
+export function allowanceRate(settings: Settings, k: AllowKey): number {
+  const own = settings.allowRates?.[k];
+  return own != null ? +own : ALLOWANCE_BY_KEY[k].rate;
+}
+
+export const BONUS_TYPES: Record<BonusType, { l: string; ote: boolean; w: string }> = {
+  perf: { l: "Performance bonus", ote: true, w: "For normal work, so it's OTE (super applies)." },
+  comm: { l: "Sales commission", ote: true, w: "Earned in ordinary hours, so it's OTE (super applies)." },
+  xmas: { l: "Christmas / one-off bonus", ote: true, w: "Paid for normal work, so it's OTE (super applies)." },
+  ot: { l: "Bonus for overtime only", ote: false, w: "Paid only because of overtime, so no super." },
+};
 
 export const EMPLOYMENT_TYPE_NAME: Record<EmploymentType, string> = { ft: "Full-time", pt: "Part-time", cas: "Casual" };
 

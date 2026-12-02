@@ -2,14 +2,17 @@ import { NextResponse, type NextRequest } from "next/server";
 import { COOKIE, PUBLIC_PATHS } from "@server/auth/constants";
 
 /**
- * Optimistic check only: no session cookie on a private page → /login.
- * The real check (session in the database, role, temporary password) runs in server/auth/dal.ts on every page and action.
+ * Optimistic check only: no Payroll session cookie on a private page → sign in with Accountant Genie,
+ * coming back to the same page. The real check (session in the database, renewed with Accountant Genie,
+ * access to the business) runs in server/auth on every page, action and API call.
  */
 export function proxy(request: NextRequest) {
-  const { pathname } = request.nextUrl;
+  const { pathname, search } = request.nextUrl;
   const isPublic = PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
   if (!isPublic && !request.cookies.has(COOKIE.session)) {
-    return NextResponse.redirect(new URL("/login", request.nextUrl));
+    const login = new URL("/auth/login", request.nextUrl);
+    login.searchParams.set("returnTo", pathname + search);
+    return NextResponse.redirect(login);
   }
   return NextResponse.next();
 }

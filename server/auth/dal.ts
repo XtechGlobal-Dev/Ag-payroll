@@ -1,29 +1,43 @@
 import "server-only";
-import { redirect } from "next/navigation";
-import { HOME_FOR, type Role } from "./constants";
-import { getSessionUser, type SessionUser } from "./session";
+import { notFound, redirect } from "next/navigation";
+import { orgAccess, type OrgAccess } from "./access";
+import { getSession, getSessionUser, type SessionUser } from "./session";
 
-export { getSessionUser } from "./session";
-export type { SessionUser } from "./session";
+export { getSession, getSessionUser } from "./session";
+export type { ActiveSession, SessionUser } from "./session";
 
 /**
- * The one place pages, server actions and route handlers check access.
- * - Not signed in → /login
- * - Signed in with a temporary password → /change-password (unless the caller is that page)
- * - Wrong role → that user's own home page
+ * The one place pages and server actions check who is signed in. Not signed in (or the Accountant Genie
+ * session behind it has ended) → /auth/login, which comes straight back when Accountant Genie still has them.
+ * `from` is where to return afterwards (a path on this app).
  */
-export async function requireUser(roles?: Role[], opts: { allowTempPassword?: boolean } = {}): Promise<SessionUser> {
+export async function requireUser(from = "/"): Promise<SessionUser> {
   const user = await getSessionUser();
-  if (!user) redirect("/login");
-  if (user.mustChangePassword && !opts.allowTempPassword) redirect("/change-password");
-  if (roles && !roles.includes(user.role)) redirect(HOME_FOR[user.role]);
+  if (!user) redirect(`/auth/login?returnTo=${encodeURIComponent(from)}`);
+  return user;
+}
+
+/** Accountant Genie staff only (the /admin pages). Anyone else gets a 404, never "forbidden". */
+export async function requireStaff(from = "/admin"): Promise<SessionUser> {
+  const user = await requireUser(from);
+  if (!user.staff) notFound();
   return user;
 }
 
 /** For route handlers: a status code instead of a redirect. */
-export async function userForApi(roles: Role[]): Promise<{ user: SessionUser } | { status: 401 | 403 }> {
-  const user = await getSessionUser();
-  if (!user) return { status: 401 };
-  if (user.mustChangePassword || !roles.includes(user.role)) return { status: 403 };
-  return { user };
+export async function sessionForApi() {
+  const session = await getSession();
+  return session ?? null;
+}
+
+/**
+ * A business page: the signed-in person and the business they may open, or a 404 (another firm's business,
+ * or one that does not exist, look the same). Pages pass their own path to come back to after sign-in.
+ */
+export async function requireOrg(clientId: string, from: string): Promise<{ user: SessionUser; access: OrgAccess }> {
+  const user = await requireUser(from);
+  const session = await getSession();
+  const access = session ? await orgAccess(session, clientId) : null;
+  if (!access) notFound();
+  return { user, access };
 }

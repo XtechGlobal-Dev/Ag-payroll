@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Gross Pay Run</title>
+<title>Gross Pay Run Classic</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
@@ -312,123 +312,15 @@ ol.flow li.cur.todo .fn{background:var(--blue);color:#fff}
 .fc ul li.no span:last-child{color:var(--amber)}
 .fc ul li.skip{color:#a0a9b3}
 .fc ul li.skip span:last-child{color:#a0a9b3;font-weight:400}
+.crumbs a{color:var(--blue);text-decoration:none}.crumbs a:hover{text-decoration:underline}.fc b a{text-decoration:none}.fc b a:hover{text-decoration:underline}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.crumbs a{color:var(--blue);text-decoration:none}.crumbs a:hover{text-decoration:underline}.fc b a{text-decoration:none}
 
-/* ---------- v5: dashboard look (sidebar, KPI tiles, pills) ---------- */
-body{background:#eef3fb}
-body::before{background:#123f95}
-.shell{display:grid;grid-template-columns:212px minmax(0,1fr);min-height:100vh}
-.side{position:sticky;top:0;height:100vh;background:linear-gradient(180deg,#143f97 0%,#0c2c6e 100%);color:#fff;display:flex;flex-direction:column;gap:6px;padding:calc(env(safe-area-inset-top,0px) + 22px) 12px calc(env(safe-area-inset-bottom,0px) + 16px) max(12px,env(safe-area-inset-left,0px))}
-.side .logo{display:flex;gap:9px;align-items:center;font-weight:700;font-size:22px;letter-spacing:-.3px;padding:0 8px 24px}
-.side .logo i{width:36px;height:36px;border-radius:50%;background:#fff;color:#1c56c9;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:20px}
-.snav{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;color:#d6e2fb;font-weight:600;font-size:15px}
-.snav svg{width:20px;height:20px;flex:none}
-.snav.active{background:#2a74f0;color:#fff;box-shadow:0 8px 18px rgba(4,20,60,.35)}
-.side .note{margin-top:auto;background:rgba(255,255,255,.1);border-radius:12px;padding:14px;font-size:12.5px;color:#d6e2fb;text-align:center;line-height:1.45}
-.side .note b{display:block;color:#fff;font-size:13.5px;margin-bottom:2px}
-@media (max-width:900px){.shell{grid-template-columns:1fr}.side{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;padding:10px max(12px,env(safe-area-inset-left,0px))}.side .logo{padding:0 10px 0 4px;font-size:19px}.snav{padding:8px 10px;font-size:14px}.side .note{display:none}}
-.mainwrap{min-width:0;display:flex;flex-direction:column}
-.mainwrap .px{padding-left:max(28px,env(safe-area-inset-left,0px));padding-right:max(28px,env(safe-area-inset-right,0px))}
-@media (max-width:720px){.mainwrap .px{padding-left:16px;padding-right:16px}}
-.topline{display:flex;justify-content:flex-end;align-items:center;gap:18px;padding-top:14px}
-.bell{position:relative;color:#1b2b45;display:grid;place-items:center;width:34px;height:34px}
-.bell svg{width:24px;height:24px}
-.bell b{position:absolute;top:-2px;right:-4px;background:#e5383b;color:#fff;font-size:10.5px;min-width:18px;height:18px;padding:0 4px;border-radius:999px;display:grid;place-items:center;border:2px solid #eef3fb}
-.user{display:flex;align-items:center;gap:10px;font-weight:600;color:var(--ink);font-size:15px;padding-left:16px;border-left:1px solid #d6dfec}
-.user i{width:38px;height:38px;border-radius:50%;background:#2a74f0;color:#fff;display:grid;place-items:center;font-style:normal;font-size:16px}
-.phead{max-width:1480px;width:100%;margin:0 auto;display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;padding-block:8px 4px}
-.phead .crumbs{font-size:13px;color:var(--muted);margin-bottom:6px}
-.phead .crumbs b{color:var(--blue);font-weight:600}
-.phead h1{font-size:clamp(26px,3vw,36px);font-weight:800;letter-spacing:-.02em;display:flex;gap:12px;align-items:center;flex-wrap:wrap;color:#0d1b33}
-.phead .sub{display:flex;gap:8px;align-items:center;color:#33435a;font-size:16px;margin-top:8px}
-.phead .sub svg{width:20px;height:20px;color:var(--blue)}
-.page-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.btn{border-radius:10px}
-.btn-hero{display:inline-flex;align-items:center;gap:10px;background:var(--blue);color:#fff;border:0;border-radius:12px;padding:13px 22px;font-weight:700;font-size:16px;cursor:pointer;box-shadow:0 8px 18px rgba(28,111,220,.28)}
-.btn-hero:hover{background:var(--blue-dark)}
-.btn-hero.done{background:var(--green);box-shadow:0 8px 18px rgba(10,125,79,.25)}
-.btn-hero svg{width:20px;height:20px}
-.kpis{max-width:1480px;width:100%;margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;padding-block:16px 4px}
-.kpi{border-radius:14px;padding:16px 18px;display:grid;gap:14px;border:1px solid;min-width:0;box-shadow:0 2px 6px rgba(15,29,46,.04)}
-.kpi .h{display:flex;align-items:center;gap:10px;font-weight:600;color:#1b2b45;font-size:15px;min-width:0}
-.kpi .ic{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex:none}
-.kpi .ic svg{width:21px;height:21px}
-.kpi .v{font-size:clamp(19px,1.9vw,25px);font-weight:800;color:#0d1b33;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.kpi .v small{font-size:13px;font-weight:600;color:var(--muted);letter-spacing:0}
-.kpi.blue{background:#ebf2ff;border-color:#d4e3fb}.kpi.blue .ic{background:#d3e4ff;color:#1f6fe0}
-.kpi.green{background:#e8f8f0;border-color:#c9ecd9}.kpi.green .ic{background:#c6efd9;color:#0a7d4f}
-.kpi.amber{background:#fff4e2;border-color:#f5e0bb}.kpi.amber .ic{background:#fde2b0;color:#c27400}
-.kpi.red{background:#fdecee;border-color:#f5d1d6}.kpi.red .ic{background:#fbd0d6;color:#d0303b}
-@media (max-width:1200px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media (max-width:620px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.container{padding-block:14px 40px}
-.card{border-radius:14px;border-color:#dfe6f0;box-shadow:0 2px 8px rgba(15,29,46,.05)}
-.alert{display:flex;align-items:center;gap:14px;background:#fff4dc;border:1px solid #f2dca1;border-radius:14px;padding:14px 18px;flex-wrap:wrap}
-.alert>svg{width:30px;height:30px;color:#f39c12;flex:none}
-.alert .msg1{font-size:16px;font-weight:600;color:#1b2b45;flex:1;min-width:200px}
-.alert.ok{background:#e8f8f0;border-color:#c9ecd9}.alert.ok>svg{color:#13a05c}
-.alert ul{flex-basis:100%;margin:4px 0 0 44px;padding-left:18px;font-size:14px;color:#33435a;display:grid;gap:4px}
-.btn-ghost{display:inline-flex;align-items:center;gap:8px;background:#fff;border:1px solid #c9d2de;border-radius:10px;padding:9px 16px;font-weight:600;cursor:pointer;color:var(--ink)}
-.btn-ghost:hover{background:#f6f9fe}
-.cardhead{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px;border-bottom:1px solid #e6ecf3;flex-wrap:wrap}
-.cardhead h3{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:700}
-.cardhead h3 svg{width:26px;height:26px;color:var(--blue)}
-.big-table th{background:#f3f7fd;font-size:14px;font-weight:600;color:#33435a;padding:14px 18px}
-.big-table td{padding:13px 18px;font-size:15px;color:#1b2b45}
-.big-table .avatar{width:42px;height:42px;font-size:14px}
-.big-table .nm{font-weight:600;color:var(--ink);font-size:15.5px}
-.big-table .ty{font-size:13.5px;color:var(--muted)}
-.big-table tr.total-row td{background:#eaf1fd;font-size:17px;font-weight:800;color:#0d1b33;border-top:1px solid #d4e3fb}
-.big-table tbody tr.emprow:hover td{background:#f6f9fe}
-.spill{display:inline-flex;gap:7px;align-items:center;padding:6px 13px;border-radius:999px;font-weight:600;font-size:14px;white-space:nowrap}
-.spill i{width:17px;height:17px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:10.5px;font-style:normal;font-weight:800}
-.spill.ok{background:#e3f6ea;color:#0a7d4f}.spill.ok i{background:#13a05c}
-.spill.warn{background:#fff1d6;color:#b86b00}.spill.warn i{background:#f39c12}
-.spill.bad{background:#fde6e8;color:#c9252f}.spill.bad i{background:#e5383b}
-.spill.blue{background:var(--blue-light);color:var(--blue-dark)}.spill.blue i{background:var(--blue)}
-.scale{border-radius:14px}
-.wizfoot .in{max-width:1480px}
-/* flow diagram in drawer */
-.drawer.wide{width:min(1040px,97vw)}
-.fstrip{display:flex;gap:6px;flex-wrap:wrap;padding:12px 16px 0}
-.fstrip a{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;padding:4px 10px;border-radius:999px;background:var(--grey-bg);color:var(--muted);text-decoration:none}
-.fstrip a i{font-style:normal;width:16px;height:16px;border-radius:50%;display:grid;place-items:center;font-size:10px;background:#fff;color:var(--muted)}
-.fstrip a.done{background:#e3f6ea;color:#0a7d4f}.fstrip a.done i{background:#13a05c;color:#fff}
-.fstrip a.warn{background:#fff1d6;color:#b86b00}.fstrip a.warn i{background:#f39c12;color:#fff}
-.fstrip a.cur{box-shadow:0 0 0 2px var(--blue)}
-.fdwrap{padding:10px 12px 18px;overflow:auto}
-svg.fd{display:block;width:100%;min-width:760px;height:auto}
-.fd .bx{fill:#fff;stroke:#cfd7e2;stroke-width:1.5}
-.fd .bx.step{stroke:var(--blue)}
-.fd .bx.ok{stroke:#13a05c}
-.fd .bx.no{fill:#fff4e2;stroke:#d9a43a}
-.fd .bx.mute{fill:#f1f4f8;stroke:#d6dde6}
-.fd .bx.hi{fill:#e8f8f0;stroke:#13a05c;stroke-width:2}
-.fd .dm{fill:#fff;stroke:#8592a3;stroke-width:1.5}
-.fd .ln{stroke:#8592a3;stroke-width:1.5;fill:none}
-.fd .ln.on{stroke:var(--blue);stroke-width:2.2}
-.fd .arr{fill:#8592a3}
-.fd .tt{fill:#0f1d2e;font:600 13.5px Inter,system-ui,sans-serif}
-.fd .ts{fill:#5e6b7a;font:400 12px Inter,system-ui,sans-serif}
-.fd .te{fill:#0e4ea8;font:600 11.5px ui-monospace,Consolas,monospace}
-.fd .tl{fill:#5e6b7a;font:600 11.5px Inter,system-ui,sans-serif}
-.fd .tl.on{fill:var(--blue)}
-.fd .sok{fill:#0a7d4f;font:600 11.5px Inter,system-ui,sans-serif}
-.fd g.dim{opacity:.38}
-.fd .tk circle{fill:#13a05c}.fd .tk text{fill:#fff;font:800 11px Inter,system-ui,sans-serif}
-.mainwrap>*{width:100%}.mainwrap>.wizfoot{width:auto}.kpi .v.sm{font-size:clamp(16px,1.45vw,20px);white-space:normal;line-height:1.25}
-.fd .lk circle{fill:#eef0f3;stroke:#c4cbd4}.fd .lk text{fill:#8a95a1;font:700 10px Inter,system-ui,sans-serif}
-.fdlegend{display:flex;flex-wrap:wrap;gap:6px 16px;padding:0 16px;font-size:12.5px;color:var(--muted);align-items:center}
-.fdlegend i{display:inline-block;width:14px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;border:1.5px solid}
-/* ---------- v7: docked, draggable side bar (VS Code style) ---------- */
-.shell{grid-template-columns:212px minmax(0,1fr) auto}
+/* ---------- docked, draggable side panel (VS Code style) ---------- */
+.dockwrap{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start}
+.dockmain{min-width:0}
 .fab{display:none!important}
-.drawer.hide{display:none!important}
-@media (min-width:1001px){
-  .drawer{position:sticky;top:0;height:100vh;transform:none!important;visibility:visible!important;transition:none;box-shadow:none;border-left:1px solid #dfe6f0;z-index:20;padding-right:env(safe-area-inset-right,0px)}
-}
-.drawer.collapsed{width:40px!important;transform:none!important;visibility:visible!important}
+.drawer{position:sticky;top:calc(env(safe-area-inset-top,0px) + 60px);height:calc(100vh - 60px - env(safe-area-inset-top,0px));transform:none!important;visibility:visible!important;transition:none;box-shadow:none;border-left:1px solid var(--line);z-index:20;padding-top:0}
+.drawer.collapsed{width:40px!important}
 .drawer.collapsed #drawerIn{display:none!important}
 .rail2{display:none}
 .drawer.collapsed .rail2{display:flex;flex-direction:column;align-items:center;gap:12px;padding:18px 0;width:100%;height:100%;background:#f7f9fc;border:0;cursor:col-resize;color:var(--blue);font-weight:600;font-size:13px}
@@ -436,13 +328,12 @@ svg.fd{display:block;width:100%;min-width:760px;height:auto}
 .rail2 .vt{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap}
 .rail2 .grip{width:4px;height:40px;border-radius:4px;background:#c4cbd4}
 .drawer .dhandle{left:-6px;width:12px;z-index:3}
-.drawer .dhandle::after{content:"";position:absolute;left:3px;top:50%;width:6px;height:44px;transform:translateY(-50%);border-radius:4px;background:#b9c3d0;opacity:.0;transition:opacity .15s}
+.drawer .dhandle::after{content:"";position:absolute;left:3px;top:50%;width:6px;height:44px;transform:translateY(-50%);border-radius:4px;background:#b9c3d0;opacity:0;transition:opacity .15s}
 .drawer .dhandle:hover::after,.drawer .dhandle.drag::after{opacity:1}
 .drawer.collapsed .dhandle{display:none}
 body.dragging{user-select:none;cursor:col-resize}
-@media (max-width:1000px){.shell{grid-template-columns:1fr}.drawer.collapsed{position:fixed;top:0;right:0;height:100%}}
-.kpis{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))!important}.kpi .v{font-size:clamp(19px,1.7vw,25px)}
-.big-table{min-width:900px}.big-table .name-cell,.big-table .nm,.big-table .ty{white-space:nowrap}
+.dockmain .wizfoot{position:sticky;bottom:0}
+@media (max-width:1000px){.dockwrap{grid-template-columns:1fr}.drawer{position:fixed;top:0;right:0;height:100%;box-shadow:var(--shadow-lg)}.drawer.collapsed{box-shadow:none}}
 
 /* ---------- clean calculation view ---------- */
 .cx{padding:16px 16px 28px}
@@ -466,13 +357,13 @@ body.dragging{user-select:none;cursor:col-resize}
 .cx-note{font-size:12.5px;padding:7px 10px;border-radius:8px;margin-top:8px}
 .cx-note.ok{background:var(--green-bg);color:var(--green)} .cx-note.warn{background:var(--amber-bg);color:var(--amber)} .cx-note.bad{background:var(--red-bg);color:var(--red)} .cx-note.info{background:var(--blue-light);color:var(--blue-dark)}
 
-/* ---------- generate pay run pop-up ---------- */
-.btn-hero.sm{padding:9px 16px;font-size:14px;border-radius:10px;box-shadow:0 4px 10px rgba(28,111,220,.22)}
-.btn-hero.sm svg{width:18px;height:18px}
+/* ---------- generate pay run pop-up (Classic) ---------- */
 .gen-backdrop{position:fixed;inset:0;background:rgba(15,29,46,.45);z-index:100;display:grid;place-items:center;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
-.gen-modal{background:#fff;border-radius:16px;width:min(980px,100%);max-height:calc(100vh - 32px);display:flex;flex-direction:column;box-shadow:0 20px 50px rgba(15,29,46,.3);overflow:hidden}
+.gen-modal{background:#fff;border-radius:10px;width:min(960px,100%);max-height:calc(100vh - 32px);display:flex;flex-direction:column;box-shadow:var(--shadow-lg);overflow:hidden}
+.ghead{display:flex;justify-content:space-between;align-items:center;padding:14px 20px;border-bottom:1px solid var(--line)}
+.ghead h3{font-size:18px}
 .gen-body{overflow:auto;flex:1;min-height:0}
-.gen-foot{display:flex;justify-content:flex-end;gap:10px;align-items:center;padding:14px 20px;border-top:1px solid #e6ecf3;background:#fafbfc;flex-wrap:wrap}
+.gen-foot{display:flex;justify-content:flex-end;gap:8px;align-items:center;padding:14px 20px;border-top:1px solid var(--line);background:var(--head);flex-wrap:wrap}
 
 /* ---------- openable flow steps ---------- */
 .fl-list{display:grid}
@@ -515,36 +406,45 @@ body.dragging{user-select:none;cursor:col-resize}
 .cx-tag.y{background:var(--green-bg);color:var(--green)} .cx-tag.n{background:var(--amber-bg);color:var(--amber)} .cx-tag.z{background:var(--grey-bg);color:var(--muted)}
 @media (prefers-reduced-motion:reduce){.fl-c{transition:none}}
 .fl.done .fn{background:var(--green);border-color:var(--green);color:#fff}.fl.warn .fn{background:var(--amber-bg);border-color:#d9a43a;color:var(--amber)}.fl.bad .fn{background:var(--red-bg);border-color:var(--red);color:var(--red)}.fl.lock .fn{background:var(--grey-bg);color:#a9b1bb}.fl.cur.done .fn{box-shadow:0 0 0 4px var(--blue-light)}
+
+/* ---------- allowances + bonuses ---------- */
+.ex-h{margin:24px 0 2px;font-size:15px;color:var(--ink)}
+.ex-p{margin:0 0 8px}
+.bn-in{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
+.bn-f{display:grid;gap:2px}
+.bn-f small{color:var(--muted);font-size:11px}
+.bn-e{display:block;margin-top:4px}
+.table.earn select[data-bns]{min-width:150px}
 </style>
 
-<div class="shell">
-  <aside class="side" aria-label="Main navigation">
-    <div class="logo"><i>p</i>paysmith</div>
-    <span class="snav active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4M7.5 14h2M11.5 14h2M15.5 14h1M7.5 17.5h2M11.5 17.5h2"/></svg>Payroll</span>
-    <span class="snav"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 19c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6v1h-13z"/><circle cx="17" cy="9" r="2.8"/><path d="M15.8 13.2c3.4-.6 5.9 1.6 5.9 4.8v1h-4.6c0-2.3-.5-4.2-1.3-5.8z"/></svg>Employees</span>
-    <span class="snav"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="4" y="11" width="4" height="9" rx="1.2"/><rect x="10" y="5" width="4" height="15" rx="1.2"/><rect x="16" y="9" width="4" height="11" rx="1.2"/></svg>Reporting</span>
-    <span class="snav"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zm9 4.6v-2.2l-2.3-.5a7 7 0 0 0-.7-1.7l1.3-2-1.6-1.6-2 1.3a7 7 0 0 0-1.7-.7L13.5 3h-2.2l-.5 2.3a7 7 0 0 0-1.7.7l-2-1.3-1.6 1.6 1.3 2a7 7 0 0 0-.7 1.7L3 10.5v2.2l2.3.5c.2.6.4 1.2.7 1.7l-1.3 2 1.6 1.6 2-1.3c.5.3 1.1.6 1.7.7l.5 2.3h2.2l.5-2.3c.6-.2 1.2-.4 1.7-.7l2 1.3 1.6-1.6-1.3-2c.3-.5.6-1.1.7-1.7z"/></svg>Settings</span>
-    <div class="note"><b>Learning prototype</b>Demo data · saved in this browser only</div>
-  </aside>
-  <div class="mainwrap">
-    <div class="topline px">
-      <span class="bell" title="Items that need attention"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg><b id="bellcount" hidden>0</b></span>
-      <span class="user"><i>A</i>Ankush ▾</span>
+<div class="demo-banner px">Gross pay calculator · learning prototype with demo data. Changes are saved in this browser only.</div>
+<header class="topbar">
+  <div class="topbar-inner px">
+    <span class="brand"><span class="brand-mark">p</span>paysmith</span>
+    <span class="org-btn">Harbour Lane Homewares ▾</span>
+    <nav class="mainnav" aria-label="Main"><span class="nav-item">Home</span><span class="nav-item">Employees</span><span class="nav-item active">Payroll</span><span class="nav-item">Reporting</span></nav>
+  </div>
+</header>
+
+<div class="page-header">
+  <div class="page-header-inner px">
+    <div>
+      <div class="crumbs" id="crumbs"></div>
+      <h1 id="h1"></h1>
+      <div class="page-sub" id="sub"></div>
     </div>
-    <div class="px"><div class="phead">
-      <div><div class="crumbs" id="crumbs"></div><h1 id="h1"></h1><div class="sub" id="sub"></div></div>
-      <div class="page-actions" id="actions"></div>
-    </div></div>
-    <div class="px"><div class="kpis" id="kpis"></div></div>
-    <div class="container px"><div class="pagecol" id="app"></div></div>
-    <footer class="px">Rates follow the General Retail Industry Award 2020: span cl. 15.1, part-time overtime cl. 10.8. Casual overtime rates are defaults to check against Table 11. Names, IDs and TFNs are fictional; 123 456 782 is a common test TFN.</footer>
-    <div class="wizfoot" id="wizfoot" hidden><div class="in px">
-      <span class="info" id="wizinfo"></span><span class="grow"></span>
-      <button class="btn" type="button" id="back">‹ Back</button>
-      <button class="btn btn-primary" type="button" id="next">Next ›</button>
-    </div></div>
+    <div class="page-actions" id="actions"></div>
   </div>
 </div>
+
+<div class="container px"><div class="pagecol" id="app"></div></div>
+<footer class="px">Rates follow the General Retail Industry Award 2020: span cl. 15.1, part-time overtime cl. 10.8. Casual overtime rates are defaults to check against Table 11. Names, IDs and TFNs are fictional; 123 456 782 is a common test TFN.</footer>
+
+<div class="wizfoot" id="wizfoot" hidden><div class="in px">
+  <span class="info" id="wizinfo"></span><span class="grow"></span>
+  <button class="btn" type="button" id="back">‹ Back</button>
+  <button class="btn btn-primary" type="button" id="next">Next ›</button>
+</div></div>
 
 <button class="fab" type="button" id="fab" aria-label="Open calculation and flow panel" hidden><span>⟨</span><span class="vt">Calculation &amp; flow</span></button>
 <aside class="drawer" id="drawer" aria-label="Calculation and flow">
@@ -592,8 +492,8 @@ const SAMPLE=[
   {id:"E003",name:"Zara Ali",title:"Casual retail assistant",type:"cas",cls:"Retail Employee Level 1",basis:"hourly",salary:0,hourly:30,hpw:0,loadOn:false,loadPct:17.5,bonus:0,tfn:"",resident:true,tft:false,help:false,fund:"",member:"",shown:[],hrs:Object.assign(H0(),{ord:20,sat:8,sun:6})},
   {id:"E004",name:"Priya Shah",title:"Visual merchandiser",type:"ft",cls:"Retail Employee Level 3",basis:"hourly",salary:0,hourly:30,hpw:38,loadOn:true,loadPct:17.5,bonus:0,tfn:"123456789",resident:true,tft:true,help:false,fund:"Sample Super Fund",member:"88007720",shown:[],hrs:Object.assign(H0(),{ord:60,lsl:8,ul:8})},
 ];
-const DEFAULT_STATE=()=>({settings:{freq:"fortnightly",start:"2026-11-16",pay:"2026-12-02",rates:clone(DEFAULT_RATES)},emps:clone(SAMPLE),sel:"E001",view:"runs",run:null,step:1,showIssues:false,pane:{open:false,flow:true,w:440},ready:false});
-const KEY="paysmith-gross-run-v5";
+const DEFAULT_STATE=()=>({settings:{freq:"fortnightly",start:"2026-11-16",pay:"2026-12-02",rates:clone(DEFAULT_RATES)},emps:clone(SAMPLE),sel:"E001",view:"runs",run:null,step:1,pane:{open:false,flow:true,w:440},ready:false});
+const KEY="paysmith-gross-run-v4";
 let state; try{state=JSON.parse(localStorage.getItem(KEY)||"null");}catch(e){state=null;}
 if(!state||!Array.isArray(state.emps)||!state.pane||!state.view) state=DEFAULT_STATE();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}};
@@ -620,6 +520,7 @@ function compute(e){
   if(salaried){const wk=r2((+e.salary||0)/52);base=hpw>0?r2((+e.salary||0)/52/hpw):0;
     baseRows=[["Weekly salary",`${m(+e.salary||0)} ÷ 52`,m(wk),"Salary is yearly; pay is worked out by the hour."],["Base hourly rate",`${m(+e.salary||0)} ÷ 52 ÷ ${hpw} hrs`,m(base),`${hpw} hrs is ${e.type==="ft"?"the full-time ordinary week":"the agreed week"}. Every other rate is built from this.`]];}
   else{base=r2(+e.hourly||0);baseRows=[["Base hourly rate","award classification or contract",m(base),cas?"Casual rates add the 25% loading to this base.":"Must be at or above the award minimum."]];}
+  const base0=base,AP=apOf(e);if(AP.on){base=r2(base0+AP.amt);baseRows=baseRows.concat([["Leading hand (all-purpose)",`${m(AP.rate)} a week ÷ 38 hrs`,"+ "+m(AP.amt),"All-purpose: added to the rate, so penalties, overtime and leave go up too."],["Rate used for every line",`${m(base0)} + ${m(AP.amt)}`,m(base),"Every other rate is built from this."]]);}
   const lines=[];let ordW=0,paidL=0,unpaidH=0,otH=0;
   TYPES.forEach(t=>{const h=Math.max(0,+e.hrs[t.k]||0);let pct,ote,kind=t.g,allowed=true,why;
     if(t.g==="work"){pct=R[t.rk];ote=true;ordW+=h;why=cas?(t.rk==="ord"?`Casual weekday: base + 25% loading = ${pct}%.`:`Casual ${t.l.toLowerCase()} rate: ${pct-25}% penalty + 25% loading, already combined.`):(pct>100?`Penalty rate: ordinary hours at an unsociable time get ${pct}%.`:"Ordinary hours at a normal time: 100%.");}
@@ -632,8 +533,8 @@ function compute(e){
     lines.push({k:t.k,l:t.l,h,pct,rate,amt,ote,kind,allowed,why,extra,expr:`${hf(h)} hrs × ${m(rate)}${pct>0&&pct!==100?` (${pct}%)`:""}`});});
   const al=lines.find(x=>x.k==="al");let loading=null;
   if(!cas&&e.loadOn&&al.h>0){const p=+e.loadPct||0;loading={k:"load",l:`Annual leave loading ${p}%`,h:0,amt:r2(al.amt*p/100),ote:true,kind:"load",expr:`${m(al.amt)} × ${p}%`,why:"Added to annual leave. Counts as OTE unless it only makes up for lost overtime."};}
-  const ba=r2(Math.max(0,+e.bonus||0));const bonus=ba>0?{k:"bonus",l:"Bonus / commission",h:0,amt:ba,ote:true,kind:"bonus",expr:"agreed amount",why:"For normal work, so it's OTE. A bonus paid only for overtime wouldn't be."}:null;
-  const all=lines.filter(x=>x.h>0).concat(loading?[loading]:[]).concat(bonus?[bonus]:[]);
+  const bonus=null,bonuses=bonusLines(e,base0,hpw),allows=allowLines(e,weeks),extras=bonuses.concat(allows);const lhPaid=AP.on?r2(lines.filter(L=>L.h>0&&L.pct>0).reduce((s,L)=>s+L.h*AP.amt*L.pct/100,0)):0;
+  const all=lines.filter(x=>x.h>0).concat(loading?[loading]:[]).concat(extras);
   const gross=r2(all.reduce((s,x)=>s+x.amt,0)),ote=r2(all.filter(x=>x.ote).reduce((s,x)=>s+x.amt,0)),nonOte=r2(gross-ote);
   const expected=cas?null:r2(hpw*weeks),counted=r2(ordW+paidL+unpaidH),checks=[];
   if(cas) checks.push({t:"info",m:`Casual: pay the ${hf(ordW)} hrs worked. Each shift must be at least 3 hrs (minimum engagement).`});
@@ -644,8 +545,8 @@ function compute(e){
     else checks.push({t:"warn",m:`${hf(-d)} hrs short of ${hf(expected)}. Record the missing time as unpaid leave, or check the timesheet.`});}
   if(base<=0) checks.push({t:"bad",m:"Base rate is $0. Enter a salary or hourly rate."});
   let sal=null;
-  if(salaried&&hpw>0){const per=r2((+e.salary||0)/ppy),bh=r2(ordW+paidL),atBase=r2(bh*base),ded=r2(unpaidH*base),exp=r2(per-ded);sal={per,bh,atBase,ded,exp,diff:r2(atBase-exp),ok:Math.abs(atBase-exp)<=Math.max(0.5,per*0.001)};}
-  return {base,baseRows,hpw,ppy,weeks,salaried,lines,all,loading,bonus,gross,ote,nonOte,expected,counted,ordW,paidL,unpaidH,otH,checks,sal,cas};
+  if(salaried&&hpw>0){const per=r2((+e.salary||0)/ppy),bh=r2(ordW+paidL),atBase=r2(bh*base0),ded=r2(unpaidH*base0),exp=r2(per-ded);sal={per,bh,atBase,ded,exp,diff:r2(atBase-exp),ok:Math.abs(atBase-exp)<=Math.max(0.5,per*0.001)};}
+  return {base0,ap:AP,bonuses,allows,extras,lhPaid,base,baseRows,hpw,ppy,weeks,salaried,lines,all,loading,bonus,gross,ote,nonOte,expected,counted,ordW,paidL,unpaidH,otH,checks,sal,cas};
 }
 const status=c=>c.checks.some(x=>x.t==="bad")?"bad":c.checks.some(x=>x.t==="warn")?"warn":"ok";
 function issuesFor(e,c){const out=[];const t=tfnCheck(e.tfn);
@@ -727,7 +628,7 @@ const WSTEPS=[
 const runEmps=()=>state.run?state.emps.filter(e=>state.run.ids.includes(e.id)):[];
 function stepStates(e,c){
   const t=tfnCheck(e.tfn),conf=!!(state.run&&state.run.confirmed[e.id]);
-  const hasEarn=c.lines.some(L=>(L.kind==="work"||L.kind==="ot")&&L.h>0)||!!c.bonus;
+  const hasEarn=c.lines.some(L=>(L.kind==="work"||L.kind==="ot")&&L.h>0)||!!(c.extras&&c.extras.length);
   return [
     e.name&&e.cls?"done":"todo",
     t.s==="ok"?"done":"warn",
@@ -754,7 +655,7 @@ function renderHeader(){
     $("sub").textContent=`${df(addDays(S.start,0),true)} – ${df(end,true)} · paid ${df(addDays(S.pay,0),true)}`;
     $("actions").innerHTML=`<button class="btn" type="button" id="drawerBtn">${state.pane.open?"Hide calculation & flow":"Calculation & flow"}</button><button class="btn" type="button" data-view="runs">Back to pay runs</button>`;
   }
-  $("wizfoot").hidden=!w;$("fab").hidden=true;
+  $("wizfoot").hidden=!w;$("fab").hidden=!w||state.pane.open;
   if(w){const e=sel(),s=state.step,nx=$("next"),bk=$("back");
     $("wizinfo").innerHTML=`<b>${esc(e.name)}</b> · Step <b>${s}</b> of 7 · ${WSTEPS[s-1].t}`;
     bk.textContent=s===1?"‹ Pay runs":"‹ Back";
@@ -836,8 +737,7 @@ function wizPage(e,c){
     return pageCard(5,"Timesheet","Hours worked this period. Ordinary hours at unsociable times get penalty rates (super applies). Hours beyond ordinary hours are overtime (no super).",`<div class="legend" style="margin-bottom:10px"><span class="badge badge-green">Super applies</span>OTE<span class="badge badge-amber">No super</span>overtime</div>
       <div class="table-wrap"><table class="table earn"><thead><tr><th>Earnings rate</th><th class="r">Rate</th><th class="r">Hours</th><th class="r">Amount</th><th>Super</th><th></th></tr></thead><tbody>
       ${vis.map(x=>lineRow(e,c,x)).join("")}
-      <tr class="line ${c.bonus?"s-ote":"s-zero"}" id="row-bonus"><td class="lab"><b>Bonus / commission</b><small>For normal work performance</small></td><td class="r muted">–</td><td class="r muted">amount →</td><td class="r"><input class="input input-sm num" type="number" min="0" step="0.01" id="e-bonus2" data-f="bonus" value="${e.bonus}" aria-label="Bonus amount in dollars" style="width:110px"></td><td id="s-bonus">${c.bonus?supBadge(c.bonus):""}</td><td></td></tr>
-      ${addSelect(e,"earn")}</tbody></table></div><div class="foot-totals" id="foot" style="margin:14px -20px -18px"></div>`);}
+      ${addSelect(e,"earn")}</tbody></table></div>${extrasHtml(e,c)}<div class="foot-totals" id="foot" style="margin:14px -20px -18px"></div>`);}
   case 6:{const vis=visibleTypes(e).filter(x=>x.sec==="leave");
     return pageCard(6,"Leave","Paid leave is paid at the base rate and counts as ordinary hours (super applies). Unpaid leave is $0. Then the ordinary hours check runs.",`<div class="table-wrap"><table class="table earn"><thead><tr><th>Leave type</th><th class="r">Rate</th><th class="r">Hours</th><th class="r">Amount</th><th>Super</th><th></th></tr></thead><tbody>
       ${vis.length?vis.map(x=>lineRow(e,c,x)).join(""):'<tr><td colspan="6" class="muted">No leave this period. Add a line below if needed.</td></tr>'}
@@ -909,7 +809,7 @@ function live(){
   if($("hourscheck"))$("hourscheck").innerHTML=`<h4>Ordinary hours check</h4>${hoursCheck(c)}`;
   if($("rateexplain")){const tmp=document.createElement("div");tmp.innerHTML=wizPage(e,c);const a=tmp.querySelector("#rateexplain"),b=tmp.querySelector("#ratetable");if(a)$("rateexplain").innerHTML=a.innerHTML;if(b&&$("ratetable"))$("ratetable").innerHTML=b.innerHTML;}
   if($("tfnexplain")){const tmp=document.createElement("div");tmp.innerHTML=wizPage(e,c);const a=tmp.querySelector("#tfnexplain");if(a)$("tfnexplain").innerHTML=a.innerHTML;const t=tfnCheck(e.tfn),ts=$("tfn-state");ts.textContent=t.l;ts.className=t.s==="ok"?"tfn-ok":t.s==="none"?"tfn-warn":"tfn-bad";}
-  if(state.step===5)updateFoot(c);
+  liveExtras(c);if(state.step===5)updateFoot(c);
   const ec=$("echips");if(ec)ec.outerHTML=chips();
   $("scalebox").innerHTML=scale(e,c);
   renderHeader();renderDrawer();}
@@ -965,170 +865,8 @@ document.addEventListener("keydown",ev=>{
   const end=()=>{if(!on)return;on=false;h.classList.remove("drag");save();};h.addEventListener("pointerup",end);h.addEventListener("pointercancel",end);})();
 
 
-/* ================= v5 overrides: dashboard look + flowchart in drawer ================= */
-const IC={
-  cal:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4M7.5 14h2M11.5 14h2M15.5 14h1M7.5 17.5h2M11.5 17.5h2"/></svg>`,
-  users:`<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 19c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6v1h-13z"/><circle cx="17" cy="9" r="2.8"/><path d="M15.8 13.2c3.4-.6 5.9 1.6 5.9 4.8v1h-4.6c0-2.3-.5-4.2-1.3-5.8z"/></svg>`,
-  dollar:`<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="currentColor"/><path d="M15.5 8.6c-.6-1-1.9-1.6-3.4-1.6-2 0-3.4 1-3.4 2.5 0 3.5 7 1.8 7 5 0 1.6-1.6 2.6-3.6 2.6-1.6 0-3-.7-3.6-1.8M12 5v14" stroke="#fff" stroke-width="1.9" fill="none" stroke-linecap="round"/></svg>`,
-  shield:`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 3v6.5c0 5-3.4 8.9-8 10.5-4.6-1.6-8-5.5-8-10.5V5z" fill="currentColor"/><path d="M12 7.2l1.5 3 3.3.4-2.4 2.3.6 3.3-3-1.6-3 1.6.6-3.3-2.4-2.3 3.3-.4z" fill="#fff"/></svg>`,
-  calc:`<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2.5" width="16" height="19" rx="3" fill="currentColor"/><rect x="7" y="5.5" width="10" height="4" rx="1" fill="#fff"/><g fill="#fff"><circle cx="8.5" cy="13" r="1.1"/><circle cx="12" cy="13" r="1.1"/><circle cx="15.5" cy="13" r="1.1"/><circle cx="8.5" cy="17" r="1.1"/><circle cx="12" cy="17" r="1.1"/><circle cx="15.5" cy="17" r="1.1"/></g></svg>`,
-  warn:`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l10.5 18.5h-21z" fill="currentColor" stroke="currentColor" stroke-linejoin="round" stroke-width="1.5"/><path d="M12 9v5.2" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.4" fill="#fff"/></svg>`,
-  okc:`<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="currentColor"/><path d="M7 12.5l3.2 3.2L17 9" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
-  check:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`,
-};
-const cap=s=>s[0].toUpperCase()+s.slice(1);
-const empState=(e,c)=>issuesFor(e,c).length?(status(c)==="bad"||tfnCheck(e.tfn).s==="bad"?"bad":"warn"):"ok";
-const pill=st=>st==="ok"?'<span class="spill ok"><i>✓</i>Ready</span>':st==="warn"?'<span class="spill warn"><i>!</i>Review</span>':'<span class="spill bad"><i>!</i>Fix</span>';
+/* ---------- docked side panel: on every page, drags in and out ---------- */
 const listEmps=()=>state.run?runEmps():state.emps.filter(e=>e.inc!==false);
-function shortRange(){const s=addDays(state.settings.start,0),e=periodEnd();if(!s||!e)return "–";const mo=d=>d.toLocaleDateString("en-AU",{month:"short"});return `${s.getDate()} ${mo(s)} – ${e.getDate()} ${mo(e)} ${e.getFullYear()}`;}
-
-function renderHeader(){
-  const S=state.settings,end=periodEnd(),f=cap(S.freq),w=state.view==="wizard",r=state.run;
-  const cs=listEmps().map(e=>({e,c:compute(e)})),tot=k=>r2(cs.reduce((s,x)=>s+x.c[k],0));
-  const iss=cs.filter(x=>issuesFor(x.e,x.c).length).length;
-  const bc=$("bellcount");bc.hidden=!iss;bc.textContent=iss;
-  const st=r&&r.status==="gross";
-  $("crumbs").innerHTML=w?`Payroll › <a href="#" data-view="runs">Pay runs</a> › <b>${f} pay run</b>`:`Payroll › <b>Pay runs</b>`;
-  $("h1").innerHTML=(w||r)?`${f} Pay Run <span class="badge ${st?"badge-green":"badge-grey"}">${st?"Gross ready":"Draft"}</span>`:"Pay runs";
-  $("sub").innerHTML=`${IC.cal}${df(addDays(S.start,0),true)} – ${df(end,true)}`;
-  if(w) $("actions").innerHTML=`<button class="btn-ghost" type="button" id="drawerBtn">${state.pane.open?"Hide calculation & flow":"Calculation & flow"}</button><button class="btn-ghost" type="button" data-view="runs">Pay run overview</button>`;
-  else if(r) $("actions").innerHTML=st?`<button class="btn-hero done" type="button" disabled>${IC.check}Gross Pay Confirmed</button>`:`<button class="btn-ghost" type="button" id="continue">Continue pay run</button><button class="btn-hero" type="button" id="confirmAll">${IC.check}Confirm Gross Pay</button>`;
-  else $("actions").innerHTML=`<button class="btn-ghost" type="button" id="reset">Reset sample data</button>`;
-  $("kpis").innerHTML=`
-    <div class="kpi blue"><div class="h"><span class="ic">${IC.cal}</span>Pay Period</div><div class="v sm">${shortRange()}</div></div>
-    <div class="kpi blue"><div class="h"><span class="ic">${IC.users}</span>Employees</div><div class="v">${cs.length}</div></div>
-    <div class="kpi green"><div class="h"><span class="ic">${IC.dollar}</span>Gross Pay</div><div class="v num">${m(tot("gross"))}</div></div>
-    <div class="kpi amber"><div class="h"><span class="ic">${IC.shield}</span>Super base (OTE)</div><div class="v num">${m(tot("ote"))}</div></div>
-    <div class="kpi red"><div class="h"><span class="ic">${IC.calc}</span>Tax</div><div class="v">Next step <small>PAYG</small></div></div>`;
-  $("wizfoot").hidden=!w;$("fab").hidden=!w||state.pane.open;
-  if(w){const e=sel(),s=state.step,nx=$("next"),bk=$("back");
-    $("wizinfo").innerHTML=`<b>${esc(e.name)}</b> · Step <b>${s}</b> of 7 · ${WSTEPS[s-1].t}`;
-    bk.textContent=s===1?"‹ Pay run overview":"‹ Back";
-    if(s<7) nx.textContent=`Next: ${WSTEPS[s].t} ›`;
-    else{const left=runEmps().filter(x=>x.id!==e.id&&!state.run.confirmed[x.id]);nx.textContent=left.length?`Confirm gross & next employee (${left[0].name.split(" ")[0]}) ›`:"Confirm gross & finish pay run ›";}}
-}
-
-function runsPage(){
-  const S=state.settings,end=periodEnd(),r=state.run;let h="";
-  if(r){
-    const cs=runEmps().map(e=>({e,c:compute(e)})),tot=k=>r2(cs.reduce((s,x)=>s+x.c[k],0)),th=k=>hf(cs.reduce((s,x)=>s+x.c[k],0));
-    const iss=cs.map(x=>({e:x.e,i:issuesFor(x.e,x.c)})).filter(x=>x.i.length);
-    h+=iss.length?`<div class="alert">${IC.warn}<span class="msg1">${iss.length} employee${iss.length>1?"s need":" needs"} attention before you confirm gross pay.</span><button class="btn-ghost" type="button" id="issuesBtn">${state.showIssues?"Hide details":"View details"} →</button>${state.showIssues?`<ul>${iss.map(x=>`<li><b>${esc(x.e.name)}:</b> ${x.i.map(esc).join(" ")}</li>`).join("")}</ul>`:""}</div>`
-      :`<div class="alert ok">${IC.okc}<span class="msg1">All employees are ready. Confirm gross pay to move on to super and tax.</span></div>`;
-    h+=`<div class="card"><div class="cardhead"><h3>${IC.users}Employees</h3><button class="btn-ghost" type="button" id="addEmp">+ Add Employee</button></div>
-    <div class="table-wrap"><table class="table big-table"><thead><tr><th>Employee</th><th class="r">Base Rate</th><th class="r">Ordinary Hrs</th><th class="r">Leave Hrs</th><th class="r">Overtime Hrs</th><th class="r">Super base</th><th class="r">Gross Pay</th><th>Status</th></tr></thead><tbody>
-    ${cs.map(({e,c})=>`<tr class="emprow" data-open="${e.id}" tabindex="0" style="cursor:pointer"><td><div class="name-cell">${avatar(e.name,42)}<div><div class="nm">${esc(e.name)}</div><div class="ty">${TYPE_NAME[e.type]}${r.confirmed[e.id]?" · confirmed":""}</div></div></div></td><td class="r num">${m(c.base)}</td><td class="r num">${hf(c.ordW)}</td><td class="r num">${hf(c.paidL+c.unpaidH)}</td><td class="r num">${hf(c.otH)}</td><td class="r num" style="color:var(--green)">${m(c.ote)}</td><td class="r num"><strong>${m(c.gross)}</strong></td><td>${pill(empState(e,c))}</td></tr>`).join("")}
-    <tr class="total-row"><td>Total</td><td></td><td class="r num">${th("ordW")}</td><td class="r num">${hf(cs.reduce((s,x)=>s+x.c.paidL+x.c.unpaidH,0))}</td><td class="r num">${th("otH")}</td><td class="r num">${m(tot("ote"))}</td><td class="r num">${m(tot("gross"))}</td><td></td></tr></tbody></table></div></div>`;
-  }
-  const tB=e=>{const t=tfnCheck(e.tfn);return t.s==="ok"?'<span class="spill ok"><i>✓</i>Valid</span>':t.s==="none"?'<span class="spill warn"><i>!</i>Not provided</span>':'<span class="spill bad"><i>!</i>Check</span>';};
-  h+=`<div class="card"><div class="cardhead"><h3>${IC.cal}${r?"Generate a new pay run":"Generate a pay run"}</h3>${r?'<span class="muted small">Generating again replaces the current draft.</span>':""}</div>
-    <div class="card-body"><p class="muted" style="margin:0 0 14px">Choose the pay period and who to pay. Then work through 7 steps for each employee, up to gross pay.</p><div class="form-grid">
-      <label class="field" for="s-freq"><span class="field-label">Pay frequency</span><select class="input" id="s-freq">${["weekly","fortnightly","monthly"].map(f=>`<option value="${f}"${S.freq===f?" selected":""}>${cap(f)}</option>`).join("")}</select><span class="field-hint">52 · 26 · 12 pays a year</span></label>
-      <label class="field" for="s-start"><span class="field-label">Period start</span><input class="input" type="date" id="s-start" value="${S.start}"><span class="field-hint">Ends ${df(end,true)}</span></label>
-      <label class="field" for="s-pay"><span class="field-label">Payment date</span><input class="input" type="date" id="s-pay" value="${S.pay}"><span class="field-hint">Payslips within 1 working day</span></label>
-    </div></div>
-    <div class="table-wrap"><table class="table big-table"><thead><tr><th style="width:44px"><span class="sr">Include</span></th><th>Employee</th><th>Classification</th><th class="r">Base Rate</th><th>TFN</th></tr></thead><tbody>
-    ${state.emps.map(e=>{const c=compute(e);return `<tr><td><input type="checkbox" id="inc-${e.id}" data-inc="${e.id}" ${e.inc!==false?"checked":""} aria-label="Include ${esc(e.name)}" style="width:18px;height:18px;accent-color:var(--blue)"></td><td><div class="name-cell">${avatar(e.name,42)}<div><div class="nm">${esc(e.name)}</div><div class="ty">${TYPE_NAME[e.type]}</div></div></div></td><td>${esc(e.cls)}</td><td class="r num">${m(c.base)}</td><td>${tB(e)}</td></tr>`;}).join("")}
-    </tbody></table></div>
-    <div class="card-body" style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;border-top:1px solid #e6ecf3">
-      <details><summary class="btn-link" style="cursor:pointer;list-style:none">Award rate table (edit percentages)</summary><div class="table-wrap" style="margin-top:10px"><table class="table"><thead><tr><th>Hour type</th><th class="r">Full / part-time %</th><th class="r">Casual %</th></tr></thead><tbody>
-      ${RATE_ROWS.map(([k,l])=>`<tr><td>${l}</td><td class="r"><input class="input input-sm num" style="width:84px" type="number" min="0" id="rp-${k}" data-rate="perm.${k}" value="${S.rates.perm[k]}" aria-label="${l} full or part-time percent"></td><td class="r"><input class="input input-sm num" style="width:84px" type="number" min="0" id="rc-${k}" data-rate="cas.${k}" value="${S.rates.cas[k]}" aria-label="${l} casual percent"></td></tr>`).join("")}</tbody></table></div></details>
-      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">${r?"":'<button class="btn-ghost" type="button" id="addEmp">+ Add Employee</button>'}<button class="btn-hero" type="button" id="generate">Generate pay run ›</button></div>
-    </div></div>`;
-  return h;
-}
-
-/* ---------- flowchart (same layout as the Gross Pay Flow diagram), filled for the selected employee ---------- */
-function flowDiagram(e,c){
-  const first=esc((e.name||"Employee").split(" ")[0]),R=state.settings.rates[c.cas?"cas":"perm"];
-  const L=k=>c.lines.find(x=>x.k===k),sum=a=>r2(a.reduce((s,x)=>s+x.amt,0));
-  const ot=c.lines.filter(x=>x.kind==="ot"&&x.h>0),lv=c.lines.filter(x=>x.kind==="leave"&&x.h>0&&x.amt>0),up=c.lines.filter(x=>x.kind==="unpaid"&&x.h>0);
-  const u={cas:c.cas,unpaid:up.length>0,paid:lv.length>0,load:!!c.loading,ot:ot.length>0,bonus:!!c.bonus};
-  u.leave=u.unpaid||u.paid;u.ord=c.lines.some(x=>x.kind==="work"&&x.h>0);u.worked=u.ord||u.ot;
-  const tk=(x,y)=>`<g class="tk"><circle cx="${x}" cy="${y}" r="10"/><text x="${x}" y="${y+4}" text-anchor="middle">✓</text></g>`;
-  const lk=(x,y)=>`<g class="lk"><circle cx="${x}" cy="${y}" r="10"/><text x="${x}" y="${y+3.5}" text-anchor="middle">🔒</text></g>`;
-  const ln=(d,on,arrow=true)=>`<path class="ln${on?" on":""}" d="${d}"${arrow?' marker-end="url(#fa)"':""}/>`;
-  const lbl=(x,y,t,on,anchor="middle")=>`<text class="tl${on?" on":""}" x="${x}" y="${y}" text-anchor="${anchor}">${t}</text>`;
-  const box=(x,y,w,h,cls,lines,used,ex)=>`<g class="${used?"":"dim"}"><rect class="bx ${cls}" x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/>${lines.map((t,i)=>`<text class="${i===0?"tt":"ts"}" x="${x+w/2}" y="${y+22+i*17}" text-anchor="middle">${t}</text>`).join("")}${ex?`<text class="te" x="${x+w/2}" y="${y+h-10}" text-anchor="middle">${ex}</text>`:""}${used?tk(x+w-4,y+4):""}</g>`;
-  const dia=(cx,cy,hw,hh,t)=>`<polygon class="dm" points="${cx},${cy-hh} ${cx+hw},${cy} ${cx},${cy+hh} ${cx-hw},${cy}"/><text class="tt" x="${cx}" y="${cy+5}" text-anchor="middle">${t}</text>`;
-  const leaf=(y,k,label,pct)=>{const x=L(k),on=x&&x.h>0;return `<g class="${on?"":"dim"}"><rect class="bx ok" x="830" y="${y}" width="250" height="52" rx="8"/><text class="tt" x="845" y="${y+21}">${label} · ${pct}%</text><text class="te" x="845" y="${y+40}">${first}: ${on?`${hf(x.h)} × ${m(x.rate)} = ${m(x.amt)}`:"none"}</text>${on?tk(1076,y+4):""}</g>`;};
-  let s=`<svg class="fd" viewBox="0 0 1100 1295" role="img" aria-label="Gross pay flowchart for ${first}: ticked boxes are used this period, faded boxes are not."><defs><marker id="fa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="arr" d="M0,0 L10,5 L0,10 z"/></marker></defs>`;
-  s+=`<rect class="bx mute" x="400" y="20" width="300" height="46" rx="23"/><text class="tt" x="550" y="48" text-anchor="middle">Approved timesheet + employee record</text>`+ln("M550 66 V93",true);
-  s+=box(380,95,340,60,"step",["1 · Employee setup","award · classification · employment type"],true)+`<text class="te" x="735" y="130">${first}: ${TYPE_NAME[e.type]}, ${esc(e.cls)}</text>`+ln("M550 155 V176",true);
-  s+=box(380,178,340,60,"step",["2 · Base hourly rate","salary ÷ 52 ÷ 38, or the award / contract rate"],c.base>0)+`<text class="te" x="735" y="213">${first}: ${c.salaried?`${m(+e.salary)} ÷ 52 ÷ ${hf(c.hpw)} = ${m(c.base)}`:`${m(c.base)} an hour`}</text>`+ln("M550 238 V260",true);
-  s+=dia(550,292,75,30,"Casual?")+ln("M625 292 H698",u.cas)+lbl(661,284,"yes",u.cas);
-  s+=box(700,267,330,52,"ok",["Use casual rates","base × 125%, built into casual penalty rates"],u.cas);
-  s+=ln("M865 319 V338 H553",u.cas)+ln("M550 322 V348",!u.cas)+lbl(538,338,"no",!u.cas,"end");
-  s+=box(380,350,340,56,"step",["3 · Sort every timesheet hour","each type of hour becomes its own payslip line"],c.all.length>0)+ln("M550 406 V423",true);
-  s+=dia(550,455,100,30,"Worked or leave?")+ln("M450 455 H190 V500",u.leave)+lbl(320,447,"leave",u.leave)+ln("M650 455 H790 V498",u.worked)+lbl(720,447,"worked",u.worked);
-  s+=dia(190,530,70,28,"Paid?")+ln("M120 530 H85 V598",u.unpaid)+lbl(100,522,"no",u.unpaid)+ln("M260 530 H285 V598",u.paid)+lbl(274,522,"yes",u.paid);
-  s+=box(20,600,130,66,"mute",["Unpaid leave","$0, no super"],u.unpaid,`${first}: ${u.unpaid?hf(c.unpaidH)+" hrs":"none"}`);
-  s+=box(190,600,190,66,"ok",["Paid leave","hours × base · super ✓"],u.paid,`${first}: ${u.paid?`${hf(c.paidL)} hrs = ${m(sum(lv))}`:"none"}`)+ln("M285 666 V698",u.load);
-  s+=box(190,700,190,66,"ok",[`+ ${esc(String(e.loadPct||0))}% leave loading`,"annual leave only · super ✓"],u.load,`${first}: ${u.load?m(c.loading.amt):"none"}`);
-  s+=dia(790,530,105,30,"Beyond ordinary hours?")+ln("M685 530 H500 V598",u.ot)+lbl(600,522,"yes",u.ot);
-  s+=box(410,600,180,104,"no",["Overtime",`first 3 hrs ${R.ot1}%`,`after 3 hrs ${R.ot2}%`,`Sunday ${R.otsun}% · no super`],u.ot,`${first}: ${u.ot?`${hf(c.otH)} hrs = ${m(sum(ot))}`:"none"}`);
-  s+=ln("M790 560 V598",u.ord)+lbl(802,583,"no",u.ord,"start")+dia(790,630,100,30,"When worked?");
-  s+=ln("M790 660 V964",u.ord,false)+`<text class="tl" x="780" y="700" text-anchor="end">ordinary hours</text><text class="sok" x="780" y="716" text-anchor="end">all get super ✓</text>`;
-  [716,778,840,902,964].forEach((y,i)=>{const k=["ord","eve","sat","sun","phw"][i];s+=ln(`M790 ${y} H828`,!!(L(k)&&L(k).h>0));});
-  s+=leaf(690,"ord","Weekday daytime",R.ord)+leaf(752,"eve","Weekday after 6pm",R.eve)+leaf(814,"sat","Saturday",R.sat)+leaf(876,"sun","Sunday",R.sun)+leaf(938,"phw","Public holiday worked",R.ph);
-  s+=ln("M1080 716 H1092 M1080 778 H1092 M1080 840 H1092 M1080 902 H1092 M1080 964 H1092 M1092 716 V1002",u.ord,false)+ln("M85 666 V1002 M285 766 V1002 M500 704 V1002 M85 1002 H1092",true,false);
-  s+=`<text class="tl" x="300" y="996">every line flows into gross</text>`+ln("M550 1002 V1028",true);
-  s+=box(330,1030,440,60,"step",["4 · Add bonuses, commissions and allowances","for normal work: super ✓ · for overtime only: no super"],u.bonus)+`<text class="te" x="785" y="1064">${first}: ${u.bonus?"+ "+m(c.bonus.amt)+" bonus":"no bonus"}</text>`+ln("M550 1090 V1113",true);
-  s+=`<g><rect class="bx hi" x="380" y="1115" width="340" height="62" rx="8"/><text class="tt" x="550" y="1140" text-anchor="middle">5 · Gross pay = sum of every line</text><text class="te" x="550" y="1162" text-anchor="middle" style="font-size:13px">${first}: ${m(c.gross)}</text>${c.gross>0?tk(716,1119):""}</g>`;
-  s+=ln("M480 1177 V1195 H300 V1213",true)+ln("M620 1177 V1195 H800 V1213",true);
-  s+=`<g><rect class="bx" x="150" y="1215" width="300" height="62" rx="8"/><text class="tt" x="300" y="1238" text-anchor="middle">PAYG tax on all of gross</text><text class="te" x="300" y="1260" text-anchor="middle">on ${m(c.gross)} · next module</text>${lk(446,1219)}</g>`;
-  s+=`<g><rect class="bx" x="650" y="1215" width="300" height="62" rx="8"/><text class="tt" x="800" y="1238" text-anchor="middle">Super 12% on OTE (gross − overtime)</text><text class="te" x="800" y="1260" text-anchor="middle">OTE ${m(c.ote)} · next module</text>${lk(946,1219)}</g>`;
-  return s+"</svg>";
-}
-function renderDrawer(){
-  const d=$("drawer"),p=state.pane,w=state.view==="wizard"&&p.open;d.classList.toggle("open",w);d.classList.toggle("wide",false);d.setAttribute("aria-hidden",String(!w));
-  document.documentElement.style.setProperty("--pane-w",Math.max(340,Math.min(720,p.w||440))+"px");
-  if(state.view!=="wizard"){$("drawerIn").innerHTML="";return;}
-  const e=sel(),c=compute(e),ss=stepStates(e,c);
-  const strip=`<div class="fstrip">${WSTEPS.map((x,i)=>`<a href="#" data-goto="${i+1}" class="${ss[i]} ${state.step===i+1?"cur":""}"><i>${ss[i]==="done"?"✓":ss[i]==="warn"?"!":i+1}</i>${x.t}</a>`).join("")}</div>`;
-  const legend=`<div class="fdlegend" style="margin-top:10px"><span><i style="border-color:#13a05c;background:#fff"></i>used this period ✓ (super applies)</span><span><i style="border-color:#d9a43a;background:#fff4e2"></i>overtime (no super)</span><span><i style="border-color:#d6dde6;background:#f1f4f8"></i>$0 line</span><span style="opacity:.5"><i style="border-color:#cfd7e2;background:#fff"></i>faded = not used</span><span style="color:var(--blue);font-weight:600">blue line = ${esc(e.name.split(" ")[0])}'s path</span></div>`;
-  $("drawerIn").innerHTML=`<div class="pane-head"><h2>${p.flow?"Flow":"Calculation"} · ${esc(e.name)}</h2>
-    <button class="switch" type="button" role="switch" id="flowSw" aria-checked="${p.flow}"><span class="tr"></span>Show flow</button>
-    <button class="icon-btn" type="button" id="drawerClose" title="Close (Esc)" aria-label="Close panel">✕</button></div>
-  <div class="pane-totals"><div class="g"><span>Gross pay</span><strong class="num">${m(c.gross)}</strong></div><div class="s"><span>Super applies on</span><strong class="num">${m(c.ote)}</strong></div><div class="n"><span>No super</span><strong class="num">${m(c.nonOte)}</strong></div></div>
-  <div class="pane-body">${p.flow?flow7(e,c):calcView(e,c)}</div>`;
-}
-document.addEventListener("click",ev=>{const b=ev.target.closest("#confirmAll,#issuesBtn,[data-open]");if(!b)return;
-  if(b.id==="confirmAll"){runEmps().forEach(e=>state.run.confirmed[e.id]=true);state.run.status="gross";save();renderAll();return;}
-  if(b.id==="issuesBtn"){state.showIssues=!state.showIssues;save();renderAll();return;}
-  if(b.dataset.open){state.view="wizard";state.sel=b.dataset.open;state.step=state.run&&state.run.confirmed[b.dataset.open]?7:1;save();renderAll();window.scrollTo(0,0);}});
-document.addEventListener("keydown",ev=>{const r=ev.target.closest&&ev.target.closest("tr[data-open]");if(r&&(ev.key==="Enter"||ev.key===" ")){ev.preventDefault();r.click();}});
-/* ---------- v7: docked side bar that drags in and out ---------- */
-function renderDrawer(){
-  const d=$("drawer"),p=state.pane,wiz=state.view==="wizard";
-  d.classList.toggle("hide",!wiz);d.classList.toggle("open",wiz&&!!p.open);d.classList.toggle("collapsed",wiz&&!p.open);d.classList.remove("wide");
-  d.setAttribute("aria-hidden",String(!wiz));
-  document.documentElement.style.setProperty("--pane-w",Math.max(260,Math.min(760,p.w||440))+"px");
-  if(!wiz){$("drawerIn").innerHTML="";return;}
-  const e=sel(),c=compute(e);
-  $("drawerIn").innerHTML=`<div class="pane-head"><h2>${p.flow?"Flow":"Calculation"} · ${esc(e.name)}</h2>
-    <button class="switch" type="button" role="switch" id="flowSw" aria-checked="${p.flow}"><span class="tr"></span>Show flow</button>
-    <button class="icon-btn" type="button" id="drawerClose" title="Collapse (Esc)" aria-label="Collapse panel">⟩</button></div>
-  <div class="pane-totals"><div class="g"><span>Gross pay</span><strong class="num">${m(c.gross)}</strong></div><div class="s"><span>Super applies on</span><strong class="num">${m(c.ote)}</strong></div><div class="n"><span>No super</span><strong class="num">${m(c.nonOte)}</strong></div></div>
-  <div class="pane-body">${p.flow?flow7(e,c):calcView(e,c)}</div>`;
-}
-(function(){
-  const d=$("drawer");document.querySelector(".shell").appendChild(d);
-  const old=$("dhandle"),h=old.cloneNode(true);old.replaceWith(h);
-  const rail=document.createElement("button");rail.type="button";rail.className="rail2";rail.id="railBtn";rail.setAttribute("aria-label","Open calculation and flow panel (drag or click)");
-  rail.innerHTML='<span aria-hidden="true">⟨</span><span class="grip" aria-hidden="true"></span><span class="vt">Calculation &amp; flow</span>';d.appendChild(rail);
-  const SNAP=240;let drag=null;
-  const start=ev=>{drag={x0:ev.clientX,w0:state.pane.open?(state.pane.w||440):40,moved:false,el:ev.currentTarget};ev.currentTarget.setPointerCapture(ev.pointerId);document.body.classList.add("dragging");h.classList.add("drag");};
-  const move=ev=>{if(!drag)return;const dx=drag.x0-ev.clientX;if(Math.abs(dx)>3)drag.moved=true;if(!drag.moved)return;const w=Math.max(40,Math.min(760,drag.w0+dx));
-    if(w<SNAP){if(state.pane.open){state.pane.open=false;renderHeader();renderDrawer();}}
-    else{state.pane.w=w;document.documentElement.style.setProperty("--pane-w",w+"px");if(!state.pane.open){state.pane.open=true;renderHeader();renderDrawer();}}};
-  const end=()=>{if(!drag)return;const click=!drag.moved&&drag.el===rail;drag=null;document.body.classList.remove("dragging");h.classList.remove("drag");
-    if(click){state.pane.open=true;renderHeader();renderDrawer();}save();};
-  [h,rail].forEach(el=>{el.addEventListener("pointerdown",start);el.addEventListener("pointermove",move);el.addEventListener("pointerup",end);el.addEventListener("pointercancel",end);});
-  rail.addEventListener("keydown",ev=>{if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();state.pane.open=true;save();renderHeader();renderDrawer();const s=$("flowSw");if(s)s.focus();}});
-})();
-
-/* ---------- v8: panel stays on every page, exactly as the user left it ---------- */
 function renderDrawer(){
   const d=$("drawer"),p=state.pane,wiz=state.view==="wizard";
   const list=listEmps().length?listEmps():state.emps;
@@ -1150,6 +888,25 @@ function renderDrawer(){
 function go(n){if(state.run&&state.view!=="wizard")state.view="wizard";state.step=Math.max(1,Math.min(7,n));save();renderAll();window.scrollTo(0,0);}
 document.addEventListener("change",ev=>{if(ev.target.id!=="paneEmp")return;state.sel=ev.target.value;save();if(state.view==="wizard")renderAll();else renderDrawer();const s=$("paneEmp");if(s)s.focus();});
 document.addEventListener("keydown",ev=>{if(ev.key==="Escape"&&state.pane.open&&state.view!=="wizard"){state.pane.open=false;save();renderHeader();renderDrawer();}});
+(function(){
+  const d=$("drawer"),wrap=document.createElement("div"),mainc=document.createElement("div");
+  wrap.className="dockwrap";mainc.className="dockmain";
+  const ph=document.querySelector(".page-header");ph.parentNode.insertBefore(wrap,ph);
+  [ph,document.querySelector(".container"),document.querySelector("footer"),$("wizfoot")].forEach(n=>{if(n)mainc.appendChild(n);});
+  wrap.appendChild(mainc);wrap.appendChild(d);
+  const old=$("dhandle"),h=old.cloneNode(true);old.replaceWith(h);
+  const rail=document.createElement("button");rail.type="button";rail.className="rail2";rail.id="railBtn";rail.setAttribute("aria-label","Open calculation and flow panel (drag or click)");
+  rail.innerHTML='<span aria-hidden="true">⟨</span><span class="grip" aria-hidden="true"></span><span class="vt">Calculation &amp; flow</span>';d.appendChild(rail);
+  const SNAP=240;let drag=null;
+  const start=ev=>{drag={x0:ev.clientX,w0:state.pane.open?(state.pane.w||440):40,moved:false,el:ev.currentTarget};ev.currentTarget.setPointerCapture(ev.pointerId);document.body.classList.add("dragging");h.classList.add("drag");};
+  const move=ev=>{if(!drag)return;const dx=drag.x0-ev.clientX;if(Math.abs(dx)>3)drag.moved=true;if(!drag.moved)return;const w=Math.max(40,Math.min(760,drag.w0+dx));
+    if(w<SNAP){if(state.pane.open){state.pane.open=false;renderHeader();renderDrawer();}}
+    else{state.pane.w=w;document.documentElement.style.setProperty("--pane-w",w+"px");if(!state.pane.open){state.pane.open=true;renderHeader();renderDrawer();}}};
+  const end=()=>{if(!drag)return;const click=!drag.moved&&drag.el===rail;drag=null;document.body.classList.remove("dragging");h.classList.remove("drag");
+    if(click){state.pane.open=true;renderHeader();renderDrawer();}save();};
+  [h,rail].forEach(el=>{el.addEventListener("pointerdown",start);el.addEventListener("pointermove",move);el.addEventListener("pointerup",end);el.addEventListener("pointercancel",end);});
+  rail.addEventListener("keydown",ev=>{if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();state.pane.open=true;save();renderHeader();renderDrawer();const s=$("flowSw");if(s)s.focus();}});
+})();
 
 
 /* ---------- step 3: where super applies (no fund details; super is calculated later) ---------- */
@@ -1165,6 +922,8 @@ function superPage(e,c){
     ["Bonus / commission for normal work","Part of ordinary time earnings",true],
     ["Overtime (all types)","Hours beyond ordinary hours",false],
     ["Bonus paid only for overtime","Follows the overtime",false],
+    ["Skill / condition allowances: leading hand, first aid, cold work","Paid for ordinary work",true],
+    ["Expense allowances: overtime meal, laundry, vehicle","Cover a cost, not ordinary hours",false],
     ["Unpaid leave","$0, so nothing to apply super to",false],
   ];
   const lines=c.all.length?c.all.map(L=>`<div class="row"><span>${esc(L.l)}${L.h?` · ${hf(L.h)} hrs`:""}</span><b>${m(L.amt)} ${L.amt===0?'<span class="badge badge-grey">$0</span>':B(L.ote)}</b></div>`).join(""):'<p class="muted small" style="margin:0">No hours yet. Add them in steps 5 and 6 and the split appears here and in step 7.</p>';
@@ -1190,9 +949,10 @@ function calcView(e,c){
   /* 1 rate */
   let s1;
   if(c.salaried){const wk=r2((+e.salary||0)/52);
-    s1=stepx(1,"Find the hourly rate",`${first} is on a yearly salary, so we turn it into an hourly rate.`,`<div class="cx-box">${row("Yearly salary","",m(+e.salary||0))}${row("Per week",`${m(+e.salary||0)} ÷ 52 weeks`,m(wk))}${row("Per hour",`${m(wk)} ÷ ${hf(c.hpw)} hours`,m(c.base),"res")}</div>`);}
-  else if(c.cas){s1=stepx(1,"Find the hourly rate",`${first} is casual: the award base rate plus 25% casual loading.`,`<div class="cx-box">${row("Base rate","from the award level",m(c.base))}${row("Casual weekday rate",`${m(c.base)} × 125%`,m(r2(c.base*1.25)),"res")}</div>`);}
-  else s1=stepx(1,"Find the hourly rate",`${first} is paid by the hour, so the rate comes straight from the award or contract.`,`<div class="cx-box">${row("Hourly rate","award level or contract",m(c.base),"res")}</div>`);
+    s1=stepx(1,"Find the hourly rate",`${first} is on a yearly salary, so we turn it into an hourly rate.`,`<div class="cx-box">${row("Yearly salary","",m(+e.salary||0))}${row("Per week",`${m(+e.salary||0)} ÷ 52 weeks`,m(wk))}${row("Per hour",`${m(wk)} ÷ ${hf(c.hpw)} hours`,m((c.base0??c.base)),"res")}</div>`);}
+  else if(c.cas){s1=stepx(1,"Find the hourly rate",`${first} is casual: the award base rate plus 25% casual loading.`,`<div class="cx-box">${row("Base rate","from the award level",m((c.base0??c.base)))}${row("Casual weekday rate",`${m((c.base0??c.base))} × 125%`,m(r2((c.base0??c.base)*1.25)),"res")}</div>`);}
+  else s1=stepx(1,"Find the hourly rate",`${first} is paid by the hour, so the rate comes straight from the award or contract.`,`<div class="cx-box">${row("Hourly rate","award level or contract",m((c.base0??c.base)),"res")}</div>`);
+  if(c.ap&&c.ap.on){const ins=`<div class="cx-box" style="margin-top:8px">${row("+ Leading hand (all-purpose)",`${m(c.ap.rate)} a week ÷ 38 hrs`,"+ "+m(c.ap.amt))}${row("Rate used for every line",`${m(c.base0)} + ${m(c.ap.amt)}`,m(c.base),"res")}</div>`;s1=s1.slice(0,-12)+ins+"</div></div>";}
   /* 2 hours */
   let s2;
   if(c.cas) s2=stepx(2,"Check the hours","Casuals have no fixed hours. They're paid for every hour worked (at least 3 hours a shift).",`<div class="cx-box">${row("Hours worked","",hf(c.ordW)+" hrs","res")}${c.otH?row("Overtime (extra)","",hf(c.otH)+" hrs","no"):""}</div>`);
@@ -1206,59 +966,50 @@ function calcView(e,c){
     `<div class="cx-box">${c.all.length?c.all.map(L=>row(`${esc(L.l)}${tag(L)}`,esc(L.expr),m(L.amt),L.ote?"":L.amt?"no":"")).join(""):'<div class="cx-r"><span class="k muted">No hours yet. Add them in steps 5 and 6.</span></div>'}</div>`);
   /* 4 gross */
   const work=c.lines.filter(L=>L.kind==="work"&&L.h>0),ot=c.lines.filter(L=>L.kind==="ot"&&L.h>0),lv=c.lines.filter(L=>L.kind==="leave"&&L.h>0);
-  const parts=[["Ordinary hours + penalties",sum(work)],["Overtime",sum(ot)],["Paid leave",sum(lv)],["Leave loading",c.loading?c.loading.amt:0],["Bonus",c.bonus?c.bonus.amt:0]].filter(x=>x[1]>0);
+  const parts=[["Ordinary hours + penalties",sum(work)],["Overtime",sum(ot)],["Paid leave",sum(lv)],["Leave loading",c.loading?c.loading.amt:0],["Bonuses",sum(c.bonuses||[])],["Allowances",sum(c.allows||[])]].filter(x=>x[1]>0);
   const s4=stepx(4,"Add up gross pay","Everything earned this period, before tax.",
     `<div class="cx-box">${parts.map(([k,v])=>row(k,"",m(v),k==="Overtime"?"no":"")).join("")}${row("Gross pay",parts.map(x=>m(x[1])).join(" + "),m(c.gross),"res")}</div>`);
   /* 5 super split */
   const s5=stepx(5,"Split for super","Super is calculated later, on ordinary time earnings (OTE) only. Overtime is left out.",
-    `<div class="cx-box">${row("Gross pay","",m(c.gross))}${row("Less: no super",c.nonOte?"overtime":"nothing this period","− "+m(c.nonOte),"no")}${row("Super applies on (OTE)",`${m(c.gross)} − ${m(c.nonOte)}`,m(c.ote),"res yes")}</div>
+    `<div class="cx-box">${row("Gross pay","",m(c.gross))}${row("Less: no super",c.nonOte?"overtime, expense allowances, overtime-only bonus":"nothing this period","− "+m(c.nonOte),"no")}${row("Super applies on (OTE)",`${m(c.gross)} − ${m(c.nonOte)}`,m(c.ote),"res yes")}</div>
     <div class="cx-note info">Next module: super = 12% of ${m(c.ote)}, and PAYG tax on ${m(c.gross)}.</div>`);
   return `<div class="cx">${s1+s2+s3+s4+s5}</div>`;
 }
 
 
-/* ---------- Generate pay run: a button on the Employees section that opens a panel ---------- */
+/* ---------- Generate pay run: button on the Employees section opens a pop-up (Classic) ---------- */
+const tfnBadge=e=>{const t=tfnCheck(e.tfn);return t.s==="ok"?'<span class="badge badge-green">Valid</span>':t.s==="none"?'<span class="badge badge-amber">Not provided</span>':'<span class="badge badge-red">Check</span>';};
 function genPanel(){
   const S=state.settings,end=periodEnd(),r=state.run;
-  const tB=e=>{const t=tfnCheck(e.tfn);return t.s==="ok"?'<span class="spill ok"><i>✓</i>Valid</span>':t.s==="none"?'<span class="spill warn"><i>!</i>Not provided</span>':'<span class="spill bad"><i>!</i>Check</span>';};
   return `<div class="gen-backdrop" id="genBackdrop"><div class="gen-modal" role="dialog" aria-modal="true" aria-labelledby="genTitle">
-    <div class="cardhead"><h3 id="genTitle">${IC.cal}${r?"Generate a new pay run":"Generate a pay run"}</h3><button class="icon-btn" type="button" id="closeGen" aria-label="Close">✕</button></div>
+    <div class="ghead"><h3 id="genTitle">${r?"Generate a new pay run":"Generate a pay run"}</h3><button class="icon-btn" type="button" id="closeGen" aria-label="Close">✕</button></div>
     <div class="gen-body">
       <div class="card-body"><p class="muted" style="margin:0 0 14px">Choose the pay period and who to pay. Then work through 7 steps for each employee, up to gross pay.</p>
       ${r?'<div class="notice notice-amber" style="margin:0 0 14px">Generating again replaces the current draft pay run.</div>':""}
       <div class="form-grid">
-        <label class="field" for="s-freq"><span class="field-label">Pay frequency</span><select class="input" id="s-freq">${["weekly","fortnightly","monthly"].map(f=>`<option value="${f}"${S.freq===f?" selected":""}>${cap(f)}</option>`).join("")}</select><span class="field-hint">52 · 26 · 12 pays a year</span></label>
+        <label class="field" for="s-freq"><span class="field-label">Pay frequency</span><select class="input" id="s-freq">${["weekly","fortnightly","monthly"].map(f=>`<option value="${f}"${S.freq===f?" selected":""}>${f[0].toUpperCase()+f.slice(1)}</option>`).join("")}</select><span class="field-hint">52 · 26 · 12 pays a year</span></label>
         <label class="field" for="s-start"><span class="field-label">Period start</span><input class="input" type="date" id="s-start" value="${S.start}"><span class="field-hint">Ends ${df(end,true)}</span></label>
         <label class="field" for="s-pay"><span class="field-label">Payment date</span><input class="input" type="date" id="s-pay" value="${S.pay}"><span class="field-hint">Payslips within 1 working day</span></label>
       </div></div>
-      <div class="table-wrap"><table class="table big-table" style="min-width:640px"><thead><tr><th style="width:44px"><span class="sr">Include</span></th><th>Employee</th><th>Classification</th><th class="r">Base Rate</th><th>TFN</th></tr></thead><tbody>
-      ${state.emps.map(e=>{const c=compute(e);return `<tr><td><input type="checkbox" id="inc-${e.id}" data-inc="${e.id}" ${e.inc!==false?"checked":""} aria-label="Include ${esc(e.name)}" style="width:18px;height:18px;accent-color:var(--blue)"></td><td><div class="name-cell">${avatar(e.name,40)}<div><div class="nm">${esc(e.name)}</div><div class="ty">${TYPE_NAME[e.type]}</div></div></div></td><td>${esc(e.cls)}</td><td class="r num">${m(c.base)}</td><td>${tB(e)}</td></tr>`;}).join("")}
+      <div class="table-wrap"><table class="table"><thead><tr><th style="width:44px"><span class="sr">Include</span></th><th>Employee</th><th>Type</th><th>Classification</th><th class="r">Base rate</th><th>TFN</th></tr></thead><tbody>
+      ${state.emps.map(e=>{const c=compute(e);return `<tr><td><input type="checkbox" id="inc-${e.id}" data-inc="${e.id}" ${e.inc!==false?"checked":""} aria-label="Include ${esc(e.name)}" style="width:16px;height:16px;accent-color:var(--blue)"></td><td><div class="name-cell">${avatar(e.name)}<div><strong style="color:var(--ink)">${esc(e.name)}</strong><div class="muted small">${esc(e.title||"")}</div></div></div></td><td>${TYPE_NAME[e.type]}</td><td>${esc(e.cls)}</td><td class="r num">${m(c.base)}</td><td>${tfnBadge(e)}</td></tr>`;}).join("")}
       </tbody></table></div>
       <div class="card-body"><details><summary class="btn-link" style="cursor:pointer;list-style:none">Award rate table (edit percentages)</summary><div class="table-wrap" style="margin-top:10px"><table class="table"><thead><tr><th>Hour type</th><th class="r">Full / part-time %</th><th class="r">Casual %</th></tr></thead><tbody>
       ${RATE_ROWS.map(([k,l])=>`<tr><td>${l}</td><td class="r"><input class="input input-sm num" style="width:84px" type="number" min="0" id="rp-${k}" data-rate="perm.${k}" value="${S.rates.perm[k]}" aria-label="${l} full or part-time percent"></td><td class="r"><input class="input input-sm num" style="width:84px" type="number" min="0" id="rc-${k}" data-rate="cas.${k}" value="${S.rates.cas[k]}" aria-label="${l} casual percent"></td></tr>`).join("")}</tbody></table></div></details></div>
     </div>
-    <div class="gen-foot"><button class="btn-ghost" type="button" id="closeGen2">Cancel</button><button class="btn-hero" type="button" id="generate">Generate pay run ›</button></div>
+    <div class="gen-foot"><button class="btn" type="button" id="closeGen2">Cancel</button><button class="btn btn-primary" type="button" id="generate">Generate pay run ›</button></div>
   </div></div>`;
 }
 function runsPage(){
-  const r=state.run;let h="";
-  const genBtn=`<button class="btn-hero sm" type="button" id="openGen">${IC.cal}${r?"Generate new pay run":"Generate pay run"}</button>`;
-  if(r){
-    const cs=runEmps().map(e=>({e,c:compute(e)})),tot=k=>r2(cs.reduce((s,x)=>s+x.c[k],0)),th=k=>hf(cs.reduce((s,x)=>s+x.c[k],0));
-    const iss=cs.map(x=>({e:x.e,i:issuesFor(x.e,x.c)})).filter(x=>x.i.length);
-    h+=iss.length?`<div class="alert">${IC.warn}<span class="msg1">${iss.length} employee${iss.length>1?"s need":" needs"} attention before you confirm gross pay.</span><button class="btn-ghost" type="button" id="issuesBtn">${state.showIssues?"Hide details":"View details"} →</button>${state.showIssues?`<ul>${iss.map(x=>`<li><b>${esc(x.e.name)}:</b> ${x.i.map(esc).join(" ")}</li>`).join("")}</ul>`:""}</div>`
-      :`<div class="alert ok">${IC.okc}<span class="msg1">All employees are ready. Confirm gross pay to move on to super and tax.</span></div>`;
-    h+=`<div class="card"><div class="cardhead"><h3>${IC.users}Employees</h3><div class="page-actions"><button class="btn-ghost" type="button" id="addEmp">+ Add Employee</button>${genBtn}</div></div>
-    <div class="table-wrap"><table class="table big-table"><thead><tr><th>Employee</th><th class="r">Base Rate</th><th class="r">Ordinary Hrs</th><th class="r">Leave Hrs</th><th class="r">Overtime Hrs</th><th class="r">Super base</th><th class="r">Gross Pay</th><th>Status</th></tr></thead><tbody>
-    ${cs.map(({e,c})=>`<tr class="emprow" data-open="${e.id}" tabindex="0" style="cursor:pointer"><td><div class="name-cell">${avatar(e.name,42)}<div><div class="nm">${esc(e.name)}</div><div class="ty">${TYPE_NAME[e.type]}${r.confirmed[e.id]?" · confirmed":""}</div></div></div></td><td class="r num">${m(c.base)}</td><td class="r num">${hf(c.ordW)}</td><td class="r num">${hf(c.paidL+c.unpaidH)}</td><td class="r num">${hf(c.otH)}</td><td class="r num" style="color:var(--green)">${m(c.ote)}</td><td class="r num"><strong>${m(c.gross)}</strong></td><td>${pill(empState(e,c))}</td></tr>`).join("")}
-    <tr class="total-row"><td>Total</td><td></td><td class="r num">${th("ordW")}</td><td class="r num">${hf(cs.reduce((s,x)=>s+x.c.paidL+x.c.unpaidH,0))}</td><td class="r num">${th("otH")}</td><td class="r num">${m(tot("ote"))}</td><td class="r num">${m(tot("gross"))}</td><td></td></tr></tbody></table></div></div>`;
-  } else {
-    h+=`<div class="alert">${IC.cal.replace("<svg","<svg style=\"color:var(--blue)\"")}<span class="msg1">No pay run yet. Click <b>Generate pay run</b> to choose the period and who to pay.</span></div>`;
-    h+=`<div class="card"><div class="cardhead"><h3>${IC.users}Employees</h3><div class="page-actions"><button class="btn-ghost" type="button" id="addEmp">+ Add Employee</button>${genBtn}</div></div>
-    <div class="table-wrap"><table class="table big-table"><thead><tr><th>Employee</th><th>Classification</th><th class="r">Base Rate</th><th>TFN</th></tr></thead><tbody>
-    ${state.emps.map(e=>{const c=compute(e),t=tfnCheck(e.tfn);return `<tr><td><div class="name-cell">${avatar(e.name,42)}<div><div class="nm">${esc(e.name)}</div><div class="ty">${TYPE_NAME[e.type]}</div></div></div></td><td>${esc(e.cls)}</td><td class="r num">${m(c.base)}</td><td>${t.s==="ok"?'<span class="spill ok"><i>✓</i>Valid</span>':t.s==="none"?'<span class="spill warn"><i>!</i>Not provided</span>':'<span class="spill bad"><i>!</i>Check</span>'}</td></tr>`;}).join("")}
-    </tbody></table></div></div>`;
-  }
+  const S=state.settings,end=periodEnd(),r=state.run;let h="";
+  if(r){const re=runEmps().map(e=>({e,c:compute(e)})),tot=k=>r2(re.reduce((s,x)=>s+x.c[k],0)),conf=re.filter(x=>r.confirmed[x.e.id]).length;
+    h+=`<div class="card"><div class="card-body" style="padding-bottom:6px"><h3 style="font-size:16px">Pay runs</h3></div><div class="table-wrap"><table class="table"><thead><tr><th>Period</th><th>Payment date</th><th class="r">Employees</th><th class="r">Super applies on</th><th class="r">Gross</th><th>Status</th><th></th></tr></thead><tbody>
+    <tr><td><strong style="color:var(--ink)">${df(addDays(S.start,0))} – ${df(end)}</strong><div class="muted small">${S.freq[0].toUpperCase()+S.freq.slice(1)}</div></td><td>${df(addDays(S.pay,0))}</td><td class="r num">${re.length}</td><td class="r num" style="color:var(--green)">${m(tot("ote"))}</td><td class="r num"><strong style="color:var(--ink)">${m(tot("gross"))}</strong></td><td>${r.status==="gross"?'<span class="badge badge-green">Gross ready</span>':`<span class="badge badge-blue">Draft · ${conf} of ${re.length} confirmed</span>`}</td><td class="r"><button class="btn btn-sm btn-primary" type="button" id="continue">${r.status==="gross"?"Open":"Continue"}</button></td></tr></tbody></table></div></div>`;}
+  else h+=`<div class="notice notice-blue" style="margin:0">No pay run yet. Click <b>Generate pay run</b> to choose the period and who to pay.</div>`;
+  h+=`<div class="card"><div class="toolbar"><h3 style="font-size:16px;padding:14px 0">Employees</h3><div class="page-actions" style="padding:8px 0"><button class="btn" type="button" id="addEmp">+ Add employee</button><button class="btn btn-primary" type="button" id="openGen">${r?"Generate new pay run":"Generate pay run"} ›</button></div></div>
+  <div class="table-wrap"><table class="table"><thead><tr><th>Employee</th><th>Type</th><th>Classification</th><th class="r">Base rate</th><th>TFN</th>${r?'<th>In current run</th>':""}</tr></thead><tbody>
+  ${state.emps.map(e=>{const c=compute(e);return `<tr><td><div class="name-cell">${avatar(e.name)}<div><strong style="color:var(--ink)">${esc(e.name)}</strong><div class="muted small">${esc(e.title||"")}</div></div></div></td><td>${TYPE_NAME[e.type]}</td><td>${esc(e.cls)}</td><td class="r num">${m(c.base)}</td><td>${tfnBadge(e)}</td>${r?`<td>${r.ids.includes(e.id)?(r.confirmed[e.id]?'<span class="badge badge-green">Confirmed</span>':'<span class="badge badge-blue">Included</span>'):'<span class="badge badge-grey">Not included</span>'}</td>`:""}</tr>`;}).join("")}
+  </tbody></table></div></div>`;
   if(state.genOpen) h+=genPanel();
   return h;
 }
@@ -1272,6 +1023,40 @@ document.addEventListener("click",ev=>{
 });
 document.addEventListener("keydown",ev=>{if(ev.key==="Escape"&&state.genOpen){state.genOpen=false;renderAll();}});
 document.addEventListener("change",ev=>{if(state.genOpen&&["s-freq","s-start","s-pay"].includes(ev.target.id)){const id=ev.target.id;setTimeout(()=>{const x=$(id);if(x)x.focus();},0);}});
+
+
+/* ---------- Classic first page: employee panel with pay run stats ---------- */
+const empStateC=(e,c)=>issuesFor(e,c).length?(status(c)==="bad"||tfnCheck(e.tfn).s==="bad"?"bad":"warn"):"ok";
+const pillC=s=>s==="ok"?'<span class="badge badge-green">✓ Ready</span>':s==="warn"?'<span class="badge badge-amber">! Review</span>':'<span class="badge badge-red">! Fix</span>';
+function runsPage(){
+  const S=state.settings,end=periodEnd(),r=state.run;let h="";
+  const btns=`<button class="btn" type="button" id="addEmp">+ Add employee</button><button class="btn btn-primary" type="button" id="openGen">${r?"Generate new pay run":"Generate pay run"} ›</button>`;
+  if(r){
+    const cs=runEmps().map(e=>({e,c:compute(e)})),tot=k=>r2(cs.reduce((s,x)=>s+x.c[k],0)),th=k=>hf(cs.reduce((s,x)=>s+x.c[k],0));
+    const conf=cs.filter(x=>r.confirmed[x.e.id]).length,iss=cs.map(x=>({e:x.e,i:issuesFor(x.e,x.c)})).filter(x=>x.i.length);
+    h+=`<div class="card summary-strip" style="margin:0"><div><span>Period</span><strong>${df(addDays(S.start,0))} – ${df(end)}</strong></div><div><span>Payment date</span><strong>${df(addDays(S.pay,0))}</strong></div><div><span>Status</span><strong>${r.status==="gross"?'<span class="badge badge-green">Gross ready</span>':`<span class="badge badge-blue">Draft · ${conf} of ${cs.length} confirmed</span>`}</strong></div><div><span>Super applies on (OTE)</span><strong class="num sup">${m(tot("ote"))}</strong></div><div><span>No super</span><strong class="num nsup">${m(tot("nonOte"))}</strong></div><div class="hl"><span>Gross wages</span><strong class="num big">${m(tot("gross"))}</strong></div></div>`;
+    h+=iss.length?`<div class="notice notice-amber" style="margin:0;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><strong style="flex:1;min-width:220px">⚠ ${iss.length} employee${iss.length>1?"s need":" needs"} attention before you confirm gross pay.</strong><button class="btn btn-sm" type="button" id="issuesBtn">${state.showIssues?"Hide details":"View details"} →</button>${state.showIssues?`<ul style="flex-basis:100%">${iss.map(x=>`<li><b>${esc(x.e.name)}:</b> ${x.i.map(esc).join(" ")}</li>`).join("")}</ul>`:""}</div>`
+      :`<div class="notice notice-blue" style="margin:0">All employees are ready. Confirm gross pay to move on to super and tax.</div>`;
+    h+=`<div class="card"><div class="toolbar"><h3 style="font-size:16px;padding:14px 0">Employees</h3><div class="page-actions" style="padding:8px 0">${btns}</div></div>
+    <div class="table-wrap"><table class="table table-hover"><thead><tr><th>Employee</th><th class="r">Base rate</th><th class="r">Ordinary hrs</th><th class="r">Leave hrs</th><th class="r">Overtime hrs</th><th class="r">Super base</th><th class="r">Gross pay</th><th>Status</th></tr></thead><tbody>
+    ${cs.map(({e,c})=>`<tr class="emprow" data-open="${e.id}" tabindex="0"><td><div class="name-cell">${avatar(e.name)}<div><strong style="color:var(--ink)">${esc(e.name)}</strong><div class="muted small">${TYPE_NAME[e.type]}${r.confirmed[e.id]?" · confirmed":""}</div></div></div></td><td class="r num">${m(c.base)}</td><td class="r num">${hf(c.ordW)}</td><td class="r num">${hf(c.paidL+c.unpaidH)}</td><td class="r num">${hf(c.otH)}</td><td class="r num" style="color:var(--green)">${m(c.ote)}</td><td class="r num"><strong style="color:var(--ink)">${m(c.gross)}</strong></td><td>${pillC(empStateC(e,c))}</td></tr>`).join("")}
+    <tr class="total-row"><td>Total</td><td></td><td class="r num">${th("ordW")}</td><td class="r num">${hf(cs.reduce((s,x)=>s+x.c.paidL+x.c.unpaidH,0))}</td><td class="r num">${th("otH")}</td><td class="r num">${m(tot("ote"))}</td><td class="r num">${m(tot("gross"))}</td><td></td></tr></tbody></table></div>
+    <div class="card-body" style="display:flex;gap:10px;justify-content:flex-end;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line)"><span class="muted small">Click an employee to open their 7 steps.</span><button class="btn" type="button" id="continue">${r.status==="gross"?"Open pay run":"Continue pay run"}</button><button class="btn btn-primary${r.status==="gross"?" done":""}" type="button" id="confirmAll" ${r.status==="gross"?"disabled":""}>${r.status==="gross"?"Gross pay confirmed ✓":"Confirm gross pay"}</button></div></div>`;
+  } else {
+    h+=`<div class="notice notice-blue" style="margin:0">No pay run yet. Click <b>Generate pay run</b> to choose the period and who to pay.</div>`;
+    h+=`<div class="card"><div class="toolbar"><h3 style="font-size:16px;padding:14px 0">Employees</h3><div class="page-actions" style="padding:8px 0">${btns}</div></div>
+    <div class="table-wrap"><table class="table"><thead><tr><th>Employee</th><th>Type</th><th>Classification</th><th class="r">Base rate</th><th>TFN</th></tr></thead><tbody>
+    ${state.emps.map(e=>{const c=compute(e);return `<tr><td><div class="name-cell">${avatar(e.name)}<div><strong style="color:var(--ink)">${esc(e.name)}</strong><div class="muted small">${esc(e.title||"")}</div></div></div></td><td>${TYPE_NAME[e.type]}</td><td>${esc(e.cls)}</td><td class="r num">${m(c.base)}</td><td>${tfnBadge(e)}</td></tr>`;}).join("")}
+    </tbody></table></div></div>`;
+  }
+  if(state.genOpen) h+=genPanel();
+  return h;
+}
+document.addEventListener("click",ev=>{const b=ev.target.closest("#confirmAll,#issuesBtn,tr[data-open]");if(!b)return;
+  if(b.id==="confirmAll"){runEmps().forEach(e=>state.run.confirmed[e.id]=true);state.run.status="gross";save();renderAll();return;}
+  if(b.id==="issuesBtn"){state.showIssues=!state.showIssues;save();renderAll();return;}
+  if(b.dataset.open){state.view="wizard";state.sel=b.dataset.open;state.step=state.run&&state.run.confirmed[b.dataset.open]?7:1;save();renderAll();window.scrollTo(0,0);}});
+document.addEventListener("keydown",ev=>{const r=ev.target.closest&&ev.target.closest("tr[data-open]");if(r&&(ev.key==="Enter"||ev.key===" ")){ev.preventDefault();r.click();}});
 
 
 /* ---------- Flow view: every step opens to show its details ---------- */
@@ -1295,8 +1080,8 @@ function flow7(e,c){
     {v:m(c.base),d:c.salaried?`${m(+e.salary)} ÷ 52 ÷ ${hf(c.hpw)}`:c.cas?"Casual: base + 25% loading":"Hourly rate",
      b:c.baseRows.map(([k,f,v])=>r(k,v,k==="Base hourly rate"?"tot":"",esc(f))).join("")+(used.length?`<div class="fd-sub">Rates used this period</div>`+used.map(L=>r(esc(L.l),m(L.rate),"",`${m(c.base)} × ${L.pct}%`)).join(""):""),
      x:`<span class="branch"><em class="${!c.cas?"on":""}">Permanent rates</em><em class="${c.cas?"on":""}">Casual + 25%</em></span>`},
-    {v:m(r2(sum(work)+(c.bonus?c.bonus.amt:0))),d:"Ordinary, penalties, overtime, bonus",
-     b:(work.length?work.map(ln).join(""):none("No hours entered yet."))+(c.bonus?ln(c.bonus):"")+r("Subtotal",m(r2(sum(work)+(c.bonus?c.bonus.amt:0))),"tot")},
+    {v:m(r2(sum(work)+sum(c.extras||[]))),d:"Ordinary, penalties, overtime, bonus, allowances",
+     b:(work.length?work.map(ln).join(""):none("No hours entered yet."))+(c.extras||[]).map(ln).join("")+r("Subtotal",m(r2(sum(work)+sum(c.extras||[]))),"tot")},
     {v:m(r2(sum(lv)+(c.loading?c.loading.amt:0))),d:"Paid, unpaid, loading, hours check",
      b:(lv.length?lv.map(ln).join(""):none("No leave this period."))+(c.loading?ln(c.loading):"")+
        `<div class="fd-sub">Ordinary hours check</div>`+(c.cas?r("Hours worked",hf(c.ordW)+" hrs","","casuals have no fixed hours"):r("Worked + paid leave + unpaid",`${hf(c.counted)} / ${hf(c.expected)} hrs`,"",`${hf(c.ordW)} + ${hf(c.paidL)} + ${hf(c.unpaidH)}`))+
@@ -1331,6 +1116,86 @@ document.addEventListener("click",ev=>{
     toastMsg(`${e.name} added to this pay run. Fill in their details.`);
   } else {save();renderAll();toastMsg(`${e.name} added. Generate a pay run to set up their pay.`);}
 },true);
+
+
+/* ---------- Allowances + bonus types (gross pay) ---------- */
+const ALLOWS=[
+  {k:"lh",l:"Leading hand",u:"applies",rate:38,per:"week",ote:true,ap:true,h:"Supervises staff. All-purpose: added to the hourly rate (weekly rate ÷ 38)"},
+  {k:"fa",l:"First aid",u:"weeks",rate:16,per:"week",ote:true,h:"Qualified first aider, appointed by the employer"},
+  {k:"cold",l:"Cold work",u:"hrs",rate:0.70,per:"hr",ote:true,h:"Hours worked in cold rooms or freezers"},
+  {k:"meal",l:"Overtime meal",u:"time(s)",rate:23,per:"time",ote:false,h:"Overtime over 1 hr without a day's notice"},
+  {k:"laundry",l:"Laundry",u:"shifts",rate:1.25,per:"shift",cap:6.25,ote:false,h:"Washes own uniform · max $6.25 a week"},
+  {k:"car",l:"Vehicle",u:"km",rate:0.88,per:"km",ote:false,h:"Own car used for work"},
+];
+const BTYPES={
+  perf:{l:"Performance bonus",ote:true,w:"For normal work, so it's OTE (super applies)."},
+  comm:{l:"Sales commission",ote:true,w:"Earned in ordinary hours, so it's OTE (super applies)."},
+  xmas:{l:"Christmas / one-off bonus",ote:true,w:"Paid for normal work, so it's OTE (super applies)."},
+  ot:{l:"Bonus for overtime only",ote:false,w:"Paid only because of overtime, so no super."}};
+const aRate=k=>{const s=(state.settings&&state.settings.allowRates)||{};const d=ALLOWS.find(a=>a.k===k);return s[k]!=null?+s[k]:d.rate;};
+function exInit(e){
+  if(!e.allow||typeof e.allow!=="object"){e.allow={};
+    const seed={E001:["Mia Chen",{fa:2,meal:1,laundry:10,car:50}],E004:["Priya Shah",{lh:1}]}[e.id];
+    if(seed&&e.name===seed[0])e.allow=Object.assign({},seed[1]);}
+  if(!Array.isArray(e.bons)){e.bons=[];
+    if(+e.bonus>0)e.bons.push({t:"perf",how:"amt",amt:+e.bonus,pct:5,sales:0,thr:0,mon:12});
+    if(e.id==="E002"&&e.name==="Leo Park"&&!e.bons.length)e.bons.push({t:"comm",how:"comm",amt:0,pct:5,sales:28000,thr:20000,mon:12});
+    e.bonus=0;}
+}
+function apOf(e){exInit(e);const on=+(e.allow.lh||0)>0,rate=aRate("lh");return {on,rate,amt:on?r2(rate/38):0};}
+function annualPay(e,base0,hpw){return (e.basis==="salary"&&e.type!=="cas")?(+e.salary||0):r2(base0*52*(hpw||38));}
+function bonusLines(e,base0,hpw){exInit(e);
+  return e.bons.map((b,i)=>{const T=BTYPES[b.t]||BTYPES.perf,mon=Math.min(12,Math.max(0,b.mon===""||b.mon==null?12:+b.mon));let amt,expr;
+    if(b.how==="comm"){const over=Math.max(0,(+b.sales||0)-(+b.thr||0));amt=r2(over*(+b.pct||0)/100);expr=`(${m(+b.sales||0)} sales − ${m(+b.thr||0)} threshold) × ${hf(+b.pct||0)}%`;}
+    else if(b.how==="pct"){const ap=annualPay(e,base0,hpw),full=r2(ap*(+b.pct||0)/100);amt=mon<12?r2(full*mon/12):full;expr=`${m(ap)} a year × ${hf(+b.pct||0)}%`+(mon<12?` × ${hf(mon)} ÷ 12 months`:"");}
+    else{const full=r2(+b.amt||0);amt=mon<12?r2(full*mon/12):full;expr=mon<12?`${m(full)} × ${hf(mon)} ÷ 12 months`:"agreed amount";}
+    return {k:"bon"+i,l:T.l,h:0,amt,ote:T.ote,kind:"bonus",expr,why:T.w};}).filter(L=>L.amt>0);}
+function allowLines(e,weeks){exInit(e);
+  return ALLOWS.filter(a=>!a.ap).map(a=>{const u=Math.max(0,+(e.allow[a.k]||0));if(!u)return null;const r=aRate(a.k);let amt=r2(u*r),expr=`${hf(u)} ${a.u} × ${m(r)}`;
+    if(a.cap){const cap=r2(a.cap*weeks);if(amt>cap){expr+=` → capped at ${m(a.cap)} × ${hf(weeks)} wks`;amt=cap;}}
+    return {k:"al-"+a.k,l:a.l+" allowance",h:0,amt,ote:a.ote,kind:"allow",expr,why:a.ote?"Paid for a skill or work condition, so it's OTE.":"Covers a cost or follows overtime, so no super."};}).filter(Boolean);}
+
+function extrasHtml(e,c){exInit(e);
+  const lhCell=()=>c.ap.on?`<span class="small">+${m(c.ap.amt)}/hr in every rate</span><div class="muted small">≈ ${m(c.lhPaid)} this period</div>`:`<strong style="color:var(--ink)">${m(0)}</strong>`;
+  const arows=ALLOWS.map(a=>{const u=+(e.allow[a.k]||0),L=c.allows.find(x=>x.k==="al-"+a.k);
+    const unitIn=a.ap?`<label class="check" for="al-${a.k}" style="justify-content:flex-end"><input type="checkbox" id="al-${a.k}" data-al="${a.k}" ${u>0?"checked":""}>Applies</label>`
+      :`<input class="input input-sm num" type="number" min="0" step="0.01" id="al-${a.k}" data-al="${a.k}" value="${u||""}" placeholder="0" aria-label="${a.l} ${a.u}" style="width:84px"><small class="muted"> ${a.u}</small>`;
+    const cls=a.ap?(c.ap.on?"s-ote":"s-zero"):(L?stripe(L):"s-zero");
+    const sup=a.ap?(c.ap.on?'<span class="badge badge-green">Super applies</span>':""):(L?supBadge(L):"");
+    return `<tr class="line ${cls}" id="alr-${a.k}"><td class="lab"><b>${a.l}${a.ap?' <span class="badge badge-blue">all-purpose</span>':""}</b><small>${esc(a.h)}</small></td>
+      <td class="r"><input class="input input-sm num" type="number" min="0" step="0.01" id="alrate-${a.k}" data-alr="${a.k}" value="${aRate(a.k)}" aria-label="${a.l} rate in dollars" style="width:76px"><small class="muted"> /${a.per}</small></td>
+      <td class="r">${unitIn}</td><td class="r num" id="ala-${a.k}">${a.ap?lhCell():`<strong style="color:var(--ink)">${m(L?L.amt:0)}</strong>`}</td><td id="als-${a.k}">${sup}</td></tr>`;}).join("");
+  const brows=e.bons.map((b,i)=>{const L=c.bonuses.find(x=>x.k==="bon"+i),T=BTYPES[b.t]||BTYPES.perf;
+    const fld=(f,lab,w,step)=>`<label class="bn-f" for="bn-${i}-${f}"><small>${lab}</small><input class="input input-sm num" type="number" min="0" step="${step||"0.01"}" id="bn-${i}-${f}" data-bn="${i}.${f}" value="${b[f]??""}" style="width:${w}px"></label>`;
+    const ins=b.how==="comm"?fld("sales","Sales $",104)+fld("thr","Threshold $",96)+fld("pct","%",60):b.how==="pct"?fld("pct","% of salary",80)+fld("mon","Months",64,"1"):fld("amt","Amount $",104)+fld("mon","Months",64,"1");
+    return `<tr class="line ${L?stripe(L):"s-zero"}" id="bnr-${i}"><td class="lab"><select class="input input-sm" id="bn-${i}-t" data-bns="${i}.t" aria-label="Bonus type">${Object.entries(BTYPES).map(([k,v])=>opt(k,b.t,v.l)).join("")}</select><small>${esc(T.w)}</small></td>
+      <td><select class="input input-sm" id="bn-${i}-how" data-bns="${i}.how" aria-label="How the bonus is worked out">${opt("amt",b.how,"Fixed amount")}${opt("pct",b.how,"% of salary")}${opt("comm",b.how,"Commission on sales")}</select></td>
+      <td><div class="bn-in">${ins}</div><small class="muted bn-e" id="bne-${i}">${L?esc(L.expr):""}</small></td>
+      <td class="r num" id="bna-${i}"><strong style="color:var(--ink)">${m(L?L.amt:0)}</strong></td><td id="bns-${i}">${L?supBadge(L):""}</td>
+      <td class="r"><button class="icon-btn" type="button" data-bnrm="${i}" title="Remove bonus" aria-label="Remove bonus ${i+1}">✕</button></td></tr>`;}).join("");
+  return `<h4 class="ex-h">Allowances</h4><p class="muted small ex-p">Example rates. Award allowances change every 1 July, so check the Fair Work pay guide. Skill and condition allowances get super; expense allowances don't.</p>
+  <div class="table-wrap"><table class="table earn"><thead><tr><th>Allowance</th><th class="r">Rate</th><th class="r">Units</th><th class="r">Amount</th><th>Super</th></tr></thead><tbody>${arows}</tbody></table></div>
+  <h4 class="ex-h">Bonuses</h4><p class="muted small ex-p">The amount is approved by HR or the manager; payroll adds it to gross. Months under 12 pro-rates it.</p>
+  <div class="table-wrap"><table class="table earn"><thead><tr><th>Type</th><th>Method</th><th>Inputs</th><th class="r">Amount</th><th>Super</th><th></th></tr></thead><tbody>${brows||'<tr><td colspan="6" class="muted">No bonus this period.</td></tr>'}
+  <tr><td colspan="6"><button class="btn btn-sm" type="button" id="addBon">+ Add bonus</button></td></tr></tbody></table></div>`;
+}
+function liveExtras(c){if(!$("alr-fa"))return;const e=sel();
+  ALLOWS.forEach(a=>{const row=$("alr-"+a.k);if(!row||a.ap)return;const L=c.allows.find(x=>x.k==="al-"+a.k);
+    $("ala-"+a.k).innerHTML=`<strong style="color:var(--ink)">${m(L?L.amt:0)}</strong>`;$("als-"+a.k).innerHTML=L?supBadge(L):"";row.className="line "+(L?stripe(L):"s-zero");});
+  if($("ala-lh")&&c.ap.on)$("ala-lh").innerHTML=`<span class="small">+${m(c.ap.amt)}/hr in every rate</span><div class="muted small">≈ ${m(c.lhPaid)} this period</div>`;
+  (e.bons||[]).forEach((b,i)=>{if(!$("bna-"+i))return;const L=c.bonuses.find(x=>x.k==="bon"+i);
+    $("bna-"+i).innerHTML=`<strong style="color:var(--ink)">${m(L?L.amt:0)}</strong>`;$("bns-"+i).innerHTML=L?supBadge(L):"";$("bne-"+i).textContent=L?L.expr:"";$("bnr-"+i).className="line "+(L?stripe(L):"s-zero");});}
+document.addEventListener("input",ev=>{const x=ev.target;if(!x||!x.dataset)return;
+  if(x.dataset.al&&x.type!=="checkbox"){const e=sel();exInit(e);e.allow[x.dataset.al]=Math.max(0,parseFloat(x.value)||0);markDraft();save();live();return;}
+  if(x.dataset.alr){state.settings.allowRates=state.settings.allowRates||{};state.settings.allowRates[x.dataset.alr]=Math.max(0,parseFloat(x.value)||0);if(state.run){state.run.status="draft";state.run.confirmed={};}save();live();return;}
+  if(x.dataset.bn){const [i,f]=x.dataset.bn.split("."),e=sel();exInit(e);if(e.bons[i]){e.bons[i][f]=x.value===""?"":Math.max(0,parseFloat(x.value)||0);markDraft();save();live();}}});
+document.addEventListener("change",ev=>{const x=ev.target;if(!x||!x.dataset)return;
+  if(x.dataset.al&&x.type==="checkbox"){const e=sel();exInit(e);e.allow[x.dataset.al]=x.checked?1:0;markDraft();save();renderAll();return;}
+  if(x.dataset.alr==="lh"){renderAll();return;}
+  if(x.dataset.bns){const [i,f]=x.dataset.bns.split("."),e=sel();exInit(e);if(e.bons[i]){e.bons[i][f]=x.value;markDraft();save();renderAll();}}});
+document.addEventListener("click",ev=>{const b=ev.target.closest&&ev.target.closest("#addBon,[data-bnrm]");if(!b)return;ev.preventDefault();const e=sel();exInit(e);
+  if(b.id==="addBon"){e.bons.push({t:"perf",how:"amt",amt:"",pct:5,sales:"",thr:"",mon:12});markDraft();save();renderAll();const f=$("bn-"+(e.bons.length-1)+"-amt");if(f)f.focus();}
+  else{e.bons.splice(+b.dataset.bnrm,1);markDraft();save();renderAll();}});
 
 renderAll();
 /* ---------- Flow panel follows the current step ---------- */

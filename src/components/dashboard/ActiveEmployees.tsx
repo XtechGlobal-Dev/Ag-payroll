@@ -12,8 +12,8 @@ const SHOW = 6;
 
 const TFN_NOTE: Record<RosterEntry["tfn"], string | null> = { ok: null, none: "No TFN yet", bad: "TFN to check" };
 
-/** Company dashboard panel: employees included in new pay runs, with "+ Add employee". */
-export function ActiveEmployees({ companyId, roster, hasRun }: { companyId: string; roster: Roster; hasRun: boolean }) {
+/** Business dashboard panel: employees included in new pay runs, with "+ Add employee". `companyId` is the business (Accountant Genie client) id. */
+export function ActiveEmployees({ companyId, employeesHref, canEdit, roster, hasRun }: { companyId: string; employeesHref: string; canEdit: boolean; roster: Roster; hasRun: boolean }) {
   const { open, setOpen, state, action } = useAddEmployeeForm();
   const [showAll, setShowAll] = useState(false);
 
@@ -22,7 +22,7 @@ export function ActiveEmployees({ companyId, roster, hasRun }: { companyId: stri
 
   return (
     <section className="dcard">
-      <CardHead title="Active employees" icon={<PeopleIcon />} href="/employees" extra={<span className="badge badge-blue num">{active.length}</span>} />
+      <CardHead title="Active employees" icon={<PeopleIcon />} href={employeesHref} extra={<span className="badge badge-blue num">{active.length}</span>} />
       {state.notice && !open && (
         <p className="auth-msg ok emp-notice" role="status">
           {state.notice}
@@ -57,12 +57,14 @@ export function ActiveEmployees({ companyId, roster, hasRun }: { companyId: stri
       )}
       {inactive > 0 && (
         <p className="muted small emp-inactive">
-          {inactive} more on file, left out of new pay runs. <Link href="/employees">Manage employees</Link>
+          {inactive} more on file, left out of new pay runs. <Link href={employeesHref}>Manage employees</Link>
         </p>
       )}
-      <button type="button" className="btn-soft emp-add" onClick={() => setOpen(true)}>
-        + Add employee
-      </button>
+      {canEdit && (
+        <button type="button" className="btn-soft emp-add" onClick={() => setOpen(true)}>
+          + Add employee
+        </button>
+      )}
       {open && <AddEmployeeDialog companyId={companyId} state={state} action={action} hasRun={hasRun} onClose={() => setOpen(false)} />}
     </section>
   );

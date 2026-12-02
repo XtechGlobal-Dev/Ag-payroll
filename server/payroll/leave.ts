@@ -1,5 +1,5 @@
 /**
- * Leave keeps the week balanced (TAXUP addition, not in the artifact; user request 2026-12-01).
+ * Leave keeps the week balanced (Payroll addition, not in the artifact; user request 2026-12-01).
  *
  * A leave day replaces a work day, it does not sit on top of a full week. So when leave hours change for a
  * non-casual employee, weekday ordinary hours move by the part that would push the period over (or leave it
