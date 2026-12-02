@@ -1,13 +1,15 @@
 /**
  * Gross pay engine. Pure functions only: no I/O, no framework code.
- * The rules match the Gross Pay Run prototype exactly (award rates, OTE split, hours checks).
+ * The rules match the Gross Pay Run Classic prototype exactly (award rates, allowances, bonuses, OTE split, hours checks).
  */
-import { HOUR_TYPES, PAYS_PER_YEAR } from "./award";
+import { ALLOWANCE_TYPES, allowanceRate, BONUS_TYPES, HOUR_TYPES, PAYS_PER_YEAR } from "./award";
 import { hours as hf, money as m, r2 } from "./format";
 import { tfnCheck } from "./tfn";
 import type {
+  AllPurpose,
   AppState,
   BaseRow,
+  BlankableNumber,
   Check,
   Computation,
   Employee,
@@ -19,6 +21,94 @@ import type {
   Settings,
   StepState,
 } from "./types";
+
+const num = (v: BlankableNumber | undefined): number => +(v ?? 0) || 0;
+
+/** Leading hand (all-purpose): weekly rate ÷ 38 added to the hourly rate, whatever the employee's hours. */
+export function allPurposeOf(e: Employee, settings: Settings): AllPurpose {
+  const on = +(e.allow?.lh || 0) > 0;
+  const rate = allowanceRate(settings, "lh");
+  return { on, rate, amt: on ? r2(rate / 38) : 0 };
+}
+
+/** A year's pay for % of salary bonuses: the salary, or the base rate × 52 × weekly hours (38 when none set). */
+export function annualPay(e: Employee, base0: number, hpw: number): number {
+  return e.basis === "salary" && e.type !== "cas" ? +e.salary || 0 : r2(base0 * 52 * (hpw || 38));
+}
+
+const extraLine = (k: string, l: string, amt: number, ote: boolean, kind: PayLine["kind"], expr: string, why: string): PayLine => ({
+  k,
+  l,
+  h: 0,
+  pct: 0,
+  rate: 0,
+  amt,
+  ote,
+  kind,
+  allowed: true,
+  why,
+  extra: 0,
+  expr,
+});
+
+/** One line per bonus with an amount: fixed, % of a year's pay (pro-rated by months), or commission over a threshold. */
+export function bonusLines(e: Employee, base0: number, hpw: number): PayLine[] {
+  return (e.bons || [])
+    .map((b, i) => {
+      const T = BONUS_TYPES[b.t] || BONUS_TYPES.perf;
+      const mon = Math.min(12, Math.max(0, b.mon === "" || b.mon == null ? 12 : +b.mon));
+      let amt: number;
+      let expr: string;
+      if (b.how === "comm") {
+        const over = Math.max(0, num(b.sales) - num(b.thr));
+        amt = r2((over * num(b.pct)) / 100);
+        expr = `(${m(num(b.sales))} sales − ${m(num(b.thr))} threshold) × ${hf(num(b.pct))}%`;
+      } else if (b.how === "pct") {
+        const ap = annualPay(e, base0, hpw);
+        const full = r2((ap * num(b.pct)) / 100);
+        amt = mon < 12 ? r2((full * mon) / 12) : full;
+        expr = `${m(ap)} a year × ${hf(num(b.pct))}%` + (mon < 12 ? ` × ${hf(mon)} ÷ 12 months` : "");
+      } else {
+        const full = r2(num(b.amt));
+        amt = mon < 12 ? r2((full * mon) / 12) : full;
+        expr = mon < 12 ? `${m(full)} × ${hf(mon)} ÷ 12 months` : "agreed amount";
+      }
+      return extraLine("bon" + i, T.l, amt, T.ote, "bonus", expr, T.w);
+    })
+    .filter((L) => L.amt > 0);
+}
+
+/** One line per allowance with units (the all-purpose one is in the rate instead). Laundry stops at its weekly cap. */
+export function allowanceLines(e: Employee, settings: Settings, weeks: number): PayLine[] {
+  const out: PayLine[] = [];
+  for (const a of ALLOWANCE_TYPES) {
+    if (a.ap) continue;
+    const u = Math.max(0, +(e.allow?.[a.k] || 0));
+    if (!u) continue;
+    const r = allowanceRate(settings, a.k);
+    let amt = r2(u * r);
+    let expr = `${hf(u)} ${a.u} × ${m(r)}`;
+    if (a.cap) {
+      const cap = r2(a.cap * weeks);
+      if (amt > cap) {
+        expr += ` → capped at ${m(a.cap)} × ${hf(weeks)} wks`;
+        amt = cap;
+      }
+    }
+    out.push(
+      extraLine(
+        "al-" + a.k,
+        a.l + " allowance",
+        amt,
+        a.ote,
+        "allow",
+        expr,
+        a.ote ? "Paid for a skill or work condition, so it's OTE." : "Covers a cost or follows overtime, so no super.",
+      ),
+    );
+  }
+  return out;
+}
 
 export function compute(e: Employee, settings: Settings): Computation {
   const cas = e.type === "cas";
@@ -53,6 +143,20 @@ export function compute(e: Employee, settings: Settings): Computation {
         why: cas ? "Casual rates add the 25% loading to this base." : "Must be at or above the award minimum.",
       },
     ];
+  }
+  const base0 = base;
+  const ap = allPurposeOf(e, settings);
+  if (ap.on) {
+    base = r2(base0 + ap.amt);
+    baseRows = baseRows.concat([
+      {
+        label: "Leading hand (all-purpose)",
+        formula: `${m(ap.rate)} a week ÷ 38 hrs`,
+        value: "+ " + m(ap.amt),
+        why: "All-purpose: added to the rate, so penalties, overtime and leave go up too.",
+      },
+      { label: "Rate used for every line", formula: `${m(base0)} + ${m(ap.amt)}`, value: m(base), why: "Every other rate is built from this." },
+    ]);
   }
 
   const lines: PayLine[] = [];
@@ -145,29 +249,15 @@ export function compute(e: Employee, settings: Settings): Computation {
       why: "Added to annual leave. Counts as OTE unless it only makes up for lost overtime.",
     };
   }
-  const ba = r2(Math.max(0, +e.bonus || 0));
-  const bonus: PayLine | null =
-    ba > 0
-      ? {
-          k: "bonus",
-          l: "Bonus / commission",
-          h: 0,
-          pct: 0,
-          rate: 0,
-          amt: ba,
-          ote: true,
-          kind: "bonus",
-          allowed: true,
-          extra: 0,
-          expr: "agreed amount",
-          why: "For normal work, so it's OTE. A bonus paid only for overtime wouldn't be.",
-        }
-      : null;
+  const bonuses = bonusLines(e, base0, hpw);
+  const allows = allowanceLines(e, settings, weeks);
+  const extras = bonuses.concat(allows);
+  const lhPaid = ap.on ? r2(lines.filter((L) => L.h > 0 && L.pct > 0).reduce((s, L) => s + (L.h * ap.amt * L.pct) / 100, 0)) : 0;
 
   const all = lines
     .filter((x) => x.h > 0)
     .concat(loading ? [loading] : [])
-    .concat(bonus ? [bonus] : []);
+    .concat(extras);
   const gross = r2(all.reduce((s, x) => s + x.amt, 0));
   const ote = r2(all.filter((x) => x.ote).reduce((s, x) => s + x.amt, 0));
   const nonOte = r2(gross - ote);
@@ -192,17 +282,46 @@ export function compute(e: Employee, settings: Settings): Computation {
   }
   if (base <= 0) checks.push({ t: "bad", m: "Base rate is $0. Enter a salary or hourly rate." });
 
+  // The salary check compares against the salary itself, so it uses the rate before the all-purpose allowance.
   let sal: SalaryCheck | null = null;
   if (salaried && hpw > 0) {
     const per = r2((+e.salary || 0) / ppy);
     const bh = r2(ordW + paidL);
-    const atBase = r2(bh * base);
-    const ded = r2(unpaidH * base);
+    const atBase = r2(bh * base0);
+    const ded = r2(unpaidH * base0);
     const exp = r2(per - ded);
     sal = { per, bh, atBase, ded, exp, diff: r2(atBase - exp), ok: Math.abs(atBase - exp) <= Math.max(0.5, per * 0.001) };
   }
 
-  return { base, baseRows, hpw, ppy, weeks, salaried, lines, all, loading, bonus, gross, ote, nonOte, expected, counted, ordW, paidL, unpaidH, otH, checks, sal, cas };
+  return {
+    base0,
+    base,
+    ap,
+    baseRows,
+    hpw,
+    ppy,
+    weeks,
+    salaried,
+    lines,
+    all,
+    loading,
+    bonuses,
+    allows,
+    extras,
+    lhPaid,
+    gross,
+    ote,
+    nonOte,
+    expected,
+    counted,
+    ordW,
+    paidL,
+    unpaidH,
+    otH,
+    checks,
+    sal,
+    cas,
+  };
 }
 
 export const statusOf = (c: Computation): EmployeeStatus =>
@@ -224,7 +343,7 @@ export const employeeState = (e: Employee, c: Computation): EmployeeStatus =>
 export function stepStates(e: Employee, c: Computation, run: PayRun | null): StepState[] {
   const t = tfnCheck(e.tfn);
   const conf = !!(run && run.confirmed[e.id]);
-  const hasEarn = c.lines.some((L) => (L.kind === "work" || L.kind === "ot") && L.h > 0) || !!c.bonus;
+  const hasEarn = c.lines.some((L) => (L.kind === "work" || L.kind === "ot") && L.h > 0) || c.extras.length > 0;
   return [
     e.name && e.cls ? "done" : "todo",
     t.s === "ok" ? "done" : "warn",

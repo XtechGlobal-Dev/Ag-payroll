@@ -3,7 +3,7 @@
  * exactly as the artifact's click/input handlers mutate its `state` object.
  */
 import { leaveAdjustment, newEmployee, r2, runEmployees } from "@server/payroll";
-import type { AppState, Employee, LineKey, RateGroup, RateKey, Settings } from "@server/payroll";
+import type { AllowKey, AppState, BlankableNumber, Bonus, BonusField, BonusMethod, BonusType, Employee, LineKey, RateGroup, RateKey, Settings } from "@server/payroll";
 
 export const selectedEmployee = (s: AppState): Employee => s.emps.find((x) => x.id === s.sel) || s.emps[0];
 
@@ -115,7 +115,7 @@ export function setHours(s: AppState, k: LineKey, v: number): void {
 }
 
 type TextField = "name" | "title" | "cls" | "tfn" | "fund" | "member";
-type NumberField = "salary" | "hourly" | "hpw" | "loadPct" | "bonus";
+type NumberField = "salary" | "hourly" | "hpw" | "loadPct";
 
 export function setText(s: AppState, f: TextField, v: string): void {
   selectedEmployee(s)[f] = v;
@@ -164,6 +164,58 @@ export function setSetting(s: AppState, k: Exclude<keyof Settings, "rates">, v: 
   invalidateRun(s);
 }
 
+/* ---------- allowances and bonuses (Classic artifact) ---------- */
+
+/** Units of an allowance this period (weeks, hrs, shifts…). */
+export function setAllowanceUnits(s: AppState, k: AllowKey, v: number): void {
+  const e = selectedEmployee(s);
+  e.allow = { ...e.allow, [k]: Math.max(0, v || 0) };
+  markDraft(s);
+}
+
+/** Tick box for the all-purpose allowance (leading hand): 1 when it applies. */
+export function setAllowanceApplies(s: AppState, k: AllowKey, on: boolean): void {
+  const e = selectedEmployee(s);
+  e.allow = { ...e.allow, [k]: on ? 1 : 0 };
+  markDraft(s);
+}
+
+/** Company-wide allowance rate. Like an award rate, it changes everyone's pay, so every confirmation is cleared. */
+export function setAllowanceRate(s: AppState, k: AllowKey, v: number): void {
+  s.settings.allowRates = { ...s.settings.allowRates, [k]: Math.max(0, v || 0) };
+  invalidateRun(s);
+}
+
+/** A new performance bonus with the amount left blank. Returns its index (for focusing the amount field). */
+export function addBonus(s: AppState): number {
+  const e = selectedEmployee(s);
+  const b: Bonus = { t: "perf", how: "amt", amt: "", pct: 5, sales: "", thr: "", mon: 12 };
+  e.bons = [...(e.bons || []), b];
+  markDraft(s);
+  return e.bons.length - 1;
+}
+
+export function setBonusField(s: AppState, i: number, f: BonusField, v: BlankableNumber): void {
+  const b = selectedEmployee(s).bons?.[i];
+  if (!b) return;
+  b[f] = v === "" ? "" : Math.max(0, +v || 0);
+  markDraft(s);
+}
+
+export function setBonusChoice(s: AppState, i: number, f: "t" | "how", v: string): void {
+  const b = selectedEmployee(s).bons?.[i];
+  if (!b) return;
+  if (f === "t") b.t = v as BonusType;
+  else b.how = v as BonusMethod;
+  markDraft(s);
+}
+
+export function removeBonus(s: AppState, i: number): void {
+  const e = selectedEmployee(s);
+  e.bons = (e.bons || []).filter((_, j) => j !== i);
+  markDraft(s);
+}
+
 export function setIncluded(s: AppState, id: string, on: boolean): void {
   const e = s.emps.find((z) => z.id === id);
   if (e) e.inc = on;
@@ -176,7 +228,7 @@ export function addLine(s: AppState, k: LineKey): void {
 
 /**
  * Set (or remove) a leave line and keep the period balanced: weekday ordinary hours move by the part that
- * would go over, or fall short of, the expected ordinary hours (TAXUP addition, server/payroll/leave.ts).
+ * would go over, or fall short of, the expected ordinary hours (Payroll addition, server/payroll/leave.ts).
  * Worked out here from the current state, so quick edits never start from stale numbers.
  */
 export function setLeaveHours(s: AppState, k: LineKey, v: number, remove = false): void {

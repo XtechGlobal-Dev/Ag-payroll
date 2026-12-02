@@ -1,22 +1,17 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import Link from "next/link";
-import { ROLE_LABEL, type Role } from "@server/auth/constants";
-import { logoutAction } from "@/app/(auth)/actions";
 import { ChevronDownIcon } from "@/components/ui/icons";
+import type { MenuUser } from "./menu-user";
 
-export interface MenuUser {
-  name: string;
-  email: string;
-  role: Role;
-  /** Firm (CA) or company name shown under the user's name. */
-  org: string | null;
-}
+export type { MenuUser } from "./menu-user";
 
+const AG_URL = (process.env.NEXT_PUBLIC_AG_URL ?? "").replace(/\/$/, "");
+
+/** Signs out of Payroll and of Accountant Genie (POST /auth/logout). */
 export function LogoutButton({ className = "user-menu-item" }: { className?: string }) {
   return (
-    <form action={logoutAction}>
+    <form action="/auth/logout" method="post">
       <button type="submit" className={className}>
         Sign out
       </button>
@@ -25,8 +20,9 @@ export function LogoutButton({ className = "user-menu-item" }: { className?: str
 }
 
 /**
- * Avatar, name and role in the top bar; opens a small menu. It closes when you
- * click or tab outside it, press Escape, or pick an item.
+ * Avatar, name and firm in the top bar; opens a small menu. It closes when you
+ * click or tab outside it, press Escape, or pick an item. The account itself
+ * (password, profile) lives in Accountant Genie.
  */
 export function UserMenu({ user }: { user: MenuUser }) {
   const ref = useRef<HTMLDetailsElement>(null);
@@ -60,7 +56,7 @@ export function UserMenu({ user }: { user: MenuUser }) {
         <i>{user.name.trim().charAt(0).toUpperCase() || "?"}</i>
         <span className="user-name">
           <b>{user.name}</b>
-          <small>{user.org ?? ROLE_LABEL[user.role]}</small>
+          <small>{user.org ?? user.roleLabel}</small>
         </span>
         <span className="user-chev">
           <ChevronDownIcon />
@@ -70,19 +66,16 @@ export function UserMenu({ user }: { user: MenuUser }) {
         <div className="user-menu-who">
           <b>{user.name}</b>
           <span>{user.email}</span>
-          <span className="badge badge-blue">{ROLE_LABEL[user.role]}</span>
+          <span className="badge badge-blue">{user.roleLabel}</span>
+          {user.readOnly && <span className="badge badge-amber">View only</span>}
+          {user.impersonated && <span className="badge badge-amber">Signed in by Accountant Genie support</span>}
           {user.org && <span>{user.org}</span>}
         </div>
-        <Link
-          href="/change-password"
-          className="user-menu-item"
-          role="menuitem"
-          onClick={() => {
-            if (ref.current) ref.current.open = false;
-          }}
-        >
-          Change password
-        </Link>
+        {AG_URL && (
+          <a href={`${AG_URL}/settings`} className="user-menu-item" role="menuitem">
+            Accountant Genie account
+          </a>
+        )}
         <LogoutButton />
       </div>
     </details>

@@ -1,14 +1,13 @@
 "use client";
 
 import { hours, money, visibleTypes } from "@server/payroll";
-import { SuperBadge } from "@/components/ui/badges";
-import { NumberInput } from "@/components/ui/NumberInput";
 import { usePayroll } from "@/state/PayrollProvider";
-import { selectedEmployee, setNumber } from "@/state/transitions";
+import { selectedEmployee } from "@/state/transitions";
+import { Extras } from "../Extras";
 import { AddLineRow, LeaveRule, LineRow, PageCard } from "../parts";
 
 export function StepTimesheet() {
-  const { state, update, calc } = usePayroll();
+  const { state, calc } = usePayroll();
   const e = selectedEmployee(state);
   const c = calc(e.id);
   const earn = visibleTypes(e).filter((x) => x.sec === "earn");
@@ -39,32 +38,11 @@ export function StepTimesheet() {
             {earn.map((t) => (
               <LineRow key={t.k} e={e} c={c} t={t} />
             ))}
-            <tr className={`line ${c.bonus ? "s-ote" : "s-zero"}`}>
-              <td className="lab">
-                <b>Bonus / commission</b>
-                <small>For normal work performance</small>
-              </td>
-              <td className="r muted">–</td>
-              <td className="r muted">amount →</td>
-              <td className="r">
-                <NumberInput
-                  className="input input-sm num"
-                  min={0}
-                  step={0.01}
-                  id="e-bonus2"
-                  value={e.bonus}
-                  aria-label="Bonus amount in dollars"
-                  style={{ width: 110 }}
-                  onValue={(v) => update((d) => setNumber(d, "bonus", v))}
-                />
-              </td>
-              <td>{c.bonus && <SuperBadge line={c.bonus} />}</td>
-              <td></td>
-            </tr>
             <AddLineRow e={e} sec="earn" />
           </tbody>
         </table>
       </div>
+      <Extras e={e} c={c} />
       <div className="foot-totals">
         <div>
           <span>Ordinary + paid leave hrs</span>

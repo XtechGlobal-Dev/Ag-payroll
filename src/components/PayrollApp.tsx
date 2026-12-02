@@ -13,44 +13,47 @@ import type { MenuUser } from "./shell/UserMenu";
 import { Wizard } from "./wizard/Wizard";
 import { WizardFooter } from "./wizard/WizardFooter";
 
-/** Whose payroll this is, shown above the artifact screen when it is not the signed-in company's own. */
+/** Whose payroll this is: the business, shown above the artifact screen. */
 export interface PayrollContextBar {
   companyName: string;
-  /** Short line under the company name, e.g. "Client of Sharma & Co". */
+  /** Short line under the business name, e.g. "Client of Harbour Accountants". */
   note: string;
   backHref: string;
   backLabel: string;
-  /** TAXUP: the company's Employees page, linked from the bar. */
+  /** The business's Employees page, linked from the bar. */
   employeesHref?: string;
 }
 
 export interface PayrollAppProps {
   initialState: AppState;
   user: MenuUser;
+  /** The business (Accountant Genie client id); every save goes to it. */
   companyId: string;
-  /** Sidebar item to highlight (/payroll, /ca/companies or /super-admin). */
+  /** Accountant Genie staff: the sidebar shows Admin. */
+  staff?: boolean;
+  /** Sidebar item to highlight (/o/[id]/pay-runs). */
   active: string;
   readOnly?: boolean;
   context?: PayrollContextBar;
 }
 
-/** The Gross Pay Run artifact screen (pay runs, wizard, calculation & flow) for one company. */
+/** The Gross Pay Run artifact screen (pay runs, wizard, calculation & flow) for one business. */
 export function PayrollApp({ initialState, companyId, readOnly = false, ...props }: PayrollAppProps) {
   return (
     <PayrollProvider initialState={initialState} companyId={companyId} readOnly={readOnly}>
-      <Shell {...props} />
+      <Shell companyId={companyId} {...props} />
     </PayrollProvider>
   );
 }
 
-function Shell({ user, active, context }: Omit<PayrollAppProps, "initialState" | "companyId" | "readOnly">) {
+function Shell({ user, companyId, staff = false, active, context }: Omit<PayrollAppProps, "initialState" | "readOnly">) {
   const { state, readOnly } = usePayroll();
   const wizard = state.view === "wizard" && !!state.run;
   // Same layout rule as the dashboards: white nav | top bar over a grey work area with a main column
   // and a right-hand card column (here the artifact's Calculation & flow panel, still draggable and collapsible).
   return (
     <div className="shell two">
-      <Sidebar role={user.role} active={active} />
+      <Sidebar orgId={companyId} staff={staff} active={active} />
       <div className="mainwrap">
         <TopLine user={user} title={context ? `Pay runs · ${context.companyName}` : "Pay runs"} />
         {context && (

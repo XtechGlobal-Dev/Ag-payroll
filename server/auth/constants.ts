@@ -1,39 +1,40 @@
 /** Auth names and limits. No imports, so proxy.ts can use it too. */
 
-export type Role = "super_admin" | "ca" | "company";
+/**
+ * Accountant Genie's firm roles, as its id_token carries them (`role` claim). Payroll has no roles of its
+ * own: who may do what follows Accountant Genie (see `readOnly` in session.ts and access.ts).
+ */
+export type AgRole = "OWNER" | "ADMIN" | "ACCOUNTANT" | "BOOKKEEPER" | "STAFF" | "VIEWER";
 
-export const ROLE_LABEL: Record<Role, string> = {
-  super_admin: "Super admin",
-  ca: "Admin (CA)",
-  company: "Company",
+export const AG_ROLE_LABEL: Record<string, string> = {
+  OWNER: "Owner",
+  ADMIN: "Admin",
+  ACCOUNTANT: "Accountant",
+  BOOKKEEPER: "Bookkeeper",
+  STAFF: "Staff",
+  VIEWER: "Viewer",
 };
 
-/** Where each role lands after login. */
-export const HOME_FOR: Record<Role, string> = {
-  super_admin: "/super-admin",
-  ca: "/ca",
-  company: "/",
-};
+export const roleLabel = (role: string): string => AG_ROLE_LABEL[role] ?? role;
 
 export const COOKIE = {
-  session: "taxup_session",
-  /** Signed: which email an OTP screen is for and why. */
-  otp: "taxup_otp",
-  /** Raw reset token after a correct forgot-password OTP. */
-  reset: "taxup_reset",
+  /** Payroll's own session (a random token; its hash is the `app_sessions` row id). Host-only. */
+  session: "agp_session",
+  /** Signed, 10 minutes: state, nonce, PKCE verifier and where to go back to, while the person is at Accountant Genie. */
+  oidc: "agp_oidc",
 } as const;
 
-/** Pages anyone can open without a session. */
-export const PUBLIC_PATHS = ["/login", "/signup", "/verify-email", "/forgot-password", "/reset-password"];
+/** Paths anyone can open without a session: the sign-in round trip with Accountant Genie. */
+export const PUBLIC_PATHS = ["/auth"];
 
 export const LIMITS = {
+  /** Payroll's own session. When it ends, /auth/login brings the person back silently if Accountant Genie still has them. */
   sessionHours: 12,
-  otpMinutes: 10,
-  otpMaxAttempts: 5,
-  otpResendSeconds: 60,
-  otpFlowMinutes: 30,
-  resetTokenMinutes: 15,
-  tempPasswordDays: 7,
-  maxFailedLogins: 5,
-  lockMinutes: 15,
+  oidcFlowMinutes: 10,
+  /** Renew the Accountant Genie tokens this long before the access token expires. */
+  refreshEarlySeconds: 60,
+  /** How long one request may hold the renewal for a session (others use the still-valid token meanwhile). */
+  refreshLockSeconds: 20,
+  /** How often a firm's business list is fetched again from Accountant Genie. */
+  organisationsSyncMinutes: 5,
 } as const;

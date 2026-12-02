@@ -207,7 +207,7 @@ export function RunsPage() {
                     <td><TfnPill tfn={e.tfn} /></td>
                   </tr>
                 ))}
-                {/* TAXUP: new companies start with no employees. */}
+                {/* Payroll: new companies start with no employees. */}
                 {!state.emps.length && (
                   <tr>
                     <td colSpan={4} className="muted">

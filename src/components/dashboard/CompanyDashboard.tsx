@@ -1,4 +1,5 @@
 import type { SessionUser } from "@server/auth/dal";
+import type { OrgAccess } from "@server/auth/access";
 import Link from "next/link";
 import { hours, money, type EmployeeSummary, type Roster, type RunSummary } from "@server/payroll";
 import { ActiveEmployees } from "@/components/dashboard/ActiveEmployees";
@@ -16,8 +17,10 @@ const RUN_BADGE = {
 
 const pct = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 1000) / 10 : 0);
 
-/** Company home: this pay run at a glance. */
-export function CompanyDashboard({ user, run, roster }: { user: SessionUser; run: RunSummary; roster: Roster }) {
+/** A business's home in Payroll: this pay run at a glance. */
+export function CompanyDashboard({ user, org, run, roster }: { user: SessionUser; org: OrgAccess; run: RunSummary; roster: Roster }) {
+  const base = `/o/${org.id}`;
+  const payrollHref = `${base}/pay-runs`;
   const { totals, employees } = run;
   const byGross = [...employees].sort((a, b) => b.gross - a.gross);
   const attention = employees.filter((e) => e.status !== "ok");
@@ -25,7 +28,7 @@ export function CompanyDashboard({ user, run, roster }: { user: SessionUser; run
   const hrs = (v: number) => `${hours(v)} h`;
 
   return (
-    <AppShell user={user} active="/" title="Dashboard" alerts={run.attention} alertsLabel="Employees need attention">
+    <AppShell user={user} orgId={org.id} active={base} title={org.name} alerts={run.attention} alertsLabel="Employees need attention">
       <div className="dash">
         <div className="dash-main">
           {/* Hero: gross pay + breakdown chart */}
@@ -66,28 +69,28 @@ export function CompanyDashboard({ user, run, roster }: { user: SessionUser; run
           <div className="stat-row">
             <StatTile
               label="Employees"
-              href="/payroll"
+              href={payrollHref}
               value={employees.length}
               note={`${run.ready} ready · ${run.attention} to review`}
               chart={<DotColumns items={dotItems((e) => e.stepsDone)} color="var(--series-1)" format={(v) => `${v} of 7 steps`} />}
             />
             <StatTile
               label="Hours worked"
-              href="/payroll"
+              href={payrollHref}
               value={hours(totals.workedHours)}
               note={`+${hours(totals.leaveHours)} h paid leave`}
               chart={<DotColumns items={dotItems((e) => e.workedHours)} color="var(--series-2)" format={hrs} />}
             />
             <StatTile
               label="Overtime"
-              href="/payroll"
+              href={payrollHref}
               value={`${hours(totals.otHours)} h`}
               note={`${money(totals.otAmount, 0)} overtime pay`}
               chart={<DotColumns items={dotItems((e) => e.otHours)} color="var(--series-3)" format={hrs} />}
             />
             <StatTile
               label="Super base (OTE)"
-              href="/payroll"
+              href={payrollHref}
               value={money(totals.ote, 0)}
               note={`${pct(totals.ote, totals.gross)}% of gross`}
               tone="up"
@@ -98,7 +101,7 @@ export function CompanyDashboard({ user, run, roster }: { user: SessionUser; run
           {/* Top earners + wizard progress */}
           <div className="dash-pair">
             <section className="dcard">
-              <CardHead title="Top earners" href="/payroll" />
+              <CardHead title="Top earners" href={payrollHref} />
               <ul className="dlist">
                 {byGross.slice(0, 3).map((e) => (
                   <li key={e.id}>
@@ -117,7 +120,7 @@ export function CompanyDashboard({ user, run, roster }: { user: SessionUser; run
               </ul>
             </section>
             <section className="dcard">
-              <CardHead title="Pay run progress" href="/payroll" linkLabel="Open wizard" />
+              <CardHead title="Pay run progress" href={payrollHref} linkLabel="Open wizard" />
               <ul className="dlist">
                 {employees.slice(0, 4).map((e) => (
                   <li key={e.id}>
@@ -140,7 +143,7 @@ export function CompanyDashboard({ user, run, roster }: { user: SessionUser; run
 
           {/* Employees table */}
           <section className="dcard">
-            <CardHead title="Employees in this run" href="/payroll" />
+            <CardHead title="Employees in this run" href={payrollHref} />
             <div className="table-wrap">
               <table className="table dtable">
                 <thead>
@@ -200,13 +203,13 @@ export function CompanyDashboard({ user, run, roster }: { user: SessionUser; run
               </div>
               <Ring value={run.readiness} label="Readiness score" />
             </div>
-            <Link href="/payroll" className="btn-soft">
+            <Link href={payrollHref} className="btn-soft">
               {run.hasRun ? "Open pay run →" : "Generate pay run →"}
             </Link>
           </section>
 
           {/* Active employees + Add employee */}
-          <ActiveEmployees companyId={user.companyId ?? ""} roster={roster} hasRun={run.hasRun} />
+          <ActiveEmployees companyId={org.id} employeesHref={`${base}/employees`} canEdit={org.canEdit} roster={roster} hasRun={run.hasRun} />
 
           {/* Pay period */}
           <section className="dcard">
@@ -241,7 +244,7 @@ export function CompanyDashboard({ user, run, roster }: { user: SessionUser; run
 
           {/* Needs attention */}
           <section className="dcard">
-            <CardHead title="Needs attention" href="/payroll" />
+            <CardHead title="Needs attention" href={payrollHref} />
             <ul className="dlist">
               {attention.map((e) => (
                 <li key={e.id}>

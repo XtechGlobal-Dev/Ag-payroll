@@ -1,5 +1,5 @@
 /**
- * Employees on file (TAXUP addition): the dashboard's "Active employees" panel and its "Add employee" form.
+ * Employees on file (Payroll addition): the dashboard's "Active employees" panel and its "Add employee" form.
  * Pure: the server action loads the company's pay run document, calls addEmployeeToState, then saves it.
  * "Active" means the employee is ticked to be included in new pay runs (`inc !== false`), the same flag the
  * Generate pay run dialog uses.

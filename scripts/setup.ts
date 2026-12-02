@@ -3,7 +3,7 @@
  *  1. installs packages if any are missing
  *  2. creates .env from .env.example, adds new keys, generates AUTH_SECRET
  *  3. creates / updates the Neon tables (skipped when schema.sql has not changed)
- *  4. creates the super admin from SUPERADMIN_EMAIL when the database has none
+ *  4. checks the Accountant Genie sign-in settings (people sign in with their Accountant Genie account)
  * Problems are printed as warnings; the dev server still starts.
  */
 import { execSync } from "node:child_process";
@@ -67,15 +67,14 @@ function ensureEnv() {
   process.loadEnvFile(envPath);
 }
 
-/* ---------- 3 + 4. database ---------- */
+/* ---------- 3. database ---------- */
 async function ensureDatabase() {
   const url = process.env.DATABASE_URL?.trim();
   if (!url) {
-    box(c.yellow, "Database not connected yet: sign in pages will not work", [
+    box(c.yellow, "Database not connected yet: Payroll cannot keep sessions or pay runs", [
       "1. Neon console → your project → Connect → copy the pooled connection string",
       "2. Paste it into .env as DATABASE_URL=postgresql://…",
-      "3. Optional: set SUPERADMIN_EMAIL=you@example.com in .env",
-      "4. Stop and run `npm run dev` again; tables and super admin are created for you.",
+      "3. Stop and run `npm run dev` again; the tables are created for you.",
     ]);
     return;
   }
@@ -85,33 +84,30 @@ async function ensureDatabase() {
   }
 
   const { neon } = await import("@neondatabase/serverless");
-  const { createSuperAdmin, hasSuperAdmin, isEmail, migrate } = await import("./lib/db-tasks.ts");
-  const sql = neon(url);
-
-  const result = await migrate(sql, { log: info });
+  const { migrate } = await import("./lib/db-tasks.ts");
+  const result = await migrate(neon(url), { log: info });
   ok(result === "applied" ? "database tables created / updated" : "database tables up to date");
+}
 
-  if (await hasSuperAdmin(sql)) return ok("super admin exists");
-  const email = process.env.SUPERADMIN_EMAIL?.trim() ?? "";
-  if (!email || !isEmail(email)) {
-    box(c.yellow, "No super admin yet", [
-      "Set SUPERADMIN_EMAIL=you@example.com (and SUPERADMIN_NAME) in .env and restart `npm run dev`,",
-      'or run: npm run db:create-super-admin -- you@example.com "Your Name"',
+/* ---------- 4. Accountant Genie sign-in ---------- */
+async function checkAccountantGenie() {
+  const issuer = (process.env.AG_ISSUER || process.env.NEXT_PUBLIC_AG_URL || "http://localhost:3000").replace(/\/+$/, "");
+  if (!process.env.AG_CLIENT_SECRET?.trim()) {
+    box(c.yellow, "Accountant Genie sign-in not set up yet: nobody can sign in", [
+      "In the Accountant Genie repo, register Payroll once (it prints the secret):",
+      "  npm run oauth:client -- payroll --name Payroll --app payroll --redirect http://localhost:3001/auth/callback \\",
+      "    --post-logout http://localhost:3001/ --backchannel http://localhost:3001/auth/backchannel-logout",
+      "Then put AG_CLIENT_SECRET=… in this .env and restart `npm run dev`.",
     ]);
     return;
   }
-  const created = await createSuperAdmin(sql, email, process.env.SUPERADMIN_NAME ?? "Super admin");
-  if (!created.ok) {
-    box(c.yellow, "Super admin not created", [created.reason]);
-    return;
+  try {
+    const res = await fetch(`${issuer}/.well-known/openid-configuration`, { signal: AbortSignal.timeout(4000) });
+    if (res.ok) return ok(`Accountant Genie answering at ${issuer}`);
+    box(c.yellow, `Accountant Genie at ${issuer} answered ${res.status}`, ["Sign-in needs its /.well-known/openid-configuration. Is it the feat/app-sso version?"]);
+  } catch {
+    box(c.yellow, `Accountant Genie isn't running at ${issuer}`, ["Start it first (npm run dev:app in the Accountant Genie repo); Payroll signs people in through it."]);
   }
-  box(c.green, "Super admin created: copy this password now, it is shown only once", [
-    `Email:              ${created.email}`,
-    `One-time password:  ${created.password}`,
-    "",
-    "Sign in at /login and choose your own password.",
-    "Lost it? Use Forgot password on /login (the code is printed in this terminal).",
-  ]);
 }
 
 /* ---------- run ---------- */
@@ -126,6 +122,7 @@ if (process.env.SKIP_SETUP === "1") {
     } else {
       await ensureDatabase();
     }
+    await checkAccountantGenie();
   } catch (err) {
     const e = err as { message?: string; code?: string };
     box(c.red, "Setup step failed: the dev server will still start", [

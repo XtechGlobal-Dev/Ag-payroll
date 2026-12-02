@@ -1,6 +1,7 @@
 import type { AppState } from "@server/payroll";
 
-const endpoint = (companyId: string) => `/api/companies/${encodeURIComponent(companyId)}/payrun`;
+/** The business's saved pay run (companyId = the Accountant Genie client id). */
+const endpoint = (companyId: string) => `/api/organisations/${encodeURIComponent(companyId)}/payrun`;
 
 export async function savePayrun(companyId: string, state: AppState): Promise<void> {
   const res = await fetch(endpoint(companyId), {

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useActionState, useOptimistic, useState } from "react";
 import { EMPLOYMENT_TYPE_NAME, money, type Roster, type RosterEntry } from "@server/payroll";
 import { setEmployeeActiveAction } from "@/app/employee-actions";
-import { FormMessage } from "@/components/auth/fields";
+import { FormMessage } from "@/components/ui/fields";
 import { CardHead } from "@/components/dashboard/parts";
 import { AddEmployeeDialog, useAddEmployeeForm } from "@/components/employees/AddEmployeeDialog";
 import { Avatar } from "@/components/ui/badges";
@@ -28,21 +28,23 @@ const TFN_PILL: Record<RosterEntry["tfn"], React.ReactNode> = {
 };
 
 /**
- * Employees on file for one company: add employees and choose who is included in new pay runs.
- * Used by the company itself (/employees) and by its CA (/ca/companies/[id]/employees).
+ * Employees on file for one business (/o/[id]/employees): add employees and choose who is included in new
+ * pay runs. `companyId` is the business (Accountant Genie client id). View-only people see the list only.
  */
 export function EmployeesPage({
   companyId,
   roster,
   hasRun,
   payrollHref,
+  canEdit = true,
   context,
 }: {
   companyId: string;
   roster: Roster;
   hasRun: boolean;
-  /** This company's pay run screen. */
+  /** This business's pay run screen. */
   payrollHref: string;
+  canEdit?: boolean;
   context?: EmployeesContext;
 }) {
   const add = useAddEmployeeForm();
@@ -89,9 +91,11 @@ export function EmployeesPage({
             <>
               <span className="badge badge-blue num">{activeCount} active</span>
               {roster.all.length > activeCount && <span className="badge badge-grey num">{roster.all.length - activeCount} inactive</span>}
-              <button type="button" className="btn btn-primary btn-sm" onClick={() => add.setOpen(true)}>
-                + Add employee
-              </button>
+              {canEdit && (
+                <button type="button" className="btn btn-primary btn-sm" onClick={() => add.setOpen(true)}>
+                  + Add employee
+                </button>
+              )}
             </>
           }
         />
@@ -171,7 +175,7 @@ export function EmployeesPage({
                         <input type="hidden" name="companyId" value={companyId} />
                         <input type="hidden" name="id" value={e.id} />
                         {!on && <input type="hidden" name="active" value="on" />}
-                        <button type="submit" className="switch" role="switch" aria-checked={on} aria-label={`${e.name} active`}>
+                        <button type="submit" className="switch" role="switch" aria-checked={on} aria-label={`${e.name} active`} disabled={!canEdit}>
                           <span className="tr" />
                           {on ? "Active" : "Off"}
                         </button>

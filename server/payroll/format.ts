@@ -19,3 +19,10 @@ export const initials = (name: string): string =>
     .join("")
     .slice(0, 2)
     .toUpperCase();
+
+/** ABN as the ATO writes it: 51 824 753 556. Anything not 11 digits is shown as it is. */
+export function formatAbn(abn: string | null): string {
+  if (!abn) return "";
+  const d = abn.replace(/\s/g, "");
+  return /^\d{11}$/.test(d) ? `${d.slice(0, 2)} ${d.slice(2, 5)} ${d.slice(5, 8)} ${d.slice(8)}` : abn;
+}

@@ -1,25 +1,81 @@
-# TAXUP
+# Accountant Genie Payroll
 
-Next.js + TypeScript app (`server/` backend, `src/` frontend, one `.env`) that copies the "Gross Pay Run" prototype artifact. See README.md for structure and scripts.
+Next.js + TypeScript app (`server/` backend, `src/` frontend, one `.env`): the Payroll app for Accountant Genie, built as a separate project that plugs into Accountant Genie the way Xero's apps plug into Xero. It copies the "Gross Pay Run Classic" prototype artifact. See README.md for structure and scripts.
 
 @AGENTS.md
 
+## Plan (approved 2026-12-02)
+
+The full plan is in `docs/PLAN.md`:
+- Single sign-on with Accountant Genie, using OpenID Connect with Accountant Genie as the identity provider.
+- Businesses come from Accountant Genie, and Payroll is tied to the billing plan.
+- Then PAYG, posting to the ledger, and STP.
+
+Milestones:
+- **M1** (this repo: rename, Accountant Genie look, Classic port) was done on 2026-12-02.
+- **M2** (Accountant Genie identity provider) was built on 2026-12-02 on branch `feat/app-sso` of the staging repo, uncommitted. Its contract for this app is documented in that repo's CLAUDE.md, section "App sign-in":
+  - Endpoints: `/.well-known/openid-configuration` and `/oauth/{authorize,token,userinfo,jwks,end-session}`.
+  - Client id `payroll`. Scopes: `openid profile email clients:read accounts:read journals:write`.
+  - id_token claims: `sub`, `email`, `name`, `firm_id`, `firm_name`, `role`, `platform_role`, `impersonated`, `read_only`, `apps`, `sid`.
+  - Back-channel logout POSTs a form field `logout_token`.
+  - The app reads `GET /api/v1/clients` and `GET /api/v1/clients/{id}/accounts` with its access token.
+  - Migrated on the local Accountant Genie database on 2026-12-02 (with `prisma db execute`, because that database is kept by `db push`).
+- **M3** (swap local sign-in for Accountant Genie sign-in here) was built on 2026-12-02 (see "Sign-in and businesses" below). It hasn't been clicked through in a browser yet.
+- **M4** (Apps launcher in Accountant Genie, then staging) was built on 2026-12-02. In Accountant Genie, the sidebar has an "Apps" group, and each client has a "Payroll" entry tagged App (`appLinks` in `billing/apps.ts`, `PAYROLL_BASE_URL`). The staging checklist is `docs/STAGING.md`.
+- **Scope stops at M4** (user decision 2026-12-02). Test everything on localhost, then the user pushes to staging.
+  - Nothing goes to production.
+  - Phase 3 and later (PAYG, posting journals, payslips, ABA, super, STP) are not planned: don't start them, and don't suggest them as next steps.
+
+Rules for this work:
+- Accountant Genie repos:
+  - Staging is `E:\PROJECTS\Accountant_Genie`. All Accountant Genie changes go there as PRs, on their own branch or worktree, never on someone's checked-out branch.
+  - Production is `E:\PROJECTS\Accountant_Genie_pro`. It gets changes through the fork sync; never edit it directly.
+- Only firm staff sign in (user decision 2026-12-02); business-owner logins come later.
+
 ## Artifact connection (read before any change)
 
-- Source of truth: the "Gross Pay Run" artifact, https://claude.ai/artifact/557X4rvE7W3vgi15WyrXR9
-- Another Claude session owns it and publishes every few minutes. **Never publish, edit or delete it.** Use Artifact `read` only.
-- This app follows every update from there. To pull updates, run `/sync-artifact` or follow these steps:
+- **Source of truth since 2026-12-02 (user decision):** the "Gross Pay Run Classic" artifact, https://claude.ai/artifact/F2KaBgna1ZoQfbTmz9F82G. Before that the app followed "Gross Pay Run" (557X4rvE7W3vgi15WyrXR9), which is no longer synced.
+- **Never publish, edit or delete the artifact.** Use Artifact `read` only.
+- **Syncing.** This app follows every update from the artifact. To pull updates, run `/sync-artifact` or follow these steps:
   1. Artifact `read` the live version and note its version id.
   2. If the id matches the last row of `reference/SYNC.md`, there is nothing new.
-  3. Otherwise diff it against `reference/artifact-latest.html` and port only the changes: rules and data into `server/`, screens and styles into `src/`. Keep the artifact's CSS class names so diffs map one to one. Copy its structure and behaviour; colours, radii and the shell follow the TAXUP theme (see below), so map the artifact's colours to the theme tokens instead of pasting its hex values.
-  4. Run `npm run typecheck`, `npm test` and `npm run build`. A sync that changes award rates or the engine must keep the hand-worked figures in `tests/` passing (update a test only when the artifact's rule really changed, and say so).
-  5. Replace `reference/artifact-latest.html` with the new version and add a row to `reference/SYNC.md`.
-- Theme (user decision, 2026-12-01): the whole app uses the TAXUP dashboard theme: white side nav, white top bar, grey work area edge to edge, white cards, purple accent `--brand` #6a4ce2. Tokens live at the top of `src/app/globals.css` (`--blue*` names are kept for artifact mapping but hold the purple). Shared shell: `src/components/shell/Sidebar.tsx` + `Topbar.tsx`. The artifact's sidebar, top line and KPI colours are not ported any more. Pay run screens follow the dashboard layout rule: grey work area (`.paywork`) with a main column of white cards (header card from `.phead`, one summary card from `.kpis`, step cards) and the Calculation & flow panel as a sticky right-hand card (`.drawer`), below the sticky top bar and company bar; drag/collapse behaviour unchanged.
-- Routes: company home is the dashboard at `/`; the ported pay run screen is `src/components/PayrollApp.tsx`, opened per company at `/payroll` (company, edit), `/ca/companies/[id]/payroll` (its CA, edit) and `/super-admin/companies/[id]/payroll` (view only, user decision 2026-12-01). Each company's pay run is one JSON document in Neon (`payruns`); access rules live in `server/auth/access.ts`. Artifact changes land in that one screen and reach all three roles.
-- TAXUP additions to the artifact's rules (keep them when syncing): leave keeps the period balanced. Setting or removing a leave line for a non-casual moves weekday ordinary hours by the part that would go over (or fall short of) the expected ordinary hours, with a toast (`server/payroll/leave.ts` via `setLeaveHours` in `src/state/transitions.ts`; highlighted by `LeaveRule` on steps 5 and 6; tested in `tests/leave.test.ts`; user request 2026-12-01). The flow panel steps are an accordion: one step open at a time, and Next / Back opens the new current step and closes the rest (`onlyOpen` in `src/components/panel/FlowView.tsx`, used by `SidePanel.tsx`; user request 2026-12-01).
-- TAXUP addition: the company dashboard has an "Active employees" panel (employees with `inc !== false`) with "+ Add employee". The form posts to `addEmployeeAction` (`src/app/employee-actions.ts`), which checks and adds the employee to the saved pay run document (`server/payroll/roster.ts`, tested in `tests/roster.test.ts`); with a run open they join it and it goes back to draft (user request 2026-12-01). The sidebar "Employees" item opens `/employees` (company only, `src/components/employees/`): every employee on file, the same Add employee dialog, and an Active switch (`setEmployeeActiveAction`) that sets the include-in-new-pay-runs flag without touching an open run. CAs get the same page per client at `/ca/companies/[id]/employees` (Employees button on Companies and on the client pay run bar); the actions take a hidden `companyId` and check `companyAccess` (company: own, CA: own clients). New companies start with no employees (`emptyState()` in `server/payroll/sample-data.ts`, used by `loadState`; user decision 2026-12-01); "Reset sample data" still uses `defaultState()`.
-- Branding: the app is **TAXUP** (package `texup-gross-pay`, sidebar logo "T TEXUP"). The artifact still says "paysmith"; never port that name back.
-- npm scripts call `node node_modules/...` directly because the `&` in `payrollR&D` breaks the Windows `.bin` shims.
+  3. Otherwise diff it against `reference/artifact-latest.html` and port only the changes: rules and data into `server/`, screens and styles into `src/`.
+     - Keep the artifact's CSS class names so diffs map one to one.
+     - Copy its structure and behaviour. Colours, radii and the shell follow the Accountant Genie theme (see below), so map the artifact's colours to the theme tokens instead of pasting its hex values.
+     - Classic's older page layout (summary strip, v4 header, no sidebar) is not ported; its content goes into the dashboard cards.
+  4. Keep the engine pure. What the artifact does to saved data on load (`exInit`) goes into `upgradeState` (`server/payroll/state.ts`, run by `loadState` and the PUT route), and never adds sample data to a company's saved employees.
+  5. Run `npm run typecheck`, `npm test` and `npm run build`. A sync that changes award rates or the engine must keep the hand-worked figures in `tests/` passing. Update a test only when the artifact's rule really changed, and say so.
+  6. Replace `reference/artifact-latest.html` with the new version and add a row to `reference/SYNC.md`.
+- **Allowances, bonus types and the leading hand** (from Classic, ported 2026-12-02):
+  - `ALLOWANCE_TYPES`, `BONUS_TYPES` and `allowanceRate` live in `server/payroll/award.ts`.
+  - `allPurposeOf`, `bonusLines` and `allowanceLines` live in `engine.ts`. `base0` is the rate before the all-purpose allowance; the salary check and % of salary bonuses use it.
+  - The step 5 screens are in `src/components/wizard/Extras.tsx`; hand-worked tests are in `tests/extras.test.ts`.
+- **Theme** (user decision 2026-12-02, replacing the purple TAXUP theme of 2026-12-01): Accountant Genie's look, so Payroll feels like the same product.
+  - Navy side nav (`--side-*`), white top bar, cool grey work area edge to edge, white cards, blue accent `--brand` #2563eb.
+  - Plus Jakarta Sans for text, Geist for figures (`.num`), and the Accountant Genie logo (`public/images/`).
+  - Tokens live at the top of `src/app/globals.css` and follow Accountant Genie's `app/globals.css`. The `--blue*` names are kept for artifact mapping but hold the accent.
+  - Shared shell: `src/components/shell/Sidebar.tsx` (with a "← Accountant Genie" link from `NEXT_PUBLIC_AG_URL`) and `Topbar.tsx`.
+  - Pay run screens follow the dashboard layout rule. The grey work area (`.paywork`) holds a main column of white cards: a header card from `.phead`, one summary card from `.kpis`, and the step cards. The Calculation & flow panel is a sticky right-hand card (`.drawer`) below the sticky top bar and company bar. Drag and collapse behaviour is unchanged.
+- **Sign-in and businesses (M3, 2026-12-02).** Payroll keeps no passwords. People sign in with their Accountant Genie account (OpenID Connect, code + PKCE).
+  - **Routes:** `/auth/login` → Accountant Genie `/oauth/authorize` → `/auth/callback` (code swap, id_token check, session). `/auth/logout` (POST) goes on to Accountant Genie's end-session. `/auth/backchannel-logout` is where Accountant Genie ends sessions.
+  - **Code:** the pure rules are in `server/auth/oidc-core.ts` (tested in `tests/auth.test.ts`); the network side is `server/auth/oidc.ts`.
+  - **Session:** `server/auth/session.ts` (`app_sessions`, cookie `agp_session`). It holds the Accountant Genie tokens encrypted (`sealToken`) and renews them about a minute before expiry. A guarded update (`refreshing_until`) makes one request the renewer; Accountant Genie revokes a reused refresh token. A refused renewal ends the session.
+  - **Who may do what follows Accountant Genie:** firm staff edit; viewers and read-only "sign in as" only look; platform staff see every firm's businesses at `/admin`, view only. The rules are in `server/auth/access-rules.ts`, and another firm's business is a 404.
+  - **Businesses are Accountant Genie clients:** `GET /api/v1/clients` is read with the person's access token and cached in `organisations` (`server/store/org-store.ts`), refreshed every 5 minutes and when an unknown id is opened. Archived ones are view only.
+  - **Pages:** `/` lists the firm's businesses. `/o/[clientId]` is the dashboard, `/o/[clientId]/pay-runs` the pay run screen (`PayrollApp`), `/o/[clientId]/employees` the employees page, and `/admin` the staff view. The API is `/api/organisations/[clientId]/payrun`. Each business's pay run is one JSON document in `org_payruns`.
+  - **Old addresses** (`/login`, `/payroll`, `/ca/…`, `/super-admin`…) redirect (`next.config.ts`). The tables from before (`users`, `companies`, `sessions`, `otp_codes`, `password_reset_tokens`, `payruns`) are left in the database untouched and unused.
+  - **Settings:** `AG_CLIENT_ID` / `AG_CLIENT_SECRET` (from `npm run oauth:client` in Accountant Genie), `AG_ISSUER` (blank = `NEXT_PUBLIC_AG_URL`), `AG_API_BASE_URL` (blank = issuer), and `APP_URL` (the callback is `APP_URL/auth/callback`, registered exactly).
+- **Payroll additions to the artifact's rules** (keep them when syncing):
+  - **Leave keeps the period balanced** (user request 2026-12-01). Setting or removing a leave line for a non-casual moves weekday ordinary hours by the part that would go over (or fall short of) the expected ordinary hours, with a toast. Code: `server/payroll/leave.ts` via `setLeaveHours` in `src/state/transitions.ts`; highlighted by `LeaveRule` on steps 5 and 6; tested in `tests/leave.test.ts`.
+  - **The flow panel steps are an accordion** (user request 2026-12-01). One step is open at a time, and Next / Back opens the new current step and closes the rest. Code: `onlyOpen` in `src/components/panel/FlowView.tsx`, used by `SidePanel.tsx`.
+- **Payroll addition: the Active employees panel and the Employees page** (user request 2026-12-01).
+  - The business dashboard has an "Active employees" panel (employees with `inc !== false`) with "+ Add employee". The form posts to `addEmployeeAction` (`src/app/employee-actions.ts`), which checks and adds the employee to the saved pay run document (`server/payroll/roster.ts`, tested in `tests/roster.test.ts`). With a run open, they join it and it goes back to draft.
+  - The sidebar "Employees" item opens `/o/[clientId]/employees` (`src/components/employees/`). It lists every employee on file, has the same Add employee dialog, and has an Active switch (`setEmployeeActiveAction`). The switch sets the include-in-new-pay-runs flag without touching an open run. View-only people see the list only.
+  - The actions take a hidden `companyId` (the business id) and check `orgAccess`.
+  - New businesses start with no employees (`emptyState()` in `server/payroll/sample-data.ts`, used by `loadState`; user decision 2026-12-01). "Reset sample data" still uses `defaultState()`.
+- **Branding:** the app is **Accountant Genie Payroll** (package `ag-payroll`; renamed from TAXUP on 2026-12-02). The artifact still says "paysmith"; never port that name or TAXUP back.
+- **Local ports:** `npm run dev` serves on 3001 because Accountant Genie uses 3000 (`APP_URL` and `NEXT_PUBLIC_AG_URL` in `.env`).
+- **npm scripts** call `node node_modules/...` directly because the `&` in `payrollR&D` breaks the Windows `.bin` shims.
 
 ## Working with the user
 

@@ -60,7 +60,7 @@ export function HoursCheck({ c }: { c: Computation }) {
 }
 
 /**
- * Highlighted rule: leave comes out of worked hours (TAXUP addition). Shown on the Leave step always and on
+ * Highlighted rule: leave comes out of worked hours (Payroll addition). Shown on the Leave step always and on
  * the Timesheet step when there is leave, with the live sum so the lower worked hours never look like a mistake.
  */
 export function LeaveRule({ c, where }: { c: Computation; where: "leave" | "timesheet" }) {

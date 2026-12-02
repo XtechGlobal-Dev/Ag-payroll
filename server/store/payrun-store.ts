@@ -1,27 +1,29 @@
 import "server-only";
 import { query } from "@server/db/client";
-import { defaultState, emptyState, isAppState, type AppState } from "../payroll";
+import { defaultState, emptyState, isAppState, upgradeState, type AppState } from "../payroll";
 
 /**
- * Pay run persistence in Neon: one document per company (table `payruns`).
- * Callers must check access first (server/auth/access.ts); this module trusts the company id it is given.
- * A company with nothing saved yet starts with no employees; the company or its CA adds them.
+ * Pay run persistence in Neon: one document per business (table `org_payruns`, keyed by the Accountant
+ * Genie client id). Callers must check access first (server/auth/access.ts); this module trusts the id.
+ * A business with nothing saved yet starts with no employees. Older documents are brought up to the
+ * current shape on load (`upgradeState`).
  */
-export async function loadState(companyId: string): Promise<AppState> {
-  const rows = await query<{ state: unknown }>`SELECT state FROM payruns WHERE company_id = ${companyId}`;
+export async function loadState(orgId: string): Promise<AppState> {
+  const rows = await query<{ state: unknown }>`SELECT state FROM org_payruns WHERE organisation_id = ${orgId}`;
   const saved = rows[0]?.state;
-  return isAppState(saved) ? saved : emptyState();
+  return isAppState(saved) ? upgradeState(saved) : emptyState();
 }
 
-export async function saveState(companyId: string, state: AppState, userId: string): Promise<void> {
+/** `userId` is the Accountant Genie user id of whoever saved it. */
+export async function saveState(orgId: string, state: AppState, userId: string): Promise<void> {
   await query`
-    INSERT INTO payruns (company_id, state, updated_by, updated_at)
-    VALUES (${companyId}, ${JSON.stringify(state)}::jsonb, ${userId}, now())
-    ON CONFLICT (company_id) DO UPDATE SET state = EXCLUDED.state, updated_by = EXCLUDED.updated_by, updated_at = now()`;
+    INSERT INTO org_payruns (organisation_id, state, updated_by, updated_at)
+    VALUES (${orgId}, ${JSON.stringify(state)}::jsonb, ${userId}, now())
+    ON CONFLICT (organisation_id) DO UPDATE SET state = EXCLUDED.state, updated_by = EXCLUDED.updated_by, updated_at = now()`;
 }
 
-export async function resetState(companyId: string, userId: string): Promise<AppState> {
+export async function resetState(orgId: string, userId: string): Promise<AppState> {
   const fresh = defaultState();
-  await saveState(companyId, fresh, userId);
+  await saveState(orgId, fresh, userId);
   return fresh;
 }

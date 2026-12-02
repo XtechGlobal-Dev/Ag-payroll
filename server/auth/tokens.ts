@@ -1,8 +1,8 @@
 import "server-only";
-import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { authEnv } from "@server/config/env";
 
-/** 256-bit random token for cookies (session, reset). */
+/** 256-bit random token for cookies. */
 export function randomToken(): string {
   return randomBytes(32).toString("base64url");
 }
@@ -10,16 +10,6 @@ export function randomToken(): string {
 /** What goes in the database for a cookie token: a leaked table cannot be replayed as cookies. */
 export function hashToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
-}
-
-/** Six-digit code, uniform from 000000 to 999999. */
-export function generateOtp(): string {
-  return String(randomInt(0, 1_000_000)).padStart(6, "0");
-}
-
-/** OTPs have only a million values, so they are keyed with AUTH_SECRET instead of a plain hash. */
-export function hashOtp(userId: string, purpose: string, code: string): string {
-  return createHmac("sha256", authEnv.secret).update(`otp:${userId}:${purpose}:${code}`).digest("hex");
 }
 
 export function safeEqual(a: string, b: string): boolean {
@@ -45,6 +35,33 @@ export function unsign<T extends Record<string, unknown>>(value: string | undefi
   try {
     const parsed = JSON.parse(Buffer.from(data, "base64url").toString()) as T & { exp?: number };
     return typeof parsed.exp === "number" && parsed.exp > Date.now() ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+/* ---------- Accountant Genie tokens at rest ---------- */
+
+const encryptionKey = () => createHash("sha256").update(`payroll-token-encryption:${authEnv.secret}`).digest();
+
+/**
+ * Encrypt a token Accountant Genie issued before it is stored (AES-256-GCM, key derived from AUTH_SECRET):
+ * a copy of the `app_sessions` table alone cannot be used to call Accountant Genie. Format: iv.tag.ciphertext.
+ */
+export function sealToken(plain: string): string {
+  const iv = randomBytes(12);
+  const cipher = createCipheriv("aes-256-gcm", encryptionKey(), iv);
+  const body = Buffer.concat([cipher.update(plain, "utf8"), cipher.final()]);
+  return [iv, cipher.getAuthTag(), body].map((b) => b.toString("base64url")).join(".");
+}
+
+/** The stored token, or null when it was tampered with or sealed under another AUTH_SECRET. */
+export function openToken(sealed: string): string | null {
+  try {
+    const [iv, tag, body] = sealed.split(".").map((p) => Buffer.from(p, "base64url"));
+    const decipher = createDecipheriv("aes-256-gcm", encryptionKey(), iv);
+    decipher.setAuthTag(tag);
+    return Buffer.concat([decipher.update(body), decipher.final()]).toString("utf8");
   } catch {
     return null;
   }

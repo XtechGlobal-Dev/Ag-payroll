@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect, useId, useState } from "react";
 import { addEmployeeAction } from "@/app/employee-actions";
-import { Field, FormMessage, SubmitButton } from "@/components/auth/fields";
+import { Field, FormMessage, SubmitButton } from "@/components/ui/fields";
 import { PeopleIcon } from "@/components/ui/icons";
 import { EMPTY_FORM, type FormState } from "@/lib/form-state";
 
