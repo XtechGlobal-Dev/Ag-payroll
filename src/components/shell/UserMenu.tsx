@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { ChevronDownIcon } from "@/components/ui/icons";
 import type { MenuUser } from "./menu-user";
+import { announceSessionChange } from "./SessionWatch";
 
 export type { MenuUser } from "./menu-user";
 
@@ -11,7 +12,7 @@ const AG_URL = (process.env.NEXT_PUBLIC_AG_URL ?? "").replace(/\/$/, "");
 /** Signs out of Payroll and of Accountant Genie (POST /auth/logout). */
 export function LogoutButton({ className = "user-menu-item" }: { className?: string }) {
   return (
-    <form action="/auth/logout" method="post">
+    <form action="/auth/logout" method="post" onSubmit={() => announceSessionChange()}>
       <button type="submit" className={className}>
         Sign out
       </button>

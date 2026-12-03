@@ -3,6 +3,8 @@
  * not "use client", so server pages can build it; the menu itself is UserMenu.tsx.
  */
 export interface MenuUser {
+  /** Accountant Genie user id: the tab reloads when someone else signs in (SessionWatch). */
+  id: string;
   name: string;
   email: string;
   roleLabel: string;
@@ -15,6 +17,6 @@ export interface MenuUser {
 }
 
 /** Only the fields the menu needs, so nothing else of the session is sent to the browser. */
-export function menuUser(u: { name: string; email: string; roleLabel: string; firmName: string; readOnly: boolean; impersonated: boolean }): MenuUser {
-  return { name: u.name, email: u.email, roleLabel: u.roleLabel, org: u.firmName || null, readOnly: u.readOnly, impersonated: u.impersonated };
+export function menuUser(u: { id: string; name: string; email: string; roleLabel: string; firmName: string; readOnly: boolean; impersonated: boolean }): MenuUser {
+  return { id: u.id, name: u.name, email: u.email, roleLabel: u.roleLabel, org: u.firmName || null, readOnly: u.readOnly, impersonated: u.impersonated };
 }

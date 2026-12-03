@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { compute, defaultState, type AppState, type Computation } from "@server/payroll";
-import { savePayrun } from "@/lib/api";
+import { savePayrun, SignedOut } from "@/lib/api";
 
 const SAVE_DEBOUNCE_MS = Number(process.env.NEXT_PUBLIC_SAVE_DEBOUNCE_MS) || 400;
 
@@ -74,7 +74,14 @@ export function PayrollProvider({ initialState, companyId, readOnly = false, chi
     }
     if (readOnly) return; // view only: moving around the screens is local, nothing is saved
     const t = setTimeout(() => {
-      savePayrun(companyId, state).catch((err) => console.error(err));
+      savePayrun(companyId, state).catch((err) => {
+        // The session ended (signed out elsewhere): sign in again and come back here.
+        if (err instanceof SignedOut) {
+          window.location.assign(`/auth/login?returnTo=${encodeURIComponent(window.location.pathname + window.location.search)}`);
+          return;
+        }
+        console.error(err);
+      });
     }, SAVE_DEBOUNCE_MS);
     return () => clearTimeout(t);
   }, [state, companyId, readOnly]);

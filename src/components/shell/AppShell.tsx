@@ -1,4 +1,5 @@
 import type { SessionUser } from "@server/auth/dal";
+import { SessionWatch } from "./SessionWatch";
 import { Sidebar } from "./Sidebar";
 import { Topbar } from "./Topbar";
 import { menuUser } from "./menu-user";
@@ -29,6 +30,7 @@ export function AppShell({
         <Topbar title={title} alerts={alerts} alertsLabel={alertsLabel} user={menuUser(user)} />
         <main className="workarea">{children}</main>
       </div>
+      <SessionWatch userId={user.id} />
     </div>
   );
 }
