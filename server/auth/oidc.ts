@@ -98,6 +98,27 @@ export const exchangeCode = (code: string, verifier: string) =>
 
 export const refreshTokens = (refreshToken: string) => tokenRequest({ grant_type: "refresh_token", refresh_token: refreshToken });
 
+/**
+ * Is the Accountant Genie session behind this access token still alive? Asked by the background status
+ * check (session.ts, `liveStatus`): Accountant Genie answers from the session itself, so a sign-out,
+ * password change, deactivation, suspension or idle timeout there shows here within seconds. It never
+ * renews anything and never counts as activity.
+ */
+export async function agSessionAlive(accessToken: string): Promise<"alive" | "ended" | "unknown"> {
+  try {
+    const { userinfo_endpoint } = await agEndpoints();
+    const res = await fetch(userinfo_endpoint, {
+      headers: { authorization: `Bearer ${accessToken}`, accept: "application/json" },
+      cache: "no-store",
+      signal: AbortSignal.timeout(5_000),
+    });
+    if (res.ok) return "alive";
+    return res.status === 401 ? "ended" : "unknown";
+  } catch {
+    return "unknown";
+  }
+}
+
 /* ---------- Accountant Genie's API, as the signed-in person ---------- */
 
 export class AgApiError extends Error {

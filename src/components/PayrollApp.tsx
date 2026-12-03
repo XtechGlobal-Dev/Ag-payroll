@@ -7,6 +7,7 @@ import { SidePanel } from "./panel/SidePanel";
 import { RunsPage } from "./runs/RunsPage";
 import { KpiStrip } from "./shell/KpiStrip";
 import { PageHeader } from "./shell/PageHeader";
+import { SessionWatch } from "./shell/SessionWatch";
 import { Sidebar } from "./shell/Sidebar";
 import { TopLine } from "./shell/TopLine";
 import type { MenuUser } from "./shell/UserMenu";
@@ -94,6 +95,7 @@ function Shell({ user, companyId, staff = false, active, context }: Omit<Payroll
         </div>
         {wizard && <WizardFooter />}
       </div>
+      <SessionWatch userId={user.id} />
     </div>
   );
 }

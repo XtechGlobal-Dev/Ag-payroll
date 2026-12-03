@@ -3,12 +3,21 @@ import type { AppState } from "@server/payroll";
 /** The business's saved pay run (companyId = the Accountant Genie client id). */
 const endpoint = (companyId: string) => `/api/organisations/${encodeURIComponent(companyId)}/payrun`;
 
+/** A save refused because the session has ended (401): the caller sends the person to sign in again. */
+export class SignedOut extends Error {
+  constructor() {
+    super("Signed out");
+    this.name = "SignedOut";
+  }
+}
+
 export async function savePayrun(companyId: string, state: AppState): Promise<void> {
   const res = await fetch(endpoint(companyId), {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(state),
   });
+  if (res.status === 401) throw new SignedOut();
   if (!res.ok) throw new Error(`Saving the pay run failed (${res.status}).`);
 }
 

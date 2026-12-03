@@ -4,7 +4,7 @@ import { cache } from "react";
 import { authEnv } from "@server/config/env";
 import { query } from "@server/db/client";
 import { COOKIE, LIMITS } from "./constants";
-import { AgUnavailable, checkIdToken, refreshTokens, type TokenSet } from "./oidc";
+import { AgUnavailable, agSessionAlive, checkIdToken, refreshTokens, type TokenSet } from "./oidc";
 import { userFromClaims, type AgClaims, type SessionUser } from "./oidc-core";
 import { hashToken, openToken, randomToken, sealToken } from "./tokens";
 
@@ -153,6 +153,29 @@ export const getSession = cache(async (): Promise<ActiveSession | null> => {
 
 export async function getSessionUser(): Promise<SessionUser | null> {
   return (await getSession())?.user ?? null;
+}
+
+/**
+ * The background status check behind every open tab's real-time sign-in status (GET /auth/status).
+ * Signed out when the Payroll session is gone (signed out here, or ended by Accountant Genie's back-channel
+ * logout) or when Accountant Genie says the session behind it has ended. It never renews tokens: an open
+ * tab left alone must not keep the person signed in. When the access token has run out it says "still
+ * signed in" and the next real request renews (or ends) the session.
+ */
+export async function liveStatus(): Promise<{ signedIn: boolean; userId: string | null }> {
+  const token = (await cookies()).get(COOKIE.session)?.value;
+  if (!token) return { signedIn: false, userId: null };
+  const id = hashToken(token);
+  const rows = await query<{ ag_user_id: string; access_token_enc: string; access_expires_at: string | Date }>`
+    SELECT ag_user_id, access_token_enc, access_expires_at FROM app_sessions WHERE id = ${id} AND expires_at > now()`;
+  const row = rows[0];
+  if (!row) return { signedIn: false, userId: null };
+  const accessToken = ms(row.access_expires_at) > Date.now() + 5_000 ? openToken(row.access_token_enc) : null;
+  if (accessToken && (await agSessionAlive(accessToken)) === "ended") {
+    await deleteRow(id);
+    return { signedIn: false, userId: null };
+  }
+  return { signedIn: true, userId: row.ag_user_id };
 }
 
 /** End this browser's Payroll session. Returns its id_token (for Accountant Genie's sign-out), when there was one. */
