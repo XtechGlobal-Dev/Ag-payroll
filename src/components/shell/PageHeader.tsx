@@ -1,19 +1,20 @@
 "use client";
 
 import { addDays, cap, formatDate, periodEnd } from "@server/payroll";
-import { CalendarIcon, CheckIcon } from "@/components/ui/icons";
-import { usePayroll, scrollToTop } from "@/state/PayrollProvider";
-import { confirmAll, continueRun } from "@/state/transitions";
+import { scrollToTop, usePayroll } from "@/state/PayrollProvider";
 import { useResetSampleData } from "@/state/useResetSampleData";
 
-export function PageHeader() {
+/**
+ * The artifact's page header (`.page-header`): crumbs, the title with the run's status, the sub line and the
+ * actions. Pay runs: Reset sample data. Wizard: the panel toggle and Back to pay runs.
+ */
+export function PageHeader({ companyName, note }: { companyName: string; note: string }) {
   const { state, update, focusAfter, readOnly } = usePayroll();
   const reset = useResetSampleData();
   const s = state.settings;
   const f = cap(s.freq);
-  const wizard = state.view === "wizard";
-  const run = state.run;
-  const gross = run?.status === "gross";
+  const wizard = state.view === "wizard" && !!state.run;
+  const confirmed = state.run?.status === "gross";
 
   const showRuns = (ev: React.MouseEvent) => {
     ev.preventDefault();
@@ -22,8 +23,8 @@ export function PageHeader() {
   };
 
   return (
-    <div className="px">
-      <div className="phead">
+    <div className="page-header">
+      <div className="page-header-inner px">
         <div>
           <div className="crumbs">
             {wizard ? (
@@ -41,24 +42,26 @@ export function PageHeader() {
             )}
           </div>
           <h1>
-            {wizard || run ? (
+            {wizard ? (
               <>
-                {f} Pay Run <span className={`badge ${gross ? "badge-green" : "badge-grey"}`}>{gross ? "Gross ready" : "Draft"}</span>
+                {f} pay run <span className={`badge ${confirmed ? "badge-green" : "badge-grey"}`}>{confirmed ? "Confirmed" : "Draft"}</span>
               </>
             ) : (
               "Pay runs"
             )}
           </h1>
-          <div className="sub">
-            <CalendarIcon />
-            {formatDate(addDays(s.start, 0), true)} – {formatDate(periodEnd(s), true)}
+          <div className="page-sub">
+            {wizard
+              ? `${formatDate(addDays(s.start, 0), true)} – ${formatDate(periodEnd(s), true)} · paid ${formatDate(addDays(s.pay, 0), true)}`
+              : `${companyName} · ${note} · General Retail Industry Award 2020`}
           </div>
         </div>
         <div className="page-actions">
+          {readOnly && <span className="badge badge-amber">View only · changes are not saved</span>}
           {wizard ? (
             <>
               <button
-                className="btn-ghost"
+                className="btn"
                 type="button"
                 id="drawerBtn"
                 onClick={() => {
@@ -68,38 +71,12 @@ export function PageHeader() {
               >
                 {state.pane.open ? "Hide calculation & flow" : "Calculation & flow"}
               </button>
-              <button className="btn-ghost" type="button" onClick={showRuns}>
-                Pay run overview
+              <button className="btn" type="button" onClick={showRuns}>
+                Back to pay runs
               </button>
             </>
-          ) : run ? (
-            gross ? (
-              <button className="btn-hero done" type="button" disabled>
-                <CheckIcon />
-                Gross Pay Confirmed
-              </button>
-            ) : (
-              <>
-                <button
-                  className="btn-ghost"
-                  type="button"
-                  onClick={() => {
-                    update(continueRun);
-                    scrollToTop();
-                  }}
-                >
-                  Continue pay run
-                </button>
-                {!readOnly && (
-                  <button className="btn-hero" type="button" onClick={() => update(confirmAll)}>
-                    <CheckIcon />
-                    Confirm Gross Pay
-                  </button>
-                )}
-              </>
-            )
           ) : readOnly ? null : (
-            <button className="btn-ghost" type="button" onClick={reset.onClick}>
+            <button className="btn" type="button" onClick={reset.onClick}>
               {reset.label}
             </button>
           )}

@@ -1,13 +1,14 @@
 /*
- * Accountant Genie Payroll theme (user decision 2026-12-02): Accountant Genie's look so Payroll feels like part of
- * the same product. Navy side nav, white top bar, cool grey work area edge to edge, white cards, one blue accent.
- * Tokens follow Accountant Genie's app/globals.css (@theme). Structure and class names still match the Gross Pay
- * Run Classic artifact so its updates map one to one; the artifact's own colours are not ported.
- * The --blue* names are kept for that mapping and hold the accent.
+ * Accountant Genie Payroll theme (user decision 2026-12-02): Accountant Genie's colours, fonts and logo, so Payroll
+ * feels like part of the same product. Layout (user decision 2026-12-03, docs/PHASE3.md): the Gross Pay Run Classic
+ * artifact's — a top bar with the business switcher and tabs, the page header, cards in a 1480px container and the
+ * docked Calculation & flow panel. Class names match the artifact so its updates map one to one; its colours are
+ * mapped to these tokens, never pasted. The --blue* names are kept for that mapping and hold the accent, and the
+ * artifact's blue --nav bar is Accountant Genie's navy.
  */
 :root {
   --brand: #2563eb; --brand-dark: #1d4ed8; --brand-darker: #1e40af; --brand-soft: #e8f0ff;
-  --blue: var(--brand); --blue-dark: var(--brand-dark); --blue-darker: var(--brand-darker); --blue-light: var(--brand-soft); --nav: #ffffff;
+  --blue: var(--brand); --blue-dark: var(--brand-dark); --blue-darker: var(--brand-darker); --blue-light: var(--brand-soft); --nav: var(--side-bg);
   --ink: #0f172a; --text: #4b5675; --muted: #66708c; --line: #e4e9f2; --line-soft: #eef2f8; --bg: #f5f7fb; --card: #ffffff; --head: #f8fafe;
   --green: #067647; --green-bg: #e7f8f0; --amber: #b45309; --amber-bg: #fff4e0; --red: #b42345; --red-bg: #fdecef; --grey-bg: #edf1f8;
   /* the navy chrome (Accountant Genie --color-sidebar*) */
@@ -16,7 +17,7 @@
   --series-1: #2563eb; --series-2: #00b894; --series-3: #f2a600; --series-4: #ee7fac;
   --radius: 12px; --shadow: 0 1px 2px rgba(15,19,48,.03), 0 10px 30px -14px rgba(15,19,48,.12); --shadow-lg: 0 8px 20px -8px rgba(15,19,48,.15), 0 32px 80px -24px rgba(15,19,48,.35);
   --focus: rgba(37,99,235,.45);
-  --side-w: 232px; --pane-w: 440px;
+  --topbar-h: 60px; --pane-w: 440px;
   color-scheme: light;
   font-family: var(--font-jakarta), "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   font-size: 14px; color: var(--text); -webkit-font-smoothing: antialiased;
@@ -36,67 +37,63 @@ img { max-width: 100% }
 .muted { color: var(--muted) } .small { font-size: 12.5px } .r { text-align: right } .nowrap { white-space: nowrap } .grow { flex: 1 }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap }
 
-/* ---------- shell + side nav (Accountant Genie navy, edge to edge) ---------- */
-.shell { display: grid; grid-template-columns: var(--side-w) minmax(0,1fr) auto; min-height: 100vh }
-/* keeps the navy nav column full height on long pages */
-.shell { background: linear-gradient(90deg, var(--side-bg) var(--side-w), var(--bg) var(--side-w)) }
-.side { position: sticky; top: 0; height: 100vh; background: var(--side-bg); color: var(--side-text); display: flex; flex-direction: column; gap: 4px; padding: calc(env(safe-area-inset-top,0px) + 18px) 14px calc(env(safe-area-inset-bottom,0px) + 16px) max(14px,env(safe-area-inset-left,0px)); overflow-y: auto }
-.side .logo { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 0 8px 22px; text-decoration: none }
-.side .logo img { display: block; width: 150px; height: auto }
-.side .logo span { font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--side-text); padding-left: 2px }
-.side .back { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; padding: 8px 12px; border-radius: 8px; color: var(--side-text); font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--side-rule) }
-.side .back:hover { background: var(--side-2); color: #fff }
-.snav-list { display: grid; gap: 4px }
-.snav { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px; color: var(--side-text); font-weight: 500; font-size: 14px; text-decoration: none }
-.snav svg { width: 19px; height: 19px; flex: none; color: var(--side-muted) }
-a.snav:hover { background: var(--side-2); color: #fff }
-a.snav:hover svg { color: #fff }
-.snav.active { background: var(--brand); color: #fff; font-weight: 600; box-shadow: 0 10px 24px -10px rgba(37,99,235,.55) }
-.snav.active svg { color: #fff }
-.snav.soon { color: var(--side-muted); cursor: default }
-.snav.soon svg { color: var(--side-muted); opacity: .7 }
-.snav em { margin-left: auto; font-style: normal; font-size: 10.5px; font-weight: 600; color: var(--side-text); background: var(--side-rule); border-radius: 999px; padding: 2px 7px }
-.side .note { margin-top: auto; border-radius: 12px; padding: 16px 14px 14px; font-size: 12px; color: var(--side-text); text-align: center; line-height: 1.45; background: var(--side-2); border: 1px solid var(--side-rule) }
-.side .note img { display: block; width: 32px; height: 32px; margin: 0 auto 8px }
-.side .note b { display: block; color: #fff; font-size: 13px; margin-bottom: 2px }
-.side :focus-visible { outline-color: #93c5fd }
-@media (max-width: 1000px) {
-  .shell { grid-template-columns: 1fr; background: var(--bg) }
-  .side { position: static; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; padding: 10px max(12px,env(safe-area-inset-left,0px)) }
-  .side .logo { padding: 0 10px 0 4px; flex-direction: row; align-items: center }
-  .side .logo img { width: 120px }
-  .side .back { margin: 0 6px 0 0; padding: 6px 10px }
-  .snav-list { display: flex; flex-wrap: wrap }
-  .snav { padding: 8px 10px }
-  .snav.soon, .side .note { display: none }
-}
-
-/* ---------- main column: top bar + grey work area, no max width ---------- */
-.mainwrap { min-width: 0; display: flex; flex-direction: column; background: var(--bg) }
-.mainwrap > * { width: 100% }
-.mainwrap > .wizfoot { width: auto }
+/* ---------- top bar (artifact .topbar) on Accountant Genie's navy ---------- */
 .px { padding-left: max(24px,env(safe-area-inset-left,0px)); padding-right: max(24px,env(safe-area-inset-right,0px)) }
-@media (max-width: 720px) { .px { padding-left: max(14px,env(safe-area-inset-left,0px)); padding-right: max(14px,env(safe-area-inset-right,0px)) } }
-.topbar { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 10px max(24px,env(safe-area-inset-right,0px)) 10px 24px; background: #fff; border-bottom: 1px solid var(--line) }
-.topbar-title { font-size: 20px; font-weight: 700; letter-spacing: -.02em; color: var(--ink) }
-.bell { position: relative; color: #374151; display: grid; place-items: center; width: 38px; height: 38px; border: 1px solid var(--line); border-radius: 10px; background: #fff }
-.bell svg { width: 19px; height: 19px }
-.bell b { position: absolute; top: -6px; right: -6px; background: #ef4444; color: #fff; font-size: 10.5px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 999px; display: grid; place-items: center; border: 2px solid #fff }
-.user { display: flex; align-items: center; gap: 10px; font-weight: 600; color: var(--ink); font-size: 14px }
-.user i { width: 38px; height: 38px; border-radius: 50%; background: linear-gradient(135deg,#60a5fa,#2563eb); color: #fff; display: grid; place-items: center; font-style: normal; font-size: 15px; font-weight: 700 }
-.phead { width: 100%; display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; padding-block: 20px 2px }
-.crumbs { font-size: 13px; color: var(--muted); margin-bottom: 4px }
+@media (max-width: 720px) { .px { padding-left: max(16px,env(safe-area-inset-left,0px)); padding-right: max(16px,env(safe-area-inset-right,0px)) } }
+.appframe { min-height: 100vh; background: var(--bg) }
+.demo-banner { background: var(--side-2); color: var(--side-text); font-size: 12.5px; padding-block: 7px }
+.topbar { background: var(--nav); color: #fff; position: sticky; top: env(safe-area-inset-top,0px); z-index: 50 }
+.topbar-inner { display: flex; align-items: center; gap: 8px; height: var(--topbar-h) }
+.topbar :focus-visible { outline-color: #93c5fd }
+.brand { display: flex; align-items: center; gap: 10px; margin-right: 6px; text-decoration: none; flex: none }
+.brand img { display: block; width: 120px; height: auto }
+.brand-app { font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--side-text); padding: 2px 0 2px 10px; border-left: 1px solid var(--side-rule) }
+/* business switcher (artifact .org-btn) */
+.org-menu { position: relative; flex: none; min-width: 0 }
+.org-btn { list-style: none; display: inline-flex; align-items: center; gap: 6px; background: rgba(255,255,255,.1); color: #fff; border-radius: 8px; padding: 8px 12px; font-weight: 600; font-size: 14.5px; white-space: nowrap; cursor: pointer; max-width: 300px }
+.org-btn::-webkit-details-marker { display: none }
+.org-btn:hover, .org-menu[open] > .org-btn { background: rgba(255,255,255,.18) }
+.org-btn svg { width: 15px; height: 15px; flex: none; opacity: .8 }
+.org-name { overflow: hidden; text-overflow: ellipsis }
+.org-pop { position: absolute; left: 0; top: calc(100% + 8px); z-index: 90; width: 300px; background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow-lg); padding: 6px; display: grid; color: var(--ink) }
+.org-list { display: grid; max-height: min(60vh,420px); overflow: auto }
+.org-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 10px; border-radius: 8px; color: var(--ink); font-weight: 500; font-size: 14px; text-decoration: none }
+.org-item:hover { background: #f6f7f9 }
+.org-item.on { background: var(--brand-soft); color: var(--brand-dark); font-weight: 600 }
+.org-item em { font-style: normal; font-size: 11px; font-weight: 600; color: var(--muted); background: var(--grey-bg); border-radius: 999px; padding: 2px 7px }
+.org-sep { height: 1px; background: var(--line-soft); margin: 4px 2px }
+.org-empty { padding: 9px 10px; color: var(--muted); font-size: 13px }
+.org-tabs { display: none }
+/* the business's tabs (artifact .mainnav) */
+.mainnav { display: flex; gap: 2px; margin-left: 10px; overflow-x: auto; scrollbar-width: none }
+.nav-item { color: #fff; padding: 8px 12px; border-radius: 8px; font-weight: 600; font-size: 14.5px; white-space: nowrap; opacity: .72; text-decoration: none }
+a.nav-item:hover { opacity: 1; background: rgba(255,255,255,.08) }
+.nav-item.active, a.nav-item.active:hover { background: var(--brand); opacity: 1 }
+.nav-item.soon { cursor: default; opacity: .45 }
+.nav-item.soon em { font-style: normal; font-size: 10.5px; font-weight: 600; background: var(--side-rule); border-radius: 999px; padding: 2px 6px; margin-left: 4px }
+/* right-hand side (Payroll: back to Accountant Genie, alerts, user menu) */
+.top-back { color: var(--side-text); font-size: 13px; font-weight: 600; text-decoration: none; padding: 7px 10px; border: 1px solid var(--side-rule); border-radius: 8px; white-space: nowrap }
+.top-back:hover { color: #fff; background: var(--side-2) }
+.bell { position: relative; color: #fff; display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--side-rule); border-radius: 10px; flex: none }
+.bell svg { width: 18px; height: 18px }
+.bell b { position: absolute; top: -6px; right: -6px; background: #ef4444; color: #fff; font-size: 10.5px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 999px; display: grid; place-items: center; border: 2px solid var(--nav) }
+.user { display: flex; align-items: center; gap: 10px; font-weight: 600; color: #fff; font-size: 14px }
+.user i { width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg,#60a5fa,#2563eb); color: #fff; display: grid; place-items: center; font-style: normal; font-size: 14px; font-weight: 700 }
+@media (max-width: 900px) { .mainnav, .top-back { display: none } .org-tabs { display: grid } }
+@media (max-width: 560px) { .brand-app { display: none } .org-btn { max-width: 150px } .bell { display: none } }
+
+/* ---------- page header + container (artifact .page-header, .container) ---------- */
+.page-header { background: #fff; border-bottom: 1px solid var(--line) }
+.page-header-inner { max-width: 1480px; margin: 0 auto; padding-block: 16px; display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap }
+.crumbs { font-size: 13px; color: var(--muted); margin-bottom: 6px }
 .crumbs b { color: var(--brand); font-weight: 600 }
 .crumbs a { color: var(--brand); text-decoration: none } .crumbs a:hover { text-decoration: underline }
-.phead h1 { font-size: clamp(20px,2.2vw,26px); font-weight: 700; letter-spacing: -.02em; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; color: var(--ink) }
-.phead .sub { display: flex; gap: 8px; align-items: center; color: var(--muted); font-size: 14px; margin-top: 6px }
-.phead .sub svg { width: 18px; height: 18px; color: var(--brand) }
-.page-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap }
-.container { padding-block: 16px 40px }
+.page-header h1 { font-size: 24px; font-weight: 700; letter-spacing: -.02em; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; color: var(--ink) }
+.page-sub { color: var(--muted); margin-top: 4px }
+.page-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap }
+.container { max-width: 1480px; margin: 0 auto; padding-block: 16px 60px }
 .pagecol { display: grid; gap: 16px }
-footer { padding-block: 0 32px; color: var(--muted); font-size: 12.5px }
-.workarea { padding: 20px max(24px,env(safe-area-inset-right,0px)) 40px 24px; min-width: 0 }
-@media (max-width: 720px) { .workarea { padding: 14px } .topbar { padding-inline: 14px } }
+footer { max-width: 1480px; margin: 0 auto; padding-block: 0 32px; color: var(--muted); font-size: 12.5px }
 
 /* ---------- buttons, badges, inputs ---------- */
 .btn { display: inline-flex; align-items: center; gap: 6px; background: #fff; border: 1px solid #dcdfe6; color: var(--ink); border-radius: 10px; padding: 8px 14px; font-weight: 600; font-size: 14px; cursor: pointer; white-space: nowrap; line-height: 1.2 }
@@ -140,19 +137,17 @@ footer { padding-block: 0 32px; color: var(--muted); font-size: 12.5px }
 .check input { width: 16px; height: 16px; accent-color: var(--blue) }
 .incl { width: 18px; height: 18px; accent-color: var(--blue) }
 
-/* ---------- KPI tiles (payroll page) ---------- */
-.kpis { width: 100%; display: grid; grid-template-columns: repeat(auto-fit,minmax(190px,1fr)); gap: 16px; padding-block: 16px 4px }
-.kpi { border-radius: var(--radius); padding: 16px 18px; display: grid; gap: 12px; border: 1px solid var(--line); background: #fff; min-width: 0; box-shadow: var(--shadow) }
-.kpi .h { display: flex; align-items: center; gap: 10px; font-weight: 500; color: var(--muted); font-size: 13.5px; min-width: 0 }
-.kpi .ic { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; flex: none }
-.kpi .ic svg { width: 18px; height: 18px }
-.kpi .v { font-size: clamp(19px,1.7vw,24px); font-weight: 700; color: var(--ink); letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
-.kpi .v.sm { font-size: clamp(15px,1.35vw,18px); white-space: normal; line-height: 1.3 }
-.kpi .v small { font-size: 12.5px; font-weight: 500; color: var(--muted); letter-spacing: 0 }
-.kpi.blue .ic { background: var(--brand-soft); color: var(--brand) }
-.kpi.green .ic { background: #e6f8f3; color: #007f66 }
-.kpi.amber .ic { background: #fff4dc; color: #a66f00 }
-.kpi.red .ic { background: #fdeef4; color: #c0417a }
+/* ---------- summary strip (artifact .summary-strip) ---------- */
+.summary-strip { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 12px; padding: 16px 20px }
+.summary-strip > div { display: flex; flex-direction: column; gap: 4px; min-width: 0 }
+.summary-strip > div > span { font-size: 12.5px; color: var(--muted) }
+.summary-strip strong { font-size: 15px; color: var(--ink) }
+.summary-strip .big { font-size: 22px; letter-spacing: -.02em }
+.summary-strip .hl { border-left: 1px solid var(--line); padding-left: 16px }
+.summary-strip .sup { color: var(--green) } .summary-strip .nsup { color: var(--amber) } .summary-strip .tax { color: var(--red) }
+.summary-strip.s7 { grid-template-columns: repeat(7,minmax(0,1fr)) }
+@media (max-width: 1100px) { .summary-strip, .summary-strip.s7 { grid-template-columns: repeat(3,minmax(0,1fr)) } .summary-strip .hl { border-left: 0; padding-left: 0 } }
+@media (max-width: 560px) { .summary-strip, .summary-strip.s7 { grid-template-columns: 1fr 1fr } }
 
 /* ---------- cards, alerts, notices ---------- */
 .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); min-width: 0 }
@@ -223,7 +218,7 @@ tr.emprow { cursor: pointer }
 .foot-totals .g strong { font-size: 20px; color: var(--blue-dark) }
 .tfn-ok { color: var(--green); font-weight: 600; font-size: 12.5px } .tfn-bad { color: var(--red); font-weight: 600; font-size: 12.5px } .tfn-warn { color: var(--amber); font-weight: 600; font-size: 12.5px }
 
-/* ---------- wizard: employee chips + 1–7 scale ---------- */
+/* ---------- wizard: employee chips + 1–8 scale ---------- */
 .echips { display: flex; gap: 8px; flex-wrap: wrap; align-items: center }
 .echip { display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 4px 12px 4px 4px; cursor: pointer; font-weight: 600; color: var(--ink) }
 .echip:hover { border-color: #c4cbd4 }
@@ -237,9 +232,9 @@ tr.emprow { cursor: pointer }
 .scale-top small { color: var(--muted) }
 .meter { height: 6px; background: var(--grey-bg); border-radius: 999px; overflow: hidden; width: 180px }
 .meter i { display: block; height: 100%; background: var(--green) }
-.scale ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); position: relative }
-.scale ol::before { content: ""; position: absolute; left: calc(100%/14); right: calc(100%/14); top: 16px; height: 3px; background: var(--grey-bg); border-radius: 3px }
-.scale .fill { position: absolute; left: calc(100%/14); top: 16px; height: 3px; background: var(--blue); border-radius: 3px }
+.scale ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(8,minmax(0,1fr)); position: relative }
+.scale ol::before { content: ""; position: absolute; left: calc(100%/16); right: calc(100%/16); top: 16px; height: 3px; background: var(--grey-bg); border-radius: 3px }
+.scale .fill { position: absolute; left: calc(100%/16); top: 16px; height: 3px; background: var(--blue); border-radius: 3px }
 .scale li { position: relative; z-index: 1 }
 .scale li > button { all: unset; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; cursor: pointer; text-align: center; padding: 0 4px }
 .scale li > button:focus-visible .nd { outline: 2px solid var(--focus); outline-offset: 3px }
@@ -278,17 +273,21 @@ tr.emprow { cursor: pointer }
 .wizfoot .info { color: var(--muted); font-size: 13px }
 .wizfoot .info b { color: var(--ink) }
 
-/* ---------- Calculation & flow panel: right-hand card column of the pay run work area ----------
- * Same rule as the dashboards' side column: a white card in the grey work area, below the top bar.
- * Artifact behaviour kept: drag the left edge to resize, drag below 240px (or Esc / ⟩) to collapse to a rail,
+/* ---------- docked Calculation & flow panel (artifact .dockwrap / .drawer) ----------
+ * The page (header, cards, footer, Back / Next bar) and the panel side by side; the panel stays docked on the
+ * right under the top bar. Drag the left edge to resize, drag below 240px (or Esc / ⟩) to collapse to a rail,
  * click or drag the rail to open. Under 1000px it becomes a slide-over sheet. */
+.dockwrap { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: start }
+.dockmain { min-width: 0 }
+.dockmain .wizfoot { position: sticky; bottom: 0 }
 .drawer { position: fixed; top: 0; right: 0; height: 100%; width: min(var(--pane-w),100vw); background: #fff; border-left: 1px solid var(--line); box-shadow: var(--shadow-lg); z-index: 80; display: flex; flex-direction: column; transform: translateX(105%); transition: transform .22s ease; padding-top: env(safe-area-inset-top,0px); padding-bottom: env(safe-area-inset-bottom,0px); padding-right: env(safe-area-inset-right,0px); visibility: hidden }
 .drawer.open { transform: none; visibility: visible }
 @media (min-width: 1001px) {
-  .drawer { position: sticky; top: calc(var(--topbar-h) + var(--ctx-h, 0px) + 16px); height: calc(100vh - var(--topbar-h) - var(--ctx-h, 0px) - 32px - var(--foot-h, 0px)); align-self: start; transform: none; visibility: visible; transition: none; z-index: 20; padding: 0; border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow) }
+  .drawer { position: sticky; top: calc(env(safe-area-inset-top,0px) + var(--topbar-h)); height: calc(100vh - var(--topbar-h) - env(safe-area-inset-top,0px)); transform: none; visibility: visible; transition: none; z-index: 20; padding-top: 0; box-shadow: none }
 }
+@media (max-width: 1000px) { .dockwrap { grid-template-columns: 1fr } }
 .drawer.collapsed { width: 40px; transform: none; visibility: visible }
-@media (max-width: 1000px) { .drawer.collapsed { position: fixed; top: 0; right: 0; height: 100%; border-radius: 0 } }
+@media (max-width: 1000px) { .drawer.collapsed { position: fixed; top: 0; right: 0; height: 100% } }
 .drawer.collapsed .drawer-in, .drawer.collapsed .dhandle { display: none }
 .drawer-in { display: flex; flex-direction: column; min-height: 0; flex: 1; overflow: hidden; border-radius: inherit }
 .drawer .dhandle { position: absolute; left: -9px; top: 0; bottom: 0; width: 12px; cursor: col-resize; touch-action: none; z-index: 3 }
@@ -436,11 +435,11 @@ tr.emprow { cursor: pointer }
 .user-menu { position: relative }
 .user-menu > summary { list-style: none; display: flex; align-items: center; gap: 10px; cursor: pointer; border-radius: 12px; padding: 3px 6px 3px 3px }
 .user-menu > summary::-webkit-details-marker { display: none }
-.user-menu > summary:hover { background: #f6f7f9 }
+.user-menu > summary:hover, .user-menu[open] > summary { background: rgba(255,255,255,.08) }
 .user-name { display: grid; line-height: 1.25 }
-.user-name b { font-size: 13.5px; font-weight: 600; color: var(--ink) }
-.user-name small { font-size: 12px; font-weight: 500; color: var(--muted); max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-.user-chev { display: grid; color: var(--muted) }
+.user-name b { font-size: 13.5px; font-weight: 600; color: #fff }
+.user-name small { font-size: 12px; font-weight: 500; color: var(--side-text); max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.user-chev { display: grid; color: var(--side-text) }
 .user-chev svg { width: 16px; height: 16px }
 .user-menu-pop { position: absolute; right: 0; top: calc(100% + 8px); z-index: 90; width: 260px; background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow-lg); padding: 6px; display: grid; font-size: 14px }
 .user-menu-who { display: grid; gap: 3px; padding: 10px 10px 12px; border-bottom: 1px solid var(--line-soft); margin-bottom: 4px; font-weight: 400; color: var(--muted); font-size: 12.5px; overflow-wrap: anywhere }
@@ -451,11 +450,9 @@ tr.emprow { cursor: pointer }
 @media (max-width: 560px) { .user-name, .user-chev { display: none } }
 
 /* CA companies page */
-.shell.two { grid-template-columns: var(--side-w) minmax(0,1fr) }
 .ca-grid { display: grid; grid-template-columns: minmax(0,1fr) 380px; gap: 16px; align-items: start }
 .resend-cell { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 4px }
 @media (max-width: 1100px) { .ca-grid { grid-template-columns: 1fr } }
-@media (max-width: 1000px) { .shell.two { grid-template-columns: 1fr } }
 
 /* ---------- dashboards ---------- */
 .dash { display: grid; grid-template-columns: minmax(0,1fr) 330px; gap: 16px; align-items: start }
@@ -562,7 +559,6 @@ tr.emprow { cursor: pointer }
 .emp-chip.on { background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgba(15,29,46,.12) }
 .emp-search { width: min(280px,100%) }
 .emp-off td { background: #fafbfc }
-.emp-ctx { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding-block: 12px }
 .emp-page .dcard-text a { color: var(--brand); font-weight: 600 }
 .emp-off td:not(:last-child) { opacity: .62 }
 .stepdots { display: inline-flex; gap: 3px }
@@ -599,14 +595,7 @@ tr.emprow { cursor: pointer }
 .split-bar .warn, .viz-legend .tone-warn { background: #f2a600 }
 .split-bar .bad, .viz-legend .tone-bad { background: #dc2626 }
 
-/* ---------- company payroll context (CA running a client's payroll, super admin view only) ---------- */
-.ctxbar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding-block: 10px; background: #fff; border-bottom: 1px solid var(--line) }
-.ctxbar.ro { background: #fffaf0 }
-.ctxbar-back { color: var(--muted); font-weight: 500; font-size: 13px; text-decoration: none; white-space: nowrap }
-.ctxbar-back:hover { color: var(--brand) }
-.ctxbar-who { display: grid; line-height: 1.25; padding-left: 14px; border-left: 1px solid var(--line) }
-.ctxbar-who b { color: var(--ink); font-size: 14px }
-.ctxbar-who small { color: var(--muted); font-size: 12px }
+/* ---------- view only (Accountant Genie viewer, read-only "sign in as", archived, staff) ---------- */
 .ro-fieldset { border: 0; padding: 0; margin: 0; min-width: 0 }
 /* view only: fields read as values, and the add / remove controls are hidden */
 .ro-fieldset:disabled .input, .ro-fieldset:disabled select { background: var(--grey-bg); border-color: transparent; color: var(--ink); opacity: 1; -webkit-text-fill-color: var(--ink) }
@@ -615,38 +604,6 @@ a.rowlink { color: var(--ink); font-weight: 600; text-decoration: none }
 a.rowlink:hover { color: var(--brand); text-decoration: underline }
 .row-actions { display: inline-flex; gap: 8px; align-items: flex-start; justify-content: flex-end; flex-wrap: wrap }
 a.btn { text-decoration: none }
-
-/* ---------- pay run screens: same layout rules as the dashboards ----------
- * grey work area · main column of white cards (header card, summary card, step cards) · right card column (panel). */
-:root { --topbar-h: 65px }
-.paywork { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 16px; align-items: start; padding: 20px max(24px,env(safe-area-inset-right,0px)) 24px 24px }
-.paywork.has-foot { --foot-h: 63px }
-.paywork.has-ctx { --ctx-h: 55px }
-/* whose payroll / view only stays visible while scrolling */
-.ctxbar { position: sticky; top: var(--topbar-h); z-index: 29; min-height: 55px }
-.paymain { display: grid; gap: 16px; min-width: 0; align-content: start }
-.paymain .px { padding-left: 0; padding-right: 0 }
-.paymain .container { padding: 0 }
-.paymain footer { padding: 4px 2px 0 }
-@media (max-width: 1000px) { .paywork { grid-template-columns: 1fr } }
-@media (max-width: 720px) { .paywork { padding: 14px } }
-
-/* header card (artifact .phead) */
-.paymain .phead { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px 18px; align-items: center }
-.paymain .phead h1 { font-size: 20px }
-.paymain .phead .sub { font-size: 13px; margin-top: 4px }
-.paymain .phead .sub svg { width: 16px; height: 16px }
-
-/* summary card (artifact .kpis/.kpi): one white card split into cells, like the dashboard hero figures */
-.paymain .kpis { padding: 0; gap: 0; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; grid-template-columns: repeat(auto-fit,minmax(118px,1fr)) }
-.paymain .kpi { border: 0; border-radius: 0; background: transparent; box-shadow: -1px -1px 0 var(--line-soft); padding: 14px 16px; gap: 8px }
-.paymain .kpi .h { font-size: 12.5px; gap: 8px }
-.paymain .kpi .ic { display: none } /* the dashboard stat tiles carry no icons */
-.paymain .kpi .ic svg { width: 15px; height: 15px }
-.paymain .kpi .v { font-size: 19px }
-.paymain .kpi .v.sm { font-size: 14.5px }
-.paymain .kpi .v:has(small) { white-space: normal; line-height: 1.2 }
-.paymain .kpi .h { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block }
 
 /* step tracker (artifact .scale): compact, like the dashboard progress dots */
 .scale { padding: 14px 18px 12px }
@@ -764,3 +721,66 @@ a.btn { text-decoration: none }
 .signin-details.compact { margin-top: 6px; min-width: 260px }
 .temp-pass { display: grid; gap: 10px; padding: 12px 14px; border: 1px dashed var(--line); border-radius: 10px; background: var(--head) }
 .temp-pass .check { font-size: 13.5px; font-weight: 600; color: var(--ink) }
+
+/* ---------- pay runs card (artifact .toolbar, .table-hover) ---------- */
+.toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 0 16px; border-bottom: 1px solid var(--line); min-height: 52px; flex-wrap: wrap }
+.table-hover tbody tr.emprow:hover td { background: #f6f9fe }
+.run-foot { display: flex; gap: 10px; justify-content: flex-end; align-items: center; flex-wrap: wrap; border-top: 1px solid var(--line) }
+.btn-primary.done, .btn-primary.done:hover { background: var(--green); border-color: var(--green) }
+.btn-primary.done:disabled { opacity: 1; cursor: default }
+
+/* ---------- step 8: tax & net pay (artifact) ---------- */
+.pane-totals.p4 { grid-template-columns: repeat(4,minmax(0,1fr)) }
+.pane-totals.p4 strong { font-size: 14px }
+.pane-totals .t strong { color: var(--red) }
+.slipsum .t strong { color: var(--red) }
+.cx-r.tax .v { color: var(--red) }
+.fd-r.tax > span:last-child { color: var(--red) }
+.ratetbl { font-size: 12.5px; margin-top: 4px }
+.ratetbl td, .ratetbl th { padding: 5px 8px }
+.ratetbl tr.hit td { background: var(--blue-light); color: var(--blue-dark); font-weight: 600 }
+.fx { font-size: 12.5px; color: var(--blue-dark); font-variant-numeric: tabular-nums; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px; overflow-x: auto; white-space: nowrap }
+.fx b { color: var(--ink) }
+.tstep { display: grid; gap: 6px; padding: 10px 0; border-bottom: 1px solid var(--line-soft) }
+.tstep:last-child { border-bottom: 0 }
+.tstep h5 { margin: 0; font-size: 13.5px; font-weight: 600; color: var(--ink); display: flex; gap: 8px; align-items: center }
+.tstep h5 i { font-style: normal; flex: none; width: 20px; height: 20px; border-radius: 50%; background: var(--brand); color: #fff; display: grid; place-items: center; font-size: 11px }
+/* formula breakdown in the side panel */
+.fxb { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: 6px 0; display: grid; gap: 4px }
+.fxb-h { font-weight: 600; color: var(--ink); font-size: 13.5px }
+.fxb-h span { color: var(--blue-dark) }
+.fxb-eq { font-size: 18px; font-weight: 700; text-align: center; color: var(--blue-dark); padding: 8px; background: var(--blue-light); border-radius: 8px; letter-spacing: .5px; margin: 2px 0 }
+.fxb-leg { display: grid; gap: 2px; font-size: 12.5px; color: var(--muted) }
+.fxb-leg b { color: var(--ink); display: inline-block; min-width: 18px }
+.fxb-s { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin-top: 8px; display: flex; gap: 6px; align-items: center }
+.fxb-s i { font-style: normal; width: 18px; height: 18px; border-radius: 50%; background: var(--brand); color: #fff; display: grid; place-items: center; font-size: 10.5px; letter-spacing: 0 }
+.fxb-c { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; font-variant-numeric: tabular-nums; padding: 3px 0; align-items: baseline }
+.fxb-c > span:first-child { min-width: 0 }
+.fxb-c > span:last-child { font-weight: 700; color: var(--ink); white-space: nowrap; text-align: right }
+.fxb-c small { display: block; color: var(--blue-dark); font-size: 12px }
+.fxb-res { border-top: 2px solid var(--ink); padding-top: 7px; margin-top: 4px }
+.fxb-res > span:last-child { color: var(--red); font-size: 15px }
+.fxb-ab { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; margin: 4px 0 }
+.fxb-ab div { background: var(--head); border: 1px solid var(--line-soft); border-radius: 8px; padding: 6px 8px; text-align: center }
+.fxb-ab small { display: block; font-size: 11px; color: var(--muted) }
+.fxb-ab b { font-size: 14px; color: var(--ink); font-variant-numeric: tabular-nums }
+.fxb-note { font-size: 12.5px; padding: 7px 10px; border-radius: 8px; background: var(--amber-bg); color: var(--amber); margin-top: 6px }
+.fxb .ratetbl { margin: 2px 0 }
+/* scale 1–6 picker */
+.scl { display: grid; grid-template-columns: repeat(auto-fit,minmax(118px,1fr)); gap: 6px; margin: 4px 0 }
+.scl div { border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; background: #fff; display: grid; gap: 1px; opacity: .7; position: relative }
+.scl b { font-size: 12.5px; color: var(--muted) }
+.scl span { font-size: 12px; color: var(--ink); font-weight: 600; line-height: 1.3 }
+.scl small { font-size: 11px; color: var(--muted); line-height: 1.3 }
+.scl div.on { opacity: 1; border: 2px solid var(--brand); background: var(--brand-soft) }
+.scl div.on b { color: var(--blue-dark) }
+.scl em { font-style: normal; position: absolute; top: 5px; right: 6px; font-size: 10px; font-weight: 700; background: var(--brand); color: #fff; border-radius: 999px; padding: 1px 6px }
+
+/* ---------- businesses list: the whole row opens the business ---------- */
+.bizrow { position: relative }
+.bizrow .rowlink::after { content: ""; position: absolute; inset: 0 }
+.bizrow .rowlink:focus-visible { outline: none }
+.bizrow:has(.rowlink:focus-visible) td { box-shadow: inset 0 0 0 2px var(--focus) }
+.bizrow .row-actions { position: relative; z-index: 1 }
+.bizrow:hover td { background: #f6f9fe }
+.bizrow:hover .rowlink { color: var(--brand); text-decoration: underline }

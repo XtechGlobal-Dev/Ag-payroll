@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { compute, defaultState, type AppState, type Computation } from "@server/payroll";
+import { compute, defaultState, payg, type AppState, type Computation, type Payg } from "@server/payroll";
 import { savePayrun, SignedOut } from "@/lib/api";
 
 const SAVE_DEBOUNCE_MS = Number(process.env.NEXT_PUBLIC_SAVE_DEBOUNCE_MS) || 400;
@@ -17,6 +17,8 @@ interface PayrollContextValue {
   replace: (next: AppState) => void;
   /** Gross pay calculation for an employee, memoised per render. */
   calc: (id: string) => Computation;
+  /** Step 8 for an employee: PAYG tax, super and net pay. */
+  tax: (id: string) => Payg;
   /** Focus (and optionally select) an element by id after the next render. */
   focusAfter: (id: string, select?: boolean) => void;
   genOpen: boolean;
@@ -62,6 +64,17 @@ export function PayrollProvider({ initialState, companyId, readOnly = false, chi
     [calcs, state.emps, state.settings],
   );
 
+  const taxes = useMemo(() => {
+    const map = new Map<string, Payg>();
+    state.emps.forEach((e) => map.set(e.id, payg(e, calc(e.id), state.settings)));
+    return map;
+  }, [state.emps, state.settings, calc]);
+
+  const tax = useCallback(
+    (id: string) => taxes.get(id) ?? payg(state.emps.find((e) => e.id === id) ?? defaultState().emps[0], calc(id), state.settings),
+    [taxes, state.emps, state.settings, calc],
+  );
+
   const focusAfter = useCallback((id: string, select = false) => {
     pendingFocus.current = { id, select };
   }, []);
@@ -98,8 +111,8 @@ export function PayrollProvider({ initialState, companyId, readOnly = false, chi
   });
 
   const value = useMemo<PayrollContextValue>(
-    () => ({ state, companyId, readOnly, update, replace, calc, focusAfter, genOpen, setGenOpen, toast, showToast }),
-    [state, companyId, readOnly, update, replace, calc, focusAfter, genOpen, toast, showToast],
+    () => ({ state, companyId, readOnly, update, replace, calc, tax, focusAfter, genOpen, setGenOpen, toast, showToast }),
+    [state, companyId, readOnly, update, replace, calc, tax, focusAfter, genOpen, toast, showToast],
   );
 
   return (

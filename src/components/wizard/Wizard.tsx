@@ -1,6 +1,6 @@
 "use client";
 
-import { doneCount, stepStates, WIZARD_STEPS } from "@server/payroll";
+import { doneCount, STEP_COUNT, stepStates, WIZARD_STEPS } from "@server/payroll";
 import { usePayroll } from "@/state/PayrollProvider";
 import { goToStep, selectedEmployee } from "@/state/transitions";
 import { StepDetails } from "./steps/StepDetails";
@@ -8,6 +8,7 @@ import { StepGross } from "./steps/StepGross";
 import { StepLeave } from "./steps/StepLeave";
 import { StepPayRate } from "./steps/StepPayRate";
 import { StepSuper } from "./steps/StepSuper";
+import { StepTax } from "./steps/StepTax";
 import { StepTfn } from "./steps/StepTfn";
 import { StepTimesheet } from "./steps/StepTimesheet";
 
@@ -32,7 +33,8 @@ function renderStep(step: number) {
     case 4: return <StepPayRate />;
     case 5: return <StepTimesheet />;
     case 6: return <StepLeave />;
-    default: return <StepGross />;
+    case 7: return <StepGross />;
+    default: return <StepTax />;
   }
 }
 
@@ -46,10 +48,10 @@ function StepScale() {
     <div className="scale">
       <div className="scale-top">
         <div>
-          <b>{e.name}</b> <small>· {dn} of 7 steps complete</small>
+          <b>{e.name}</b> <small>· {dn} of {STEP_COUNT} steps complete</small>
         </div>
         <div className="meter" aria-hidden="true">
-          <i style={{ width: `${Math.round((dn / 7) * 100)}%` }} />
+          <i style={{ width: `${Math.round((dn / STEP_COUNT) * 100)}%` }} />
         </div>
       </div>
       <ol>
@@ -72,7 +74,7 @@ function StepScale() {
             </li>
           );
         })}
-        <span className="fill" style={{ width: `calc((100% - 100%/7) * ${(cur - 1) / 6})` }} />
+        <span className="fill" style={{ width: `calc((100% - 100%/${STEP_COUNT}) * ${(cur - 1) / (STEP_COUNT - 1)})` }} />
       </ol>
     </div>
   );

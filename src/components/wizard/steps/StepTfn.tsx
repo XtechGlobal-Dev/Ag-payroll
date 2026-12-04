@@ -1,8 +1,9 @@
 "use client";
 
-import { hours, TFN_WEIGHTS, tfnCheck, tfnDigits, tfnWeightedSum } from "@server/payroll";
+import { hours, TFN_WEIGHTS, tfnCheck, tfnDigits, tfnWeightedSum, type MedicareExemption } from "@server/payroll";
+import { ScaleBlock } from "@/components/tax/TaxParts";
 import { usePayroll } from "@/state/PayrollProvider";
-import { selectedEmployee, setChoice, setText } from "@/state/transitions";
+import { selectedEmployee, setChoice, setMedicare, setText } from "@/state/transitions";
 import { PageCard } from "../parts";
 
 const yesNo = (v: boolean) => (v ? "true" : "false");
@@ -53,6 +54,15 @@ export function StepTfn() {
               <option value="false">No</option>
             </select>
           </label>
+          <label className="field" htmlFor="e-medicare">
+            <span className="field-label">Medicare levy exemption</span>
+            <select className="input" id="e-medicare" value={e.medicare || "none"} onChange={(ev) => update((dr) => setMedicare(dr, ev.target.value as MedicareExemption))}>
+              <option value="none">None</option>
+              <option value="full">Full exemption</option>
+              <option value="half">Half exemption</option>
+            </select>
+            <span className="field-hint">From a Medicare levy variation declaration. Full = Scale 5, half = Scale 6 (with the tax-free threshold)</span>
+          </label>
         </div>
         <div className="explain">
           <h4>Check-digit test</h4>
@@ -79,6 +89,9 @@ export function StepTfn() {
           )}
           <div className={`msg ${t.s === "ok" ? "ok" : t.s === "none" ? "warn" : "bad"}`}>{t.n}</div>
         </div>
+      </div>
+      <div className="explain" id="scaleblk" style={{ marginTop: 16 }}>
+        <ScaleBlock e={e} />
       </div>
     </PageCard>
   );

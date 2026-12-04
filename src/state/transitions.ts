@@ -2,8 +2,8 @@
  * State transitions for the pay run screen. Each one mutates a draft copy of AppState,
  * exactly as the artifact's click/input handlers mutate its `state` object.
  */
-import { leaveAdjustment, newEmployee, r2, runEmployees } from "@server/payroll";
-import type { AllowKey, AppState, BlankableNumber, Bonus, BonusField, BonusMethod, BonusType, Employee, LineKey, RateGroup, RateKey, Settings } from "@server/payroll";
+import { leaveAdjustment, newEmployee, r2, runEmployees, STEP_COUNT } from "@server/payroll";
+import type { AllowKey, AppState, BlankableNumber, Bonus, BonusField, BonusMethod, BonusType, Employee, LineKey, MedicareExemption, RateGroup, RateKey, Settings } from "@server/payroll";
 
 export const selectedEmployee = (s: AppState): Employee => s.emps.find((x) => x.id === s.sel) || s.emps[0];
 
@@ -24,13 +24,13 @@ function invalidateRun(s: AppState): void {
 
 export function goToStep(s: AppState, n: number): void {
   if (s.run && s.view !== "wizard") s.view = "wizard";
-  s.step = Math.max(1, Math.min(7, n));
+  s.step = Math.max(1, Math.min(STEP_COUNT, n));
 }
 
 export function openEmployee(s: AppState, id: string): void {
   s.view = "wizard";
   s.sel = id;
-  s.step = s.run && s.run.confirmed[id] ? 7 : 1;
+  s.step = s.run && s.run.confirmed[id] ? STEP_COUNT : 1;
 }
 
 export function includedIds(s: AppState): string[] {
@@ -49,7 +49,7 @@ export function continueRun(s: AppState): void {
   const emps = runEmployees(s);
   const left = emps.find((e) => !s.run!.confirmed[e.id]);
   s.sel = (left || emps[0]).id;
-  s.step = left ? 1 : 7;
+  s.step = left ? 1 : STEP_COUNT;
 }
 
 export function confirmAll(s: AppState): void {
@@ -59,7 +59,7 @@ export function confirmAll(s: AppState): void {
 }
 
 export function next(s: AppState): void {
-  if (s.step < 7) {
+  if (s.step < STEP_COUNT) {
     goToStep(s, s.step + 1);
     return;
   }
@@ -151,6 +151,12 @@ export function setChoice(
     default:
       e[f] = Boolean(v);
   }
+  markDraft(s);
+}
+
+/** Medicare levy exemption from the employee's variation declaration (step 2): picks Scale 5 or 6. */
+export function setMedicare(s: AppState, v: MedicareExemption): void {
+  selectedEmployee(s).medicare = v;
   markDraft(s);
 }
 

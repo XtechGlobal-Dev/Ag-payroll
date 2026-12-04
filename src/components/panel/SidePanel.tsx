@@ -18,7 +18,7 @@ const setPaneVar = (w: number) => document.documentElement.style.setProperty("--
  * Drag the edge to resize; drag below 240px to collapse; drag or click the rail to open.
  */
 export function SidePanel() {
-  const { state, update, calc, focusAfter } = usePayroll();
+  const { state, update, calc, tax, focusAfter } = usePayroll();
   const p = state.pane;
   const wizard = state.view === "wizard";
   const list = listEmployees(state).length ? listEmployees(state) : state.emps;
@@ -120,6 +120,7 @@ export function SidePanel() {
 
   if (!e) return null;
   const c = calc(e.id);
+  const pt = tax(e.id);
 
   return (
     <aside className={`drawer ${p.open ? "open" : "collapsed"}`} aria-label="Calculation and flow">
@@ -179,16 +180,19 @@ export function SidePanel() {
             ⟩
           </button>
         </div>
-        <div className="pane-totals">
+        <div className="pane-totals p4">
           <div className="g"><span>Gross pay</span><strong className="num">{money(c.gross)}</strong></div>
-          <div className="s"><span>Super applies on</span><strong className="num">{money(c.ote)}</strong></div>
-          <div className="n"><span>No super</span><strong className="num">{money(c.nonOte)}</strong></div>
+          <div className="s"><span>Super base</span><strong className="num">{money(c.ote)}</strong></div>
+          <div className="t"><span>PAYG tax</span><strong className="num">{pt.ok ? money(pt.tax) : "–"}</strong></div>
+          <div><span>Net pay</span><strong className="num">{pt.ok ? money(pt.net) : "–"}</strong></div>
         </div>
         <div className="pane-body" ref={bodyRef}>
           {p.flow ? (
             <FlowView
               e={e}
               c={c}
+              p={pt}
+              settings={state.settings}
               run={state.run}
               current={wizard ? state.step : 0}
               opened={p.fopen}
@@ -199,7 +203,7 @@ export function SidePanel() {
               }}
             />
           ) : (
-            <CalcView e={e} c={c} freq={state.settings.freq} />
+            <CalcView e={e} c={c} p={pt} settings={state.settings} />
           )}
         </div>
       </div>

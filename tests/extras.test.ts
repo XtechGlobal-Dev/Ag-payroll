@@ -25,7 +25,7 @@ const settings = (freq: PayFrequency = "weekly", over: Partial<Settings> = {}): 
 function emp(over: Partial<Omit<Employee, "hrs">> = {}, hrs: Partial<Hours> = {}): Employee {
   return {
     id: "T1", name: "Test Person", title: "", type: "ft", cls: "Retail Employee Level 1", basis: "hourly", salary: 0, hourly: 30, hpw: 38,
-    loadOn: true, loadPct: 17.5, allow: {}, bons: [], tfn: "123456782", resident: true, tft: true, help: false, fund: "", member: "", shown: [],
+    loadOn: true, loadPct: 17.5, allow: {}, bons: [], tfn: "123456782", resident: true, tft: true, help: false, medicare: "none", fund: "", member: "", shown: [],
     ...over,
     hrs: { ...emptyHours(), ...hrs },
   };

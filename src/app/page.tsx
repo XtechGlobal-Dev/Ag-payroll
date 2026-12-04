@@ -36,7 +36,7 @@ export default async function FirmHomePage() {
   const archived = items.filter((o) => o.archived);
 
   return (
-    <AppShell user={user} active="/" title={user.firmName || "Businesses"}>
+    <AppShell user={user} active="/" crumbs={<>Payroll › <b>Businesses</b></>} title="Businesses" sub={user.firmName || undefined}>
       <div className="pagecol">
         {syncProblem && <div className="msg warn">! {syncProblem}</div>}
         {user.readOnly && <div className="msg info">You can look at payroll but not change it (view only in Accountant Genie).</div>}

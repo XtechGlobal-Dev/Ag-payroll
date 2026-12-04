@@ -1,6 +1,9 @@
 # Accountant Genie Payroll: project setup and single sign-on plan
 
-> **Scope (user decision 2026-12-02):** the work stops at M4. Test on localhost, then the user pushes to staging (`docs/STAGING.md`). Nothing goes to production, and the roadmap after setup (phase 3 onwards) is not planned.
+> **Scope (user decision 2026-12-03, replacing the 2026-12-02 stop at M4):**
+> - Every phase in the roadmap below is in scope. Each phase gets its own plan first; phase 3's is `docs/PHASE3.md`.
+> - Outside APIs that haven't arrived yet go behind connectors with manual stand-ins (see the roadmap).
+> - Test on localhost, then the user pushes to staging (`docs/STAGING.md`). Nothing goes to production.
 
 ## Context
 
@@ -46,7 +49,7 @@ Payroll creates its own host-only session cookie → page opens
 
 | Situation | What happens |
 |---|---|
-| Signed in to AG, opens Payroll (the Apps menu or a link) | Two quick redirects, no prompt. They land signed in. |
+| Signed in to AG, opens Payroll (a client's Payroll entry or a link) | Two quick redirects, no prompt. They land signed in. |
 | Not signed in anywhere | AG's normal sign-in page (password plus code, or Google), then straight back to the Payroll page they asked for. |
 | Signs out in Payroll | Payroll deletes its session and sends them to AG's end-session endpoint. AG signs out and tells every other app. |
 | Signs out in AG, or the session ends: idle timeout, password reset, user deactivated, firm suspended | AG calls each app's back-channel logout URL straight away. A refresh token only works while the AG `Session` row exists, so even a missed call ends the Payroll session within 10 minutes. |
@@ -134,8 +137,8 @@ Follow AG's own rules:
 - **Not decided yet:** how Payroll is priced (included in some plans, or a paid add-on per employee or per business). The switch is built now; the Stripe product is wired up once pricing is set.
 
 **A7. Apps launcher in AG's shell.**
-- An "Apps" item in the sidebar (`app/_features/shell/components/app-shell.tsx`, near the "Book Sense" menu at :171) that lists the firm's entitled apps.
-- A "Payroll" entry in each business's section (`clientEntries`, :212) that opens `${PAYROLL_BASE_URL}/o/{clientId}`.
+- A "Payroll" entry in each business's section (`clientEntries` in `app/_features/shell/components/app-shell.tsx`) that opens `${PAYROLL_BASE_URL}/o/{clientId}`. This is the only way in from AG.
+- No firm-wide "Apps" menu. One was built on 2026-12-02 and removed on 2026-12-04 (user decision): Payroll always opens on a client.
 - A new `PAYROLL_BASE_URL` env var.
 
 **A8. Later, with posting (phase 5).** For businesses connected to Payroll, change the bank-coding rules (`reconcile/rules.ts:734-752`) to code wages to 824 Wages Payable and super to 822, instead of 600 and 610. This avoids counting wages twice. AG records the connection in a `ClientApp` row that Payroll sets.
@@ -229,7 +232,23 @@ Follow AG's own rules:
 | **M4** | A7 launcher. Deploy Payroll staging, then production after the AG production sync. | M3 |
 
 ### Roadmap after setup (each gets its own plan)
-- **Phase 3: PAYG withholding and super.** The ATO's Schedule 1 formulas (scales, HELP/STSL, 47% with no TFN, foreign residents) and super guarantee at 12% of ordinary earnings with the maximum contribution base. This is the artifact's locked "Super & PAYG tax" step.
+
+In scope since 2026-12-03 (user decision).
+
+**Outside APIs that haven't arrived yet.** Only three things need one. Each is built behind a connector with a manual stand-in, so the real API replaces the stand-in and nothing else changes:
+
+| Needs | Phase | Stand-in until the API arrives |
+|---|---|---|
+| Posting the journal to Accountant Genie (`journals:write`) | 5 | The journal is saved as "Not posted", with a CSV to enter by hand. It posts once connected. |
+| Super clearing house / SuperStream | 6 | Export the contribution file and mark it paid by hand |
+| ATO STP lodgement (DSP registration and a sending service) | 7 | A "Ready to lodge" list; nothing is lodged |
+
+- **No real pay runs until STP lodges.** Employers must report each pay through STP on or before payday, so until then Payroll is for testing and demos.
+- **Each connector needs testing against its provider's test environment** once access arrives (for the ATO, EVTE).
+
+- **Phase 3: PAYG withholding and super.** Planned in `docs/PHASE3.md`: port the artifact's step 8 (Schedule 1 scales 1–6, 47%/45% with no TFN, super at 12% of OTE with its due date, net pay), and move to the artifact's layout with Accountant Genie's theme.
+  - Only what the artifact has is built (user decision 2026-12-03).
+  - HELP/STSL, the maximum contribution base, salary sacrifice, the Schedule 5 bonus method and the other gaps are listed there as pending additions.
 - **Phase 4: Pay run history in proper tables:** employees, pay runs, payslip lines, year-to-date totals, leave balances and accruals. The JSON document stays for the draft wizard.
 - **Phase 5: Approve and post.**
   - Lock the run and post one journal to AG with `externalId` = the pay run id: Dr 600 gross, Dr 610 super, Cr 630 PAYG, Cr 822 super payable, Cr 824 net wages.
@@ -249,7 +268,7 @@ Follow AG's own rules:
   - New IDOR cases: a token for firm A cannot read firm B's clients or accounts.
   - AG CI must pass.
 - **End to end, locally** (AG on :3000, Payroll on :3001):
-  1. Sign in to AG, choose Apps → Payroll: they land signed in with no prompt.
+  1. Sign in to AG, open a client and choose its Payroll entry: they land signed in on that business, with no prompt.
   2. Open a Payroll link while signed out: AG's sign-in page, then back to that exact page.
   3. Sign out in Payroll: AG is signed out too.
   4. Sign out in AG: the next Payroll request goes to sign-in.

@@ -1,6 +1,6 @@
 "use client";
 
-import { doneCount, hours, issuesFor, money, runEmployees, stepStates } from "@server/payroll";
+import { doneCount, hours, issuesFor, money, runEmployees, STEP_COUNT, stepStates } from "@server/payroll";
 import { Avatar, SuperBadge } from "@/components/ui/badges";
 import { usePayroll } from "@/state/PayrollProvider";
 import { selectedEmployee } from "@/state/transitions";
@@ -25,7 +25,7 @@ export function StepGross() {
           <div className="page-title">
             <div>
               <h2>Step 7 · Gross pay</h2>
-              <p>Every line for {e.name} this period. Check the super column, then confirm.</p>
+              <p>Every line for {e.name} this period. Check the super column, then go on to step 8 for tax and net pay.</p>
             </div>
             {conf ? <span className="badge badge-green">Confirmed</span> : <span className="badge badge-grey">Not confirmed</span>}
           </div>
@@ -121,7 +121,7 @@ export function StepGross() {
                         {x.name}
                       </div>
                     </td>
-                    <td className="r num">{doneCount(stepStates(x, cx, state.run))}/7</td>
+                    <td className="r num">{doneCount(stepStates(x, cx, state.run))}/{STEP_COUNT}</td>
                     <td className="r num">{money(cx.gross)}</td>
                     <td>
                       {state.run?.confirmed[x.id] ? <span className="badge badge-green">Confirmed</span> : <span className="badge badge-grey">In progress</span>}

@@ -21,7 +21,7 @@ type LegacyEmployee = Employee & { bonus?: number };
 /**
  * Brings a saved document up to the current shape. Documents saved before the Classic port have a single
  * `bonus` amount and no allowances: the amount becomes one performance bonus (what the artifact's `exInit`
- * does) and the allowances start empty. The artifact also seeds sample allowances into saved copies of its
+ * does) and the allowances start empty. Employees saved before step 8 get no Medicare levy exemption ("none"). The artifact also seeds sample allowances into saved copies of its
  * demo employees; that is left out here, so a company's real data is never changed. Returns the same object.
  */
 export function upgradeState(s: AppState): AppState {
@@ -33,6 +33,7 @@ export function upgradeState(s: AppState): AppState {
       e.bons = bons;
     }
     delete e.bonus;
+    if (e.medicare !== "full" && e.medicare !== "half") e.medicare = "none";
   }
   return s;
 }

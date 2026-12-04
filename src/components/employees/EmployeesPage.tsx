@@ -13,14 +13,6 @@ import { EMPTY_FORM } from "@/lib/form-state";
 
 type Filter = "all" | "active" | "inactive";
 
-/** Shown when a CA opens a client's employees: which company, a way back, and its pay runs. */
-export interface EmployeesContext {
-  companyName: string;
-  note: string;
-  backHref: string;
-  backLabel: string;
-}
-
 const TFN_PILL: Record<RosterEntry["tfn"], React.ReactNode> = {
   ok: <span className="spill ok"><i>✓</i>Valid</span>,
   none: <span className="spill warn"><i>!</i>Not provided</span>,
@@ -37,7 +29,6 @@ export function EmployeesPage({
   hasRun,
   payrollHref,
   canEdit = true,
-  context,
 }: {
   companyId: string;
   roster: Roster;
@@ -45,7 +36,6 @@ export function EmployeesPage({
   /** This business's pay run screen. */
   payrollHref: string;
   canEdit?: boolean;
-  context?: EmployeesContext;
 }) {
   const add = useAddEmployeeForm();
   const [toggleState, toggle] = useActionState(setEmployeeActiveAction, EMPTY_FORM);
@@ -68,21 +58,6 @@ export function EmployeesPage({
 
   return (
     <div className="emp-page">
-      {context && (
-        <section className="dcard emp-ctx">
-          <Link href={context.backHref} className="ctxbar-back">
-            ← {context.backLabel}
-          </Link>
-          <span className="ctxbar-who">
-            <b>{context.companyName}</b>
-            <small>{context.note}</small>
-          </span>
-          <span className="grow" />
-          <Link href={payrollHref} className="btn btn-sm">
-            Run payroll →
-          </Link>
-        </section>
-      )}
       <section className="dcard">
         <CardHead
           title="Employees"

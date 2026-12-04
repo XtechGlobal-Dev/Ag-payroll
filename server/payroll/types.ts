@@ -3,6 +3,7 @@
 export type EmploymentType = "ft" | "pt" | "cas";
 export type PayBasis = "salary" | "hourly";
 export type PayFrequency = "weekly" | "fortnightly" | "monthly";
+export type MedicareExemption = "none" | "full" | "half";
 
 /** Keys of the award rate table (percent of the base hourly rate). */
 export type RateKey = "ord" | "eve" | "sat" | "sun" | "ph" | "ot1" | "ot2" | "otsun" | "otph";
@@ -93,6 +94,8 @@ export interface Employee {
   resident: boolean;
   tft: boolean;
   help: boolean;
+  /** Medicare levy variation declaration: a full exemption gives Scale 5, half gives Scale 6 (with the tax-free threshold). */
+  medicare: MedicareExemption;
   fund: string;
   member: string;
   shown: LineKey[];
@@ -112,6 +115,7 @@ export interface Settings {
 export interface PayRun {
   ids: string[];
   confirmed: Record<string, boolean>;
+  /** "gross" = every employee confirmed (shown as "Confirmed"; the stored value is kept so saved runs still load). */
   status: "draft" | "gross";
 }
 
