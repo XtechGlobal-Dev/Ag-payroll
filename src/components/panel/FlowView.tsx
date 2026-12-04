@@ -6,6 +6,7 @@ import {
   maskTfn,
   money,
   r2,
+  STEP_COUNT,
   stepStates,
   sumAmounts,
   tfnCheck,
@@ -14,12 +15,18 @@ import {
   type Employee,
   type PayLine,
   type PayRun,
+  type Payg,
+  type Settings,
 } from "@server/payroll";
-import { ChevronDownIcon, LockIcon } from "@/components/ui/icons";
+import { FormulaBox } from "@/components/tax/TaxParts";
+import { ChevronDownIcon } from "@/components/ui/icons";
 
 interface Props {
   e: Employee;
   c: Computation;
+  /** Step 8 for this employee: PAYG tax, super and net pay. */
+  p: Payg;
+  settings: Settings;
   run: PayRun | null;
   /** Current wizard step, or 0 when the panel is open on the pay run overview. */
   current: number;
@@ -37,8 +44,8 @@ export function onlyOpen(n: number): Record<string, boolean> {
   return Object.fromEntries(WIZARD_STEPS.map((_, i) => [String(i + 1), i + 1 === n]));
 }
 
-/** Flow view: the seven steps for one employee. One step opens at a time to show its details. */
-export function FlowView({ e, c, run, current, opened, onToggle, onGoto }: Props) {
+/** Flow view: the eight steps for one employee. One step opens at a time to show its details. */
+export function FlowView({ e, c, p, settings, run, current, opened, onToggle, onGoto }: Props) {
   const s = stepStates(e, c, run);
   const t = tfnCheck(e.tfn);
   const isOpen = (n: number) => (opened && Object.prototype.hasOwnProperty.call(opened, n) ? opened[n] : n === current);
@@ -85,7 +92,9 @@ export function FlowView({ e, c, run, current, opened, onToggle, onGoto }: Props
         <>
           <R k="Super applies on (OTE)" v={money(c.ote)} cls="yes" f="ordinary hours, penalties, paid leave, loading, normal bonus" />
           <R k="No super" v={money(c.nonOte)} cls="no" f="overtime and unpaid leave" />
-          <div className="fd-note">The 12% super amount is calculated in the next module.</div>
+          <div className="fd-note">
+            Super = {p.superPct}% × {money(c.ote)} = <b>{money(p.sup)}</b>, paid on top of the pay (step 8).
+          </div>
         </>
       ),
     },
@@ -157,8 +166,25 @@ export function FlowView({ e, c, run, current, opened, onToggle, onGoto }: Props
           <R k="Gross pay" v={money(c.gross)} cls="tot" />
           <R k="Super applies on (OTE)" v={money(c.ote)} cls="yes" />
           <R k="No super" v={money(c.nonOte)} cls="no" />
+        </>
+      ),
+    },
+    {
+      v: p.ok ? money(p.tax) : "–",
+      d: p.ok ? `${p.sc.short} · net pay ${money(p.net)}` : "No tax table for this pay date",
+      b: p.ok ? (
+        <>
+          <R k="Tax scale" v={p.sc.short} f={p.sc.why} />
+          <R k="Gross pay" v={money(c.gross)} />
+          {p.noWhAmt ? <R k="Less: no tax withheld" v={"− " + money(p.noWhAmt)} cls="no" f={p.noWh.map((L) => L.l).join(", ")} /> : null}
+          <R k="Taxable pay" v={money(p.taxable)} cls="tot" />
+          <FormulaBox e={e} c={c} p={p} settings={settings} />
+          <R k={`Super ${p.superPct}% of OTE (on top)`} v={money(p.sup)} cls="yes" f={`${money(c.ote)} × ${p.superPct}%`} />
+          <R k="Net pay" v={money(p.net)} cls="tot" f={`${money(c.gross)} − ${money(p.tax)}`} />
           <R k="Confirmed" v={run && run.confirmed[e.id] ? "Yes" : "Not yet"} />
         </>
+      ) : (
+        <None text="Choose a pay date on or after 1 July 2024." />
       ),
     },
   ];
@@ -169,12 +195,12 @@ export function FlowView({ e, c, run, current, opened, onToggle, onGoto }: Props
       <div className="prog">
         <div className="prog-top">
           <b>
-            {dn} of 7 steps complete
+            {dn} of {STEP_COUNT} steps complete
           </b>
-          <span className="prog-pct num">{Math.round((dn / 7) * 100)}%</span>
+          <span className="prog-pct num">{Math.round((dn / STEP_COUNT) * 100)}%</span>
         </div>
         <div className="bar">
-          <i style={{ width: `${Math.round((dn / 7) * 100)}%` }} />
+          <i style={{ width: `${Math.round((dn / STEP_COUNT) * 100)}%` }} />
         </div>
         <small>
           {e.name} · {current ? `you're on step ${current}` : "pay run overview"} · click a step for details
@@ -231,17 +257,6 @@ export function FlowView({ e, c, run, current, opened, onToggle, onGoto }: Props
             </details>
           );
         })}
-        <div className="fl lock">
-          <div className="fl-sum">
-            <span className="fn">
-              <LockIcon />
-            </span>
-            <span className="fl-t">
-              <b>8. Super &amp; PAYG tax</b>
-              <small>Next module</small>
-            </span>
-          </div>
-        </div>
       </div>
     </div>
   );

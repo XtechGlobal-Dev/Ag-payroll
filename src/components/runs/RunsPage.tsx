@@ -1,55 +1,76 @@
 "use client";
 
-import { EMPLOYMENT_TYPE_NAME, employeeState, hours, issuesFor, money, r2, runEmployees } from "@server/payroll";
+import {
+  addDays,
+  EMPLOYMENT_TYPE_NAME,
+  employeeState,
+  formatDate,
+  hours,
+  issuesFor,
+  money,
+  periodEnd,
+  r2,
+  runEmployees,
+  runTotals,
+  STEP_COUNT,
+} from "@server/payroll";
 import { Avatar, StatusPill, TfnPill } from "@/components/ui/badges";
-import { CalendarIcon, OkCircleIcon, UsersIcon, WarnIcon } from "@/components/ui/icons";
 import { scrollToTop, usePayroll } from "@/state/PayrollProvider";
-import { openEmployee } from "@/state/transitions";
+import { confirmAll, continueRun, openEmployee } from "@/state/transitions";
 import { useAddEmployee } from "@/state/useAddEmployee";
 import { GenerateModal } from "./GenerateModal";
 
+/**
+ * The artifact's pay runs page: with a run, the summary strip (Period, Payment date, Status, Super, W1, W2,
+ * Net pay), the attention notice and the employees table with tax and net pay; without one, the employees
+ * on file. View-only people get no add, generate or confirm buttons.
+ */
 export function RunsPage() {
-  const { state, update, calc, focusAfter, genOpen, setGenOpen, readOnly } = usePayroll();
+  const { state, update, calc, tax, focusAfter, genOpen, setGenOpen, readOnly } = usePayroll();
   const run = state.run;
-
   const onAddEmployee = useAddEmployee();
+  const s = state.settings;
 
-  const genButton = (
-    <button
-      className="btn-hero sm"
-      type="button"
-      id="openGen"
-      onClick={() => {
-        setGenOpen(true);
-        focusAfter("s-freq");
-      }}
-    >
-      <CalendarIcon />
-      {run ? "Generate new pay run" : "Generate pay run"}
-    </button>
-  );
-
-  const actions = readOnly ? null : (
-    <div className="page-actions">
-      <button className="btn-ghost" type="button" onClick={onAddEmployee}>
-        + Add Employee
+  const buttons = readOnly ? null : (
+    <div className="page-actions" style={{ padding: "8px 0" }}>
+      <button className="btn" type="button" id="addEmp" onClick={onAddEmployee}>
+        + Add employee
       </button>
-      {genButton}
+      <button
+        className="btn btn-primary"
+        type="button"
+        id="openGen"
+        onClick={() => {
+          setGenOpen(true);
+          focusAfter("s-freq");
+        }}
+      >
+        {run ? "Generate new pay run" : "Generate pay run"} ›
+      </button>
+    </div>
+  );
+  const toolbar = (
+    <div className="toolbar">
+      <h3 style={{ fontSize: 16, padding: "14px 0" }}>Employees</h3>
+      {buttons}
     </div>
   );
 
   return (
     <>
-      {run ? renderRunTable(actions) : renderNoRunYet(actions)}
+      {run ? renderRun() : renderNoRunYet()}
       {genOpen && !readOnly && <GenerateModal />}
     </>
   );
 
-  function renderRunTable(actions: React.ReactNode) {
-    const cs = runEmployees(state).map((e) => ({ e, c: calc(e.id) }));
-    const total = (k: "gross" | "ote") => r2(cs.reduce((s, x) => s + x.c[k], 0));
-    const totalHours = (fn: (c: (typeof cs)[number]["c"]) => number) => hours(cs.reduce((s, x) => s + fn(x.c), 0));
+  function renderRun() {
+    const r = run!;
+    const cs = runEmployees(state).map((e) => ({ e, c: calc(e.id), p: tax(e.id) }));
+    const t = runTotals(cs);
+    const hrs = (fn: (x: (typeof cs)[number]) => number) => hours(r2(cs.reduce((sum, x) => sum + fn(x), 0)));
+    const conf = cs.filter((x) => r.confirmed[x.e.id]).length;
     const withIssues = cs.map((x) => ({ e: x.e, i: issuesFor(x.e, x.c) })).filter((x) => x.i.length);
+    const confirmed = r.status === "gross";
     const open = (id: string) => {
       update((d) => openEmployee(d, id));
       scrollToTop();
@@ -57,17 +78,57 @@ export function RunsPage() {
 
     return (
       <>
+        <div className="card summary-strip s7" style={{ margin: 0 }}>
+          <div>
+            <span>Period</span>
+            <strong>
+              {formatDate(addDays(s.start, 0))} – {formatDate(periodEnd(s))}
+            </strong>
+          </div>
+          <div>
+            <span>Payment date</span>
+            <strong>{formatDate(addDays(s.pay, 0))}</strong>
+          </div>
+          <div>
+            <span>Status</span>
+            <strong>
+              {confirmed ? (
+                <span className="badge badge-green">Confirmed</span>
+              ) : (
+                <span className="badge badge-blue">
+                  Draft · {conf} of {cs.length} confirmed
+                </span>
+              )}
+            </strong>
+          </div>
+          <div>
+            <span>Super {cs[0] ? cs[0].p.superPct : 12}% (on top)</span>
+            <strong className="num sup">{money(t.sup)}</strong>
+          </div>
+          <div className="hl">
+            <span>Gross wages (W1)</span>
+            <strong className="num big">{money(t.gross)}</strong>
+          </div>
+          <div>
+            <span>PAYG tax (W2)</span>
+            <strong className="num big tax">{money(t.tax)}</strong>
+          </div>
+          <div>
+            <span>Net pay</span>
+            <strong className="num big">{money(t.net)}</strong>
+          </div>
+        </div>
+
         {withIssues.length ? (
-          <div className="alert">
-            <WarnIcon />
-            <span className="msg1">
-              {withIssues.length} employee{withIssues.length > 1 ? "s need" : " needs"} attention before you confirm gross pay.
-            </span>
-            <button className="btn-ghost" type="button" onClick={() => update((d) => void (d.showIssues = !d.showIssues))}>
+          <div className="notice notice-amber" style={{ margin: 0, display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
+            <strong style={{ flex: 1, minWidth: 220 }}>
+              ⚠ {withIssues.length} employee{withIssues.length > 1 ? "s need" : " needs"} attention before you confirm gross pay.
+            </strong>
+            <button className="btn btn-sm" type="button" id="issuesBtn" onClick={() => update((d) => void (d.showIssues = !d.showIssues))}>
               {state.showIssues ? "Hide details" : "View details"} →
             </button>
             {state.showIssues && (
-              <ul>
+              <ul style={{ flexBasis: "100%" }}>
                 {withIssues.map((x) => (
                   <li key={x.e.id}>
                     <b>{x.e.name}:</b> {x.i.join(" ")}
@@ -77,35 +138,32 @@ export function RunsPage() {
             )}
           </div>
         ) : (
-          <div className="alert ok">
-            <OkCircleIcon />
-            <span className="msg1">All employees are ready. Confirm gross pay to move on to super and tax.</span>
+          <div className="notice notice-blue" style={{ margin: 0 }}>
+            All employees are ready. Tax and net pay are worked out for each one below.
           </div>
         )}
+
         <div className="card">
-          <div className="cardhead">
-            <h3>
-              <UsersIcon />
-              Employees
-            </h3>
-            {actions}
-          </div>
+          {toolbar}
           <div className="table-wrap">
-            <table className="table big-table">
+            <table className="table table-hover">
               <thead>
                 <tr>
                   <th>Employee</th>
-                  <th className="r">Base Rate</th>
-                  <th className="r">Ordinary Hrs</th>
-                  <th className="r">Leave Hrs</th>
-                  <th className="r">Overtime Hrs</th>
+                  <th className="r">Base rate</th>
+                  <th className="r">Ordinary hrs</th>
+                  <th className="r">Leave hrs</th>
+                  <th className="r">Overtime hrs</th>
                   <th className="r">Super base</th>
-                  <th className="r">Gross Pay</th>
+                  <th className="r">Gross pay</th>
+                  <th>Tax scale</th>
+                  <th className="r">PAYG tax</th>
+                  <th className="r">Net pay</th>
                   <th>Status</th>
                 </tr>
               </thead>
               <tbody>
-                {cs.map(({ e, c }) => (
+                {cs.map(({ e, c, p }) => (
                   <tr
                     key={e.id}
                     className="emprow"
@@ -120,12 +178,12 @@ export function RunsPage() {
                   >
                     <td>
                       <div className="name-cell">
-                        <Avatar name={e.name} size={42} />
+                        <Avatar name={e.name} />
                         <div>
-                          <div className="nm">{e.name}</div>
-                          <div className="ty">
+                          <strong style={{ color: "var(--ink)" }}>{e.name}</strong>
+                          <div className="muted small">
                             {EMPLOYMENT_TYPE_NAME[e.type]}
-                            {run!.confirmed[e.id] ? " · confirmed" : ""}
+                            {r.confirmed[e.id] ? " · confirmed" : ""}
                           </div>
                         </div>
                       </div>
@@ -134,59 +192,88 @@ export function RunsPage() {
                     <td className="r num">{hours(c.ordW)}</td>
                     <td className="r num">{hours(c.paidL + c.unpaidH)}</td>
                     <td className="r num">{hours(c.otH)}</td>
-                    <td className="r num" style={{ color: "var(--green)" }}>{money(c.ote)}</td>
-                    <td className="r num"><strong>{money(c.gross)}</strong></td>
-                    <td><StatusPill status={employeeState(e, c)} /></td>
+                    <td className="r num" style={{ color: "var(--green)" }}>
+                      {money(c.ote)}
+                    </td>
+                    <td className="r num">
+                      <strong style={{ color: "var(--ink)" }}>{money(c.gross)}</strong>
+                    </td>
+                    <td className="small">{p.sc.short}</td>
+                    <td className="r num" style={{ color: "var(--red)" }}>
+                      {p.ok ? money(p.tax) : "–"}
+                    </td>
+                    <td className="r num">
+                      <strong style={{ color: "var(--ink)" }}>{p.ok ? money(p.net) : "–"}</strong>
+                    </td>
+                    <td>
+                      <StatusPill status={employeeState(e, c)} />
+                    </td>
                   </tr>
                 ))}
                 <tr className="total-row">
                   <td>Total</td>
                   <td></td>
-                  <td className="r num">{totalHours((c) => c.ordW)}</td>
-                  <td className="r num">{totalHours((c) => c.paidL + c.unpaidH)}</td>
-                  <td className="r num">{totalHours((c) => c.otH)}</td>
-                  <td className="r num">{money(total("ote"))}</td>
-                  <td className="r num">{money(total("gross"))}</td>
+                  <td className="r num">{hrs((x) => x.c.ordW)}</td>
+                  <td className="r num">{hrs((x) => x.c.paidL + x.c.unpaidH)}</td>
+                  <td className="r num">{hrs((x) => x.c.otH)}</td>
+                  <td className="r num">{money(t.ote)}</td>
+                  <td className="r num">{money(t.gross)}</td>
+                  <td></td>
+                  <td className="r num" style={{ color: "var(--red)" }}>
+                    {money(t.tax)}
+                  </td>
+                  <td className="r num">{money(t.net)}</td>
                   <td></td>
                 </tr>
               </tbody>
             </table>
+          </div>
+          <div className="card-body run-foot">
+            <span className="muted small">Click an employee to open their {STEP_COUNT} steps.</span>
+            <button
+              className="btn"
+              type="button"
+              id="continue"
+              onClick={() => {
+                update(continueRun);
+                scrollToTop();
+              }}
+            >
+              {confirmed ? "Open pay run" : "Continue pay run"}
+            </button>
+            {!readOnly && (
+              <button className={`btn btn-primary${confirmed ? " done" : ""}`} type="button" id="confirmAll" disabled={confirmed} onClick={() => update(confirmAll)}>
+                {confirmed ? "Pay run confirmed ✓" : "Confirm pay run"}
+              </button>
+            )}
           </div>
         </div>
       </>
     );
   }
 
-  function renderNoRunYet(actions: React.ReactNode) {
+  function renderNoRunYet() {
     return (
       <>
-        <div className="alert info">
-          <CalendarIcon />
-          <span className="msg1">
-            {readOnly ? (
-              "No pay run yet for this company."
-            ) : (
-              <>
-                No pay run yet. Click <b>Generate pay run</b> to choose the period and who to pay.
-              </>
-            )}
-          </span>
+        <div className="notice notice-blue" style={{ margin: 0 }}>
+          {readOnly ? (
+            "No pay run yet for this business."
+          ) : (
+            <>
+              No pay run yet. Click <b>Generate pay run</b> to choose the period and who to pay.
+            </>
+          )}
         </div>
         <div className="card">
-          <div className="cardhead">
-            <h3>
-              <UsersIcon />
-              Employees
-            </h3>
-            {actions}
-          </div>
+          {toolbar}
           <div className="table-wrap">
-            <table className="table big-table">
+            <table className="table">
               <thead>
                 <tr>
                   <th>Employee</th>
+                  <th>Type</th>
                   <th>Classification</th>
-                  <th className="r">Base Rate</th>
+                  <th className="r">Base rate</th>
                   <th>TFN</th>
                 </tr>
               </thead>
@@ -195,22 +282,25 @@ export function RunsPage() {
                   <tr key={e.id}>
                     <td>
                       <div className="name-cell">
-                        <Avatar name={e.name} size={42} />
+                        <Avatar name={e.name} />
                         <div>
-                          <div className="nm">{e.name}</div>
-                          <div className="ty">{EMPLOYMENT_TYPE_NAME[e.type]}</div>
+                          <strong style={{ color: "var(--ink)" }}>{e.name}</strong>
+                          <div className="muted small">{e.title}</div>
                         </div>
                       </div>
                     </td>
+                    <td>{EMPLOYMENT_TYPE_NAME[e.type]}</td>
                     <td>{e.cls}</td>
                     <td className="r num">{money(calc(e.id).base)}</td>
-                    <td><TfnPill tfn={e.tfn} /></td>
+                    <td>
+                      <TfnPill tfn={e.tfn} />
+                    </td>
                   </tr>
                 ))}
-                {/* Payroll: new companies start with no employees. */}
+                {/* Payroll: new businesses start with no employees. */}
                 {!state.emps.length && (
                   <tr>
-                    <td colSpan={4} className="muted">
+                    <td colSpan={5} className="muted">
                       No employees yet.{readOnly ? "" : " Click + Add employee to add your first one."}
                     </td>
                   </tr>

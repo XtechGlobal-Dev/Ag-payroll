@@ -42,8 +42,8 @@ Fill in `<payroll-staging-url>` (for example `https://payroll-dev.accountantgeni
 
 ## 3. Check on staging (the same checks as on localhost)
 
-1. Sign in to Accountant Genie. The sidebar's **Apps → Payroll** opens Payroll already signed in, with no second sign-in.
-2. Open a client in Accountant Genie. Its **Payroll** entry (tagged App) opens that business in Payroll.
+1. Sign in to Accountant Genie. The sidebar has no firm-wide "Apps" menu.
+2. Open a client in Accountant Genie. Its **Payroll** entry (tagged App) opens that business in Payroll in a new tab, already signed in, with no second sign-in.
 3. Open a Payroll link while signed out. You see Accountant Genie's sign-in, then land back on that exact Payroll page.
 4. **Sign out in Payroll.** Accountant Genie is signed out too.
 5. **Sign out in Accountant Genie.** The next Payroll page asks you to sign in.

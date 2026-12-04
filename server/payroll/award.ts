@@ -76,7 +76,7 @@ export const PAYS_PER_YEAR: Record<PayFrequency, number> = { weekly: 52, fortnig
 
 export const PAY_FREQUENCIES: readonly PayFrequency[] = ["weekly", "fortnightly", "monthly"];
 
-/** The seven wizard steps each employee goes through, up to gross pay. */
+/** The eight wizard steps each employee goes through, up to tax and net pay. */
 export const WIZARD_STEPS: ReadonlyArray<{ t: string; d: string }> = [
   { t: "Employee details", d: "Who they are, how they're employed" },
   { t: "TFN declaration", d: "Tax file number and tax choices" },
@@ -84,5 +84,9 @@ export const WIZARD_STEPS: ReadonlyArray<{ t: string; d: string }> = [
   { t: "Pay rate", d: "Base rate and award rates" },
   { t: "Timesheet", d: "Hours, penalties, overtime" },
   { t: "Leave", d: "Paid, unpaid, loading" },
-  { t: "Gross pay", d: "Review and confirm" },
+  { t: "Gross pay", d: "Every line, super split" },
+  { t: "Tax & net pay", d: "PAYG, super, net pay" },
 ];
+
+/** Number of wizard steps (8). */
+export const STEP_COUNT = WIZARD_STEPS.length;

@@ -415,6 +415,59 @@ body.dragging{user-select:none;cursor:col-resize}
 .bn-f small{color:var(--muted);font-size:11px}
 .bn-e{display:block;margin-top:4px}
 .table.earn select[data-bns]{min-width:150px}
+
+/* ---------- step 8: tax & net pay ---------- */
+.scale ol{grid-template-columns:repeat(8,minmax(0,1fr))}
+.scale ol::before{left:calc(100%/16);right:calc(100%/16)}
+.scale .fill{left:calc(100%/16)}
+.pane-totals.p4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.pane-totals .t strong{color:var(--red)}
+.summary-strip.s7{grid-template-columns:repeat(7,minmax(0,1fr))}
+@media (max-width:1100px){.summary-strip.s7{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:560px){.summary-strip.s7{grid-template-columns:1fr 1fr}}
+.summary-strip .tax{color:var(--red)}
+.slipsum .t strong{color:var(--red)}
+.cx-r.tax .v{color:var(--red)}
+.fd-r.tax>span:last-child{color:var(--red)}
+.ratetbl{font-size:12.5px;margin-top:4px}
+.ratetbl td,.ratetbl th{padding:5px 8px}
+.ratetbl tr.hit td{background:var(--blue-light);color:var(--blue-dark);font-weight:600}
+.fx{font-size:12.5px;color:var(--blue-dark);font-variant-numeric:tabular-nums;background:#fff;border:1px solid var(--line);border-radius:6px;padding:6px 9px;overflow-x:auto;white-space:nowrap}
+.fx b{color:var(--ink)}
+.tstep{display:grid;gap:6px;padding:10px 0;border-bottom:1px solid var(--line-soft)}
+.tstep:last-child{border-bottom:0}
+.tstep h5{margin:0;font-size:13.5px;color:var(--ink);display:flex;gap:8px;align-items:center}
+.tstep h5 i{font-style:normal;flex:none;width:20px;height:20px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font-size:11px}
+/* formula breakdown in the side panel */
+.fxb{background:#fff;border:1px solid #e6ebf2;border-radius:10px;padding:10px 12px;margin:6px 0;display:grid;gap:4px}
+.fxb-h{font-weight:700;color:var(--ink);font-size:13.5px}
+.fxb-eq{font-size:18px;font-weight:700;text-align:center;color:var(--blue-dark);padding:8px;background:var(--blue-light);border-radius:8px;letter-spacing:.5px;margin:2px 0}
+.fxb-leg{display:grid;gap:2px;font-size:12.5px;color:var(--muted)}
+.fxb-leg b{color:var(--ink);display:inline-block;min-width:18px}
+.fxb-s{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-top:8px;display:flex;gap:6px;align-items:center}
+.fxb-s i{font-style:normal;width:18px;height:18px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font-size:10.5px;letter-spacing:0}
+.fxb-c{display:flex;justify-content:space-between;gap:10px;font-size:13px;font-variant-numeric:tabular-nums;padding:3px 0;align-items:baseline}
+.fxb-c>span:first-child{min-width:0}
+.fxb-c>span:last-child{font-weight:700;color:var(--ink);white-space:nowrap;text-align:right}
+.fxb-c small{display:block;color:var(--blue-dark);font-size:12px}
+.fxb-res{border-top:2px solid var(--ink);padding-top:7px;margin-top:4px}
+.fxb-res>span:last-child{color:var(--red);font-size:15px}
+.fxb-ab{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:4px 0}
+.fxb-ab div{background:#f6f8fb;border:1px solid #e6ebf2;border-radius:8px;padding:6px 8px;text-align:center}
+.fxb-ab small{display:block;font-size:11px;color:var(--muted)}
+.fxb-ab b{font-size:14px;color:var(--ink);font-variant-numeric:tabular-nums}
+.fxb-note{font-size:12.5px;padding:7px 10px;border-radius:8px;background:var(--amber-bg);color:var(--amber);margin-top:6px}
+.fxb .ratetbl{margin:2px 0}
+/* scale 1–6 picker */
+.scl{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:6px;margin:4px 0}
+.scl div{border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:#fff;display:grid;gap:1px;opacity:.7;position:relative}
+.scl b{font-size:12.5px;color:var(--muted)}
+.scl span{font-size:12px;color:var(--ink);font-weight:600;line-height:1.3}
+.scl small{font-size:11px;color:var(--muted);line-height:1.3}
+.scl div.on{opacity:1;border:2px solid var(--blue);background:var(--blue-light)}
+.scl div.on b{color:var(--blue-dark)}
+.scl em{font-style:normal;position:absolute;top:5px;right:6px;font-size:10px;font-weight:700;background:var(--blue);color:#fff;border-radius:999px;padding:1px 6px}
+.fxb-h span{color:var(--blue-dark)}
 </style>
 
 <div class="demo-banner px">Gross pay calculator · learning prototype with demo data. Changes are saved in this browser only.</div>
@@ -438,7 +491,7 @@ body.dragging{user-select:none;cursor:col-resize}
 </div>
 
 <div class="container px"><div class="pagecol" id="app"></div></div>
-<footer class="px">Rates follow the General Retail Industry Award 2020: span cl. 15.1, part-time overtime cl. 10.8. Casual overtime rates are defaults to check against Table 11. Names, IDs and TFNs are fictional; 123 456 782 is a common test TFN.</footer>
+<footer class="px">Rates follow the General Retail Industry Award 2020: span cl. 15.1, part-time overtime cl. 10.8. Casual overtime rates are defaults to check against Table 11. Names, IDs and TFNs are fictional; 123 456 782 is a common test TFN. PAYG tax uses the ATO Schedule 1 statement of formulas (y = a × x − b) for the pay date: from 1 July 2026, legislative instrument F2026L00716; 1 July 2024 – 30 June 2026, NAT 1004.</footer>
 
 <div class="wizfoot" id="wizfoot" hidden><div class="in px">
   <span class="info" id="wizinfo"></span><span class="grow"></span>
@@ -623,8 +676,10 @@ const WSTEPS=[
   {t:"Pay rate",d:"Base rate and award rates"},
   {t:"Timesheet",d:"Hours, penalties, overtime"},
   {t:"Leave",d:"Paid, unpaid, loading"},
-  {t:"Gross pay",d:"Review and confirm"},
+  {t:"Gross pay",d:"Every line, super split"},
+  {t:"Tax & net pay",d:"PAYG, super, net pay"},
 ];
+const NS=WSTEPS.length;
 const runEmps=()=>state.run?state.emps.filter(e=>state.run.ids.includes(e.id)):[];
 function stepStates(e,c){
   const t=tfnCheck(e.tfn),conf=!!(state.run&&state.run.confirmed[e.id]);
@@ -636,7 +691,8 @@ function stepStates(e,c){
     c.base>0&&(c.cas||c.hpw>0)?"done":"todo",
     hasEarn||c.paidL>0?"done":"todo",
     c.cas?(c.all.length?"done":"todo"):(status(c)==="ok"?"done":"warn"),
-    conf?"done":"todo"];
+    c.gross>0?"done":"todo",
+    conf?"done":(t.s==="ok"?"todo":"warn")];
 }
 const doneCount=s=>s.filter(x=>x==="done").length;
 
@@ -651,16 +707,16 @@ function renderHeader(){
   } else {
     const st=state.run.status==="gross";
     $("crumbs").innerHTML=`Payroll › <a href="#" data-view="runs">Pay runs</a> › <b>${f} pay run</b>`;
-    $("h1").innerHTML=`${f} pay run <span class="badge ${st?"badge-green":"badge-grey"}">${st?"Gross ready":"Draft"}</span>`;
+    $("h1").innerHTML=`${f} pay run <span class="badge ${st?"badge-green":"badge-grey"}">${st?"Confirmed":"Draft"}</span>`;
     $("sub").textContent=`${df(addDays(S.start,0),true)} – ${df(end,true)} · paid ${df(addDays(S.pay,0),true)}`;
     $("actions").innerHTML=`<button class="btn" type="button" id="drawerBtn">${state.pane.open?"Hide calculation & flow":"Calculation & flow"}</button><button class="btn" type="button" data-view="runs">Back to pay runs</button>`;
   }
   $("wizfoot").hidden=!w;$("fab").hidden=!w||state.pane.open;
   if(w){const e=sel(),s=state.step,nx=$("next"),bk=$("back");
-    $("wizinfo").innerHTML=`<b>${esc(e.name)}</b> · Step <b>${s}</b> of 7 · ${WSTEPS[s-1].t}`;
+    $("wizinfo").innerHTML=`<b>${esc(e.name)}</b> · Step <b>${s}</b> of ${NS} · ${WSTEPS[s-1].t}`;
     bk.textContent=s===1?"‹ Pay runs":"‹ Back";
-    if(s<7){nx.textContent=`Next: ${WSTEPS[s].t} ›`;}
-    else{const left=runEmps().filter(x=>x.id!==e.id&&!state.run.confirmed[x.id]);nx.textContent=left.length?`Confirm gross & next employee (${left[0].name.split(" ")[0]}) ›`:"Confirm gross & finish pay run ›";}
+    if(s<NS){nx.textContent=`Next: ${WSTEPS[s].t} ›`;}
+    else{const left=runEmps().filter(x=>x.id!==e.id&&!state.run.confirmed[x.id]);nx.textContent=left.length?`Confirm pay & next employee (${left[0].name.split(" ")[0]}) ›`:"Confirm pay & finish pay run ›";}
   }
 }
 
@@ -692,9 +748,9 @@ function runsPage(){
 /* ---------- wizard chrome ---------- */
 function chips(){return `<div class="echips" id="echips">${runEmps().map(e=>{const c=compute(e),s=stepStates(e,c),conf=state.run.confirmed[e.id];return `<button class="echip" type="button" data-sel="${e.id}" aria-pressed="${e.id===state.sel}">${avatar(e.name,26)}${esc(e.name)} <span class="g num">${m(c.gross)}</span>${conf?'<span class="ok">✓ confirmed</span>':`<span class="g">${doneCount(s)}/7</span>`}</button>`;}).join("")}<button class="echip add" type="button" id="addEmp">+ Add employee</button></div>`;}
 function scale(e,c){const s=stepStates(e,c),cur=state.step,dn=doneCount(s);
-  return `<div class="scale"><div class="scale-top"><div><b>${esc(e.name)}</b> <small>· ${dn} of 7 steps complete</small></div><div class="meter" aria-hidden="true"><i style="width:${Math.round(dn/7*100)}%"></i></div></div>
+  return `<div class="scale"><div class="scale-top"><div><b>${esc(e.name)}</b> <small>· ${dn} of ${NS} steps complete</small></div><div class="meter" aria-hidden="true"><i style="width:${Math.round(dn/NS*100)}%"></i></div></div>
   <ol>${WSTEPS.map((x,i)=>{const n=i+1,cls=[s[i],n===cur?"cur":""].join(" ");return `<li class="${cls}"><button type="button" data-goto="${n}" aria-current="${n===cur?"step":"false"}"><span class="nd">${s[i]==="done"&&n!==cur?"✓":s[i]==="warn"&&n!==cur?"!":n}</span><span class="lb">${x.t}</span><span class="sl">${x.d}</span></button></li>`;}).join("")}
-  <span class="fill" style="width:calc((100% - 100%/7) * ${(cur-1)/6})"></span></ol></div>`;}
+  <span class="fill" style="width:calc((100% - 100%/${NS}) * ${(cur-1)/(NS-1)})"></span></ol></div>`;}
 
 /* ---------- the 7 pages ---------- */
 function pageCard(n,title,intro,body){return `<div class="card"><div class="card-body"><div class="page-title" style="margin-bottom:16px"><div><h2>Step ${n} · ${title}</h2><p>${intro}</p></div></div>${body}</div></div>`;}
@@ -721,8 +777,10 @@ function wizPage(e,c){
       <label class="field" for="e-res"><span class="field-label">Australian resident for tax</span><select class="input" id="e-res" data-f="resident" data-bool="1">${opt("true",e.resident,"Yes")}${opt("false",e.resident,"No")}</select></label>
       <label class="field" for="e-tft"><span class="field-label">Claims tax-free threshold</span><select class="input" id="e-tft" data-f="tft" data-bool="1">${opt("true",e.tft,"Yes")}${opt("false",e.tft,"No")}</select><span class="field-hint">Only from one employer at a time</span></label>
       <label class="field" for="e-help"><span class="field-label">HELP / study loan</span><select class="input" id="e-help" data-f="help" data-bool="1">${opt("true",e.help,"Yes")}${opt("false",e.help,"No")}</select></label>
-    </div><div class="explain" id="tfnexplain"><h4>Check-digit test</h4><p class="muted small" style="margin:0">Multiply each digit by its weight and add them up. A valid TFN's total divides evenly by 11.</p>${grid}<div class="msg ${t.s==="ok"?"ok":t.s==="none"?"warn":"bad"}">${esc(t.n)}</div></div></div>`);}
+      <label class="field" for="e-medicare"><span class="field-label">Medicare levy exemption</span><select class="input" id="e-medicare" data-f="medicare" data-re="1">${opt("none",e.medicare||"none","None")}${opt("full",e.medicare||"none","Full exemption")}${opt("half",e.medicare||"none","Half exemption")}</select><span class="field-hint">From a Medicare levy variation declaration. Full = Scale 5, half = Scale 6 (with the tax-free threshold)</span></label>
+    </div><div class="explain" id="tfnexplain"><h4>Check-digit test</h4><p class="muted small" style="margin:0">Multiply each digit by its weight and add them up. A valid TFN's total divides evenly by 11.</p>${grid}<div class="msg ${t.s==="ok"?"ok":t.s==="none"?"warn":"bad"}">${esc(t.n)}</div></div></div><div class="explain" id="scaleblk" style="margin-top:16px">${scaleBlockInner(e)}</div>`);}
   case 3: return superPage(e,c);
+  case 8: return taxPage(e,c);
   case 4:{const rows=RATE_ROWS.map(([k,l])=>`<tr><td>${l}</td><td class="r num">${R[k]}%</td><td class="r num">${m(r2(c.base*R[k]/100))}</td><td>${k.startsWith("ot")?'<span class="badge badge-amber">No super</span>':'<span class="badge badge-green">Super applies</span>'}</td></tr>`).join("");
     return pageCard(4,"Pay rate","The base hourly rate every other rate is built from.",`<div class="two-col"><div><div class="form-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">
       ${cas?'<div class="field"><span class="field-label">Pay basis</span><input class="input" value="Hourly (casual)" disabled aria-label="Pay basis"></div>':`<label class="field" for="e-basis"><span class="field-label">Pay basis</span><select class="input" id="e-basis" data-f="basis" data-re="1">${opt("salary",e.basis,"Annual salary")}${opt("hourly",e.basis,"Hourly rate")}</select></label>`}
@@ -745,14 +803,14 @@ function wizPage(e,c){
       ${addSelect(e,"leave")}</tbody></table></div>
       <div class="explain" style="margin-top:16px" id="hourscheck"><h4>Ordinary hours check</h4>${hoursCheck(c)}</div>`);}
   case 7:{const conf=state.run.confirmed[e.id];
-    return `<div class="card"><div class="card-body"><div class="page-title"><div><h2>Step 7 · Gross pay</h2><p>Every line for ${esc(e.name)} this period. Check the super column, then confirm.</p></div>${conf?'<span class="badge badge-green">Confirmed</span>':'<span class="badge badge-grey">Not confirmed</span>'}</div></div>
+    return `<div class="card"><div class="card-body"><div class="page-title"><div><h2>Step 7 · Gross pay</h2><p>Every line for ${esc(e.name)} this period. Check the super column, then go on to step 8 for tax and net pay.</p></div>${conf?'<span class="badge badge-green">Confirmed</span>':'<span class="badge badge-grey">Not confirmed</span>'}</div></div>
     <div class="table-wrap"><table class="table"><thead><tr><th>Line</th><th>Calculation</th><th class="r">Amount</th><th>Super</th></tr></thead><tbody>
     ${c.all.map(L=>`<tr><td><strong style="color:var(--ink)">${esc(L.l)}</strong>${L.h?`<div class="muted small">${hf(L.h)} hrs</div>`:""}</td><td class="num muted">${esc(L.expr)}</td><td class="r num"><strong style="color:var(--ink)">${m(L.amt)}</strong></td><td>${supBadge(L)}</td></tr>`).join("")||'<tr><td colspan="4" class="muted">No lines yet. Go back to steps 5 and 6.</td></tr>'}
     <tr class="total-row"><td>Gross pay</td><td></td><td class="r num">${m(c.gross)}</td><td></td></tr></tbody></table></div>
     <div class="slipsum"><div class="g"><span>Gross pay</span><strong class="num">${m(c.gross)}</strong></div><div class="s"><span>Super applies on (OTE)</span><strong class="num">${m(c.ote)}</strong></div><div class="n"><span>No super</span><strong class="num">${m(c.nonOte)}</strong></div></div></div>
     ${issuesFor(e,c).length?`<div class="notice notice-amber" style="margin:0"><strong>Check before confirming</strong><ul>${issuesFor(e,c).map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`:'<div class="notice notice-blue" style="margin:0">All checks passed for this employee.</div>'}
     <div class="card"><div class="card-body" style="padding-bottom:6px"><h3 style="font-size:15px">Pay run progress</h3></div><div class="table-wrap"><table class="table"><thead><tr><th>Employee</th><th class="r">Steps</th><th class="r">Gross</th><th>Status</th></tr></thead><tbody>
-    ${runEmps().map(x=>{const cx=compute(x),s=stepStates(x,cx);return `<tr class="emprow ${x.id===e.id?"sel":""}" data-sel="${x.id}" tabindex="0" style="cursor:pointer"><td><div class="name-cell">${avatar(x.name,26)}${esc(x.name)}</div></td><td class="r num">${doneCount(s)}/7</td><td class="r num">${m(cx.gross)}</td><td>${state.run.confirmed[x.id]?'<span class="badge badge-green">Confirmed</span>':'<span class="badge badge-grey">In progress</span>'}</td></tr>`;}).join("")}</tbody></table></div></div>`;}
+    ${runEmps().map(x=>{const cx=compute(x),s=stepStates(x,cx);return `<tr class="emprow ${x.id===e.id?"sel":""}" data-sel="${x.id}" tabindex="0" style="cursor:pointer"><td><div class="name-cell">${avatar(x.name,26)}${esc(x.name)}</div></td><td class="r num">${doneCount(s)}/${NS}</td><td class="r num">${m(cx.gross)}</td><td>${state.run.confirmed[x.id]?'<span class="badge badge-green">Confirmed</span>':'<span class="badge badge-grey">In progress</span>'}</td></tr>`;}).join("")}</tbody></table></div></div>`;}
   }
 }
 function hoursCheck(c){return `<div class="row"><span>Worked ordinary hours</span><b>${hf(c.ordW)} hrs</b></div><div class="row"><span>Paid leave hours</span><b>${hf(c.paidL)} hrs</b></div><div class="row"><span>Unpaid leave hours</span><b>${hf(c.unpaidH)} hrs</b></div>${c.cas?"":`<div class="row"><span>Total vs expected<div class="f">${hf(c.ordW)} + ${hf(c.paidL)} + ${hf(c.unpaidH)}</div></span><b>${hf(c.counted)} / ${hf(c.expected)}</b></div>`}<div class="row"><span>Overtime (on top)</span><b>${hf(c.otH)} hrs</b></div>${c.checks.map(x=>`<div class="msg ${x.t}">${x.t==="ok"?"✓ ":x.t==="info"?"":"! "}${esc(x.m)}</div>`).join("")}`;}
@@ -808,12 +866,12 @@ function live(){
   if($("row-bonus")){$("s-bonus").innerHTML=c.bonus?supBadge(c.bonus):"";$("row-bonus").className="line "+(c.bonus?"s-ote":"s-zero");}
   if($("hourscheck"))$("hourscheck").innerHTML=`<h4>Ordinary hours check</h4>${hoursCheck(c)}`;
   if($("rateexplain")){const tmp=document.createElement("div");tmp.innerHTML=wizPage(e,c);const a=tmp.querySelector("#rateexplain"),b=tmp.querySelector("#ratetable");if(a)$("rateexplain").innerHTML=a.innerHTML;if(b&&$("ratetable"))$("ratetable").innerHTML=b.innerHTML;}
-  if($("tfnexplain")){const tmp=document.createElement("div");tmp.innerHTML=wizPage(e,c);const a=tmp.querySelector("#tfnexplain");if(a)$("tfnexplain").innerHTML=a.innerHTML;const t=tfnCheck(e.tfn),ts=$("tfn-state");ts.textContent=t.l;ts.className=t.s==="ok"?"tfn-ok":t.s==="none"?"tfn-warn":"tfn-bad";}
+  if($("tfnexplain")){const tmp=document.createElement("div");tmp.innerHTML=wizPage(e,c);const a=tmp.querySelector("#tfnexplain");if(a)$("tfnexplain").innerHTML=a.innerHTML;const t=tfnCheck(e.tfn),ts=$("tfn-state");ts.textContent=t.l;ts.className=t.s==="ok"?"tfn-ok":t.s==="none"?"tfn-warn":"tfn-bad";if($("scaleblk"))$("scaleblk").innerHTML=scaleBlockInner(e);}
   liveExtras(c);if(state.step===5)updateFoot(c);
   const ec=$("echips");if(ec)ec.outerHTML=chips();
   $("scalebox").innerHTML=scale(e,c);
   renderHeader();renderDrawer();}
-function go(n){state.step=Math.max(1,Math.min(7,n));save();renderAll();window.scrollTo(0,0);}
+function go(n){state.step=Math.max(1,Math.min(NS,n));save();renderAll();window.scrollTo(0,0);}
 function markDraft(){if(state.run){state.run.status="draft";if(state.view==="wizard")delete state.run.confirmed[state.sel];}}
 
 /* ---------- events ---------- */
@@ -842,8 +900,8 @@ document.addEventListener("click",ev=>{const b=ev.target.closest("[data-sel],[da
   switch(b.id){
     case "generate":{const ids=state.emps.filter(e=>e.inc!==false).map(e=>e.id);if(!ids.length){b.textContent="Include at least one employee";return;}
       state.run={ids,confirmed:{},status:"draft"};state.view="wizard";state.sel=ids[0];state.step=1;save();renderAll();window.scrollTo(0,0);return;}
-    case "continue":{state.view="wizard";const left=runEmps().find(e=>!state.run.confirmed[e.id]);state.sel=(left||runEmps()[0]).id;state.step=left?1:7;save();renderAll();window.scrollTo(0,0);return;}
-    case "next":{if(state.step<7){go(state.step+1);return;}
+    case "continue":{state.view="wizard";const left=runEmps().find(e=>!state.run.confirmed[e.id]);state.sel=(left||runEmps()[0]).id;state.step=left?1:NS;save();renderAll();window.scrollTo(0,0);return;}
+    case "next":{if(state.step<NS){go(state.step+1);return;}
       state.run.confirmed[state.sel]=true;const left=runEmps().find(e=>!state.run.confirmed[e.id]);
       if(left){state.sel=left.id;state.step=1;save();renderAll();window.scrollTo(0,0);}
       else{state.run.status="gross";state.view="runs";save();renderAll();window.scrollTo(0,0);}return;}
@@ -882,10 +940,10 @@ function renderDrawer(){
     <select class="input input-sm" id="paneEmp" style="width:auto;max-width:170px">${list.map(x=>`<option value="${x.id}"${x.id===e.id?" selected":""}>${esc(x.name)}</option>`).join("")}</select>
     <button class="switch" type="button" role="switch" id="flowSw" aria-checked="${p.flow}"><span class="tr"></span>Show flow</button>
     <button class="icon-btn" type="button" id="drawerClose" title="Collapse (Esc)" aria-label="Collapse panel">⟩</button></div>
-  <div class="pane-totals"><div class="g"><span>Gross pay</span><strong class="num">${m(c.gross)}</strong></div><div class="s"><span>Super applies on</span><strong class="num">${m(c.ote)}</strong></div><div class="n"><span>No super</span><strong class="num">${m(c.nonOte)}</strong></div></div>
+  <div class="pane-totals p4">${(()=>{const p=payg(e,c);return `<div class="g"><span>Gross pay</span><strong class="num">${m(c.gross)}</strong></div><div class="s"><span>Super base</span><strong class="num">${m(c.ote)}</strong></div><div class="t"><span>PAYG tax</span><strong class="num">${p.ok?m(p.tax):"–"}</strong></div><div><span>Net pay</span><strong class="num">${p.ok?m(p.net):"–"}</strong></div>`;})()}</div>
   <div class="pane-body">${body}</div>`;
 }
-function go(n){if(state.run&&state.view!=="wizard")state.view="wizard";state.step=Math.max(1,Math.min(7,n));save();renderAll();window.scrollTo(0,0);}
+function go(n){if(state.run&&state.view!=="wizard")state.view="wizard";state.step=Math.max(1,Math.min(NS,n));save();renderAll();window.scrollTo(0,0);}
 document.addEventListener("change",ev=>{if(ev.target.id!=="paneEmp")return;state.sel=ev.target.value;save();if(state.view==="wizard")renderAll();else renderDrawer();const s=$("paneEmp");if(s)s.focus();});
 document.addEventListener("keydown",ev=>{if(ev.key==="Escape"&&state.pane.open&&state.view!=="wizard"){state.pane.open=false;save();renderHeader();renderDrawer();}});
 (function(){
@@ -972,8 +1030,8 @@ function calcView(e,c){
   /* 5 super split */
   const s5=stepx(5,"Split for super","Super is calculated later, on ordinary time earnings (OTE) only. Overtime is left out.",
     `<div class="cx-box">${row("Gross pay","",m(c.gross))}${row("Less: no super",c.nonOte?"overtime, expense allowances, overtime-only bonus":"nothing this period","− "+m(c.nonOte),"no")}${row("Super applies on (OTE)",`${m(c.gross)} − ${m(c.nonOte)}`,m(c.ote),"res yes")}</div>
-    <div class="cx-note info">Next module: super = 12% of ${m(c.ote)}, and PAYG tax on ${m(c.gross)}.</div>`);
-  return `<div class="cx">${s1+s2+s3+s4+s5}</div>`;
+`);
+  return `<div class="cx">${s1+s2+s3+s4+s5+taxCalcSteps(e,c,stepx,row)}</div>`;
 }
 
 
@@ -1032,16 +1090,16 @@ function runsPage(){
   const S=state.settings,end=periodEnd(),r=state.run;let h="";
   const btns=`<button class="btn" type="button" id="addEmp">+ Add employee</button><button class="btn btn-primary" type="button" id="openGen">${r?"Generate new pay run":"Generate pay run"} ›</button>`;
   if(r){
-    const cs=runEmps().map(e=>({e,c:compute(e)})),tot=k=>r2(cs.reduce((s,x)=>s+x.c[k],0)),th=k=>hf(cs.reduce((s,x)=>s+x.c[k],0));
+    const cs=runEmps().map(e=>{const c=compute(e);return {e,c,p:payg(e,c)};}),tot=k=>r2(cs.reduce((s,x)=>s+x.c[k],0)),th=k=>hf(cs.reduce((s,x)=>s+x.c[k],0)),ptot=k=>r2(cs.reduce((s,x)=>s+(x.p[k]||0),0));
     const conf=cs.filter(x=>r.confirmed[x.e.id]).length,iss=cs.map(x=>({e:x.e,i:issuesFor(x.e,x.c)})).filter(x=>x.i.length);
-    h+=`<div class="card summary-strip" style="margin:0"><div><span>Period</span><strong>${df(addDays(S.start,0))} – ${df(end)}</strong></div><div><span>Payment date</span><strong>${df(addDays(S.pay,0))}</strong></div><div><span>Status</span><strong>${r.status==="gross"?'<span class="badge badge-green">Gross ready</span>':`<span class="badge badge-blue">Draft · ${conf} of ${cs.length} confirmed</span>`}</strong></div><div><span>Super applies on (OTE)</span><strong class="num sup">${m(tot("ote"))}</strong></div><div><span>No super</span><strong class="num nsup">${m(tot("nonOte"))}</strong></div><div class="hl"><span>Gross wages</span><strong class="num big">${m(tot("gross"))}</strong></div></div>`;
+    h+=`<div class="card summary-strip s7" style="margin:0"><div><span>Period</span><strong>${df(addDays(S.start,0))} – ${df(end)}</strong></div><div><span>Payment date</span><strong>${df(addDays(S.pay,0))}</strong></div><div><span>Status</span><strong>${r.status==="gross"?'<span class="badge badge-green">Confirmed</span>':`<span class="badge badge-blue">Draft · ${conf} of ${cs.length} confirmed</span>`}</strong></div><div><span>Super ${cs[0]?cs[0].p.superPct:12}% (on top)</span><strong class="num sup">${m(ptot("sup"))}</strong></div><div class="hl"><span>Gross wages (W1)</span><strong class="num big">${m(tot("gross"))}</strong></div><div><span>PAYG tax (W2)</span><strong class="num big tax">${m(ptot("tax"))}</strong></div><div><span>Net pay</span><strong class="num big">${m(ptot("net"))}</strong></div></div>`;
     h+=iss.length?`<div class="notice notice-amber" style="margin:0;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><strong style="flex:1;min-width:220px">⚠ ${iss.length} employee${iss.length>1?"s need":" needs"} attention before you confirm gross pay.</strong><button class="btn btn-sm" type="button" id="issuesBtn">${state.showIssues?"Hide details":"View details"} →</button>${state.showIssues?`<ul style="flex-basis:100%">${iss.map(x=>`<li><b>${esc(x.e.name)}:</b> ${x.i.map(esc).join(" ")}</li>`).join("")}</ul>`:""}</div>`
-      :`<div class="notice notice-blue" style="margin:0">All employees are ready. Confirm gross pay to move on to super and tax.</div>`;
+      :`<div class="notice notice-blue" style="margin:0">All employees are ready. Tax and net pay are worked out for each one below.</div>`;
     h+=`<div class="card"><div class="toolbar"><h3 style="font-size:16px;padding:14px 0">Employees</h3><div class="page-actions" style="padding:8px 0">${btns}</div></div>
-    <div class="table-wrap"><table class="table table-hover"><thead><tr><th>Employee</th><th class="r">Base rate</th><th class="r">Ordinary hrs</th><th class="r">Leave hrs</th><th class="r">Overtime hrs</th><th class="r">Super base</th><th class="r">Gross pay</th><th>Status</th></tr></thead><tbody>
-    ${cs.map(({e,c})=>`<tr class="emprow" data-open="${e.id}" tabindex="0"><td><div class="name-cell">${avatar(e.name)}<div><strong style="color:var(--ink)">${esc(e.name)}</strong><div class="muted small">${TYPE_NAME[e.type]}${r.confirmed[e.id]?" · confirmed":""}</div></div></div></td><td class="r num">${m(c.base)}</td><td class="r num">${hf(c.ordW)}</td><td class="r num">${hf(c.paidL+c.unpaidH)}</td><td class="r num">${hf(c.otH)}</td><td class="r num" style="color:var(--green)">${m(c.ote)}</td><td class="r num"><strong style="color:var(--ink)">${m(c.gross)}</strong></td><td>${pillC(empStateC(e,c))}</td></tr>`).join("")}
-    <tr class="total-row"><td>Total</td><td></td><td class="r num">${th("ordW")}</td><td class="r num">${hf(cs.reduce((s,x)=>s+x.c.paidL+x.c.unpaidH,0))}</td><td class="r num">${th("otH")}</td><td class="r num">${m(tot("ote"))}</td><td class="r num">${m(tot("gross"))}</td><td></td></tr></tbody></table></div>
-    <div class="card-body" style="display:flex;gap:10px;justify-content:flex-end;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line)"><span class="muted small">Click an employee to open their 7 steps.</span><button class="btn" type="button" id="continue">${r.status==="gross"?"Open pay run":"Continue pay run"}</button><button class="btn btn-primary${r.status==="gross"?" done":""}" type="button" id="confirmAll" ${r.status==="gross"?"disabled":""}>${r.status==="gross"?"Gross pay confirmed ✓":"Confirm gross pay"}</button></div></div>`;
+    <div class="table-wrap"><table class="table table-hover"><thead><tr><th>Employee</th><th class="r">Base rate</th><th class="r">Ordinary hrs</th><th class="r">Leave hrs</th><th class="r">Overtime hrs</th><th class="r">Super base</th><th class="r">Gross pay</th><th>Tax scale</th><th class="r">PAYG tax</th><th class="r">Net pay</th><th>Status</th></tr></thead><tbody>
+    ${cs.map(({e,c,p})=>`<tr class="emprow" data-open="${e.id}" tabindex="0"><td><div class="name-cell">${avatar(e.name)}<div><strong style="color:var(--ink)">${esc(e.name)}</strong><div class="muted small">${TYPE_NAME[e.type]}${r.confirmed[e.id]?" · confirmed":""}</div></div></div></td><td class="r num">${m(c.base)}</td><td class="r num">${hf(c.ordW)}</td><td class="r num">${hf(c.paidL+c.unpaidH)}</td><td class="r num">${hf(c.otH)}</td><td class="r num" style="color:var(--green)">${m(c.ote)}</td><td class="r num"><strong style="color:var(--ink)">${m(c.gross)}</strong></td><td class="small">${esc(p.sc.short)}</td><td class="r num" style="color:var(--red)">${p.ok?m(p.tax):"–"}</td><td class="r num"><strong style="color:var(--ink)">${p.ok?m(p.net):"–"}</strong></td><td>${pillC(empStateC(e,c))}</td></tr>`).join("")}
+    <tr class="total-row"><td>Total</td><td></td><td class="r num">${th("ordW")}</td><td class="r num">${hf(cs.reduce((s,x)=>s+x.c.paidL+x.c.unpaidH,0))}</td><td class="r num">${th("otH")}</td><td class="r num">${m(tot("ote"))}</td><td class="r num">${m(tot("gross"))}</td><td></td><td class="r num" style="color:var(--red)">${m(ptot("tax"))}</td><td class="r num">${m(ptot("net"))}</td><td></td></tr></tbody></table></div>
+    <div class="card-body" style="display:flex;gap:10px;justify-content:flex-end;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line)"><span class="muted small">Click an employee to open their ${NS} steps.</span><button class="btn" type="button" id="continue">${r.status==="gross"?"Open pay run":"Continue pay run"}</button><button class="btn btn-primary${r.status==="gross"?" done":""}" type="button" id="confirmAll" ${r.status==="gross"?"disabled":""}>${r.status==="gross"?"Pay run confirmed ✓":"Confirm pay run"}</button></div></div>`;
   } else {
     h+=`<div class="notice notice-blue" style="margin:0">No pay run yet. Click <b>Generate pay run</b> to choose the period and who to pay.</div>`;
     h+=`<div class="card"><div class="toolbar"><h3 style="font-size:16px;padding:14px 0">Employees</h3><div class="page-actions" style="padding:8px 0">${btns}</div></div>
@@ -1055,7 +1113,7 @@ function runsPage(){
 document.addEventListener("click",ev=>{const b=ev.target.closest("#confirmAll,#issuesBtn,tr[data-open]");if(!b)return;
   if(b.id==="confirmAll"){runEmps().forEach(e=>state.run.confirmed[e.id]=true);state.run.status="gross";save();renderAll();return;}
   if(b.id==="issuesBtn"){state.showIssues=!state.showIssues;save();renderAll();return;}
-  if(b.dataset.open){state.view="wizard";state.sel=b.dataset.open;state.step=state.run&&state.run.confirmed[b.dataset.open]?7:1;save();renderAll();window.scrollTo(0,0);}});
+  if(b.dataset.open){state.view="wizard";state.sel=b.dataset.open;state.step=state.run&&state.run.confirmed[b.dataset.open]?NS:1;save();renderAll();window.scrollTo(0,0);}});
 document.addEventListener("keydown",ev=>{const r=ev.target.closest&&ev.target.closest("tr[data-open]");if(r&&(ev.key==="Enter"||ev.key===" ")){ev.preventDefault();r.click();}});
 
 
@@ -1076,7 +1134,7 @@ function flow7(e,c){
     {v:maskTfn(e.tfn),d:esc(t.l),
      b:r("TFN",maskTfn(e.tfn))+r("Check-digit test",esc(t.l),t.s==="ok"?"":"no")+r("Resident for tax",e.resident?"Yes":"No")+r("Tax-free threshold",e.tft?"Claimed":"Not claimed")+r("HELP / study loan",e.help?"Yes":"No")+`<div class="fd-note">${esc(t.n)} Used in the tax step, not gross pay.</div>`},
     {v:"",d:`Super applies on ${m(c.ote)} · no super ${m(c.nonOte)}`,
-     b:r("Super applies on (OTE)",m(c.ote),"yes","ordinary hours, penalties, paid leave, loading, normal bonus")+r("No super",m(c.nonOte),"no","overtime and unpaid leave")+`<div class="fd-note">The 12% super amount is calculated in the next module.</div>`},
+     b:r("Super applies on (OTE)",m(c.ote),"yes","ordinary hours, penalties, paid leave, loading, normal bonus")+r("No super",m(c.nonOte),"no","overtime and unpaid leave")+(()=>{const p=payg(e,c);return `<div class="fd-note">Super = ${p.superPct}% × ${m(c.ote)} = <b>${m(p.sup)}</b>, paid on top of the pay (step 8).</div>`;})()},
     {v:m(c.base),d:c.salaried?`${m(+e.salary)} ÷ 52 ÷ ${hf(c.hpw)}`:c.cas?"Casual: base + 25% loading":"Hourly rate",
      b:c.baseRows.map(([k,f,v])=>r(k,v,k==="Base hourly rate"?"tot":"",esc(f))).join("")+(used.length?`<div class="fd-sub">Rates used this period</div>`+used.map(L=>r(esc(L.l),m(L.rate),"",`${m(c.base)} × ${L.pct}%`)).join(""):""),
      x:`<span class="branch"><em class="${!c.cas?"on":""}">Permanent rates</em><em class="${c.cas?"on":""}">Casual + 25%</em></span>`},
@@ -1087,14 +1145,16 @@ function flow7(e,c){
        `<div class="fd-sub">Ordinary hours check</div>`+(c.cas?r("Hours worked",hf(c.ordW)+" hrs","","casuals have no fixed hours"):r("Worked + paid leave + unpaid",`${hf(c.counted)} / ${hf(c.expected)} hrs`,"",`${hf(c.ordW)} + ${hf(c.paidL)} + ${hf(c.unpaidH)}`))+
        (c.checks[0]?`<div class="fd-note ${c.checks[0].t}">${esc(c.checks[0].m)}</div>`:"")},
     {v:m(c.gross),d:`Super applies on ${m(c.ote)} · no super ${m(c.nonOte)}`,
-     b:(c.all.length?c.all.map(L=>r(esc(L.l),m(L.amt),L.ote?"":L.amt?"no":"")).join(""):none("No lines yet."))+r("Gross pay",m(c.gross),"tot")+r("Super applies on (OTE)",m(c.ote),"yes")+r("No super",m(c.nonOte),"no")+r("Confirmed",state.run&&state.run.confirmed[e.id]?"Yes":"Not yet")},
+     b:(c.all.length?c.all.map(L=>r(esc(L.l),m(L.amt),L.ote?"":L.amt?"no":"")).join(""):none("No lines yet."))+r("Gross pay",m(c.gross),"tot")+r("Super applies on (OTE)",m(c.ote),"yes")+r("No super",m(c.nonOte),"no")},
+    (()=>{const p=payg(e,c);return {v:p.ok?m(p.tax):"–",d:p.ok?`${esc(p.sc.short)} · net pay ${m(p.net)}`:"No tax table for this pay date",
+     b:p.ok?r("Tax scale",esc(p.sc.short),"",esc(p.sc.why))+r("Gross pay",m(c.gross))+(p.noWhAmt?r("Less: no tax withheld","− "+m(p.noWhAmt),"no",p.noWh.map(L=>esc(L.l)).join(", ")):"")+r("Taxable pay",m(p.taxable),"tot")+formulaBox(e,c,p)+r(`Super ${p.superPct}% of OTE (on top)`,m(p.sup),"yes",`${m(c.ote)} × ${p.superPct}%`)+r("Net pay",m(p.net),"tot",`${m(c.gross)} − ${m(p.tax)}`)+r("Confirmed",state.run&&state.run.confirmed[e.id]?"Yes":"Not yet"):none("Choose a pay date on or after 1 July 2024.")};})(),
   ];
   const dn=doneCount(s);
   const items=WSTEPS.map((w,i)=>{const n=i+1,st=s[i],nd=nodes[i],ic=st==="done"?"✓":st==="warn"?"!":n;
     return `<details class="fl ${st} ${n===cur?"cur":""}" data-n="${n}" ${isOpen(n)?"open":""}><summary><span class="fn">${ic}</span><span class="fl-t"><b>${n}. ${w.t}</b><small>${nd.d}</small>${nd.x||""}</span><span class="fl-v num">${nd.v||""}</span><span class="fl-c" aria-hidden="true">▸</span></summary>
       <div class="fl-body">${nd.b}<a href="#" class="fl-go" data-goto="${n}">Open step ${n} →</a></div></details>`;}).join("");
-  return `<div class="flowwrap"><div class="prog"><div class="bar"><i style="width:${Math.round(dn/7*100)}%"></i></div><small>${dn} of 7 steps complete for ${esc(e.name)} · you're on step ${cur} · click a step for details</small></div>
-  <div class="fl-list">${items}<div class="fl lock"><div class="fl-sum"><span class="fn">🔒</span><span class="fl-t"><b>8. Super &amp; PAYG tax</b><small>Next module</small></span></div></div></div></div>`;
+  return `<div class="flowwrap"><div class="prog"><div class="bar"><i style="width:${Math.round(dn/NS*100)}%"></i></div><small>${dn} of ${NS} steps complete for ${esc(e.name)} · you're on step ${cur} · click a step for details</small></div>
+  <div class="fl-list">${items}</div></div>`;
 }
 document.addEventListener("toggle",ev=>{const d=ev.target;if(d&&d.classList&&d.classList.contains("fl")){state.pane.fopen=state.pane.fopen||{};state.pane.fopen[d.dataset.n]=d.open;save();}},true);
 
@@ -1196,6 +1256,151 @@ document.addEventListener("change",ev=>{const x=ev.target;if(!x||!x.dataset)retu
 document.addEventListener("click",ev=>{const b=ev.target.closest&&ev.target.closest("#addBon,[data-bnrm]");if(!b)return;ev.preventDefault();const e=sel();exInit(e);
   if(b.id==="addBon"){e.bons.push({t:"perf",how:"amt",amt:"",pct:5,sales:"",thr:"",mon:12});markDraft();save();renderAll();const f=$("bn-"+(e.bons.length-1)+"-amt");if(f)f.focus();}
   else{e.bons.splice(+b.dataset.bnrm,1);markDraft();save();renderAll();}});
+
+/* ================= Step 8: PAYG tax (ATO Schedule 1), super and net pay ================= */
+/* Coefficients as integers: a and b in ten-thousandths. Row = [weekly earnings less than (whole $, null = and over), a, b]; a = null: no tax. */
+const TAX_TABLES=[
+  {from:"2026-07-01",to:null,name:"Payments from 1 July 2026",src:"ATO Schedule 1, legislative instrument F2026L00716",noTfn:{R:47,F:45},scales:{
+    "1":[[188,1500,1500],[371,2084,110185],[515,1790,1066],[932,3227,741674],[2246,3200,716508],[3303,3900,2288816],[null,4700,4931893]],
+    "2":[[362,null,null],[538,1500,543462],[673,2500,1082135],[721,1700,543473],[865,1790,608377],[1282,3227,1851935],[2596,3200,1817319],[3653,3900,3634627],[null,4700,6557704]],
+    "3":[[2596,3000,3000],[3653,3700,1817308],[null,4500,4740385]],
+    "5":[[362,null,null],[721,1500,543462],[865,1590,608365],[1282,3027,1851923],[2596,3000,1817308],[3653,3700,3634615],[null,4500,6557692]],
+    "6":[[362,null,null],[721,1500,543462],[865,1590,608365],[908,3027,1851923],[1135,3527,2306135],[1282,3127,1851923],[2596,3100,1817308],[3653,3800,3634615],[null,4600,6557692]]}},
+  {from:"2024-07-01",to:"2026-06-30",name:"Payments 1 July 2024 – 30 June 2026",src:"ATO Schedule 1 (NAT 1004), 1 July 2024",noTfn:{R:47,F:45},scales:{
+    "1":[[150,1600,1600],[371,2117,77550],[515,1890,-6702],[932,3227,682367],[2246,3200,657202],[3303,3900,2229510],[null,4700,4872587]],
+    "2":[[361,null,null],[500,1600,578462],[625,2600,1078462],[721,1800,578462],[865,1890,643365],[1282,3227,1800385],[2596,3200,1765769],[3653,3900,3583077],[null,4700,6506154]],
+    "3":[[2596,3000,3000],[3653,3700,1817308],[null,4500,4739615]],
+    "5":[[361,null,null],[721,1600,578462],[865,1690,643365],[1282,3027,1800385],[2596,3000,1765769],[3653,3700,3583077],[null,4500,6506154]],
+    "6":[[361,null,null],[721,1600,578462],[843,1690,643365],[865,2190,1064577],[1053,3527,2221596],[1282,3127,1800385],[2596,3100,1765769],[3653,3800,3583077],[null,4600,6506154]]}}];
+const taxTableFor=iso=>TAX_TABLES.find(t=>iso>=t.from&&(t.to===null||iso<=t.to))||null;
+const coef=n=>(n<0?"−":"")+(Math.abs(n)/10000).toFixed(4);
+const hfd=n=>"$"+Number(n).toLocaleString("en-AU");
+/* Allowances the ATO says to pay without withholding, up to its limits. They stay in gross (W1). */
+const NO_WH={"al-meal":"overtime meal allowance up to the ATO's reasonable amount","al-car":"car allowance per km up to the ATO's cents-per-km rate"};
+/* The scale comes from the TFN declaration (step 2). */
+function taxScaleFor(e){const t=tfnCheck(e.tfn),mc=e.medicare||"none";
+  if(t.s!=="ok") return {code:e.resident?"4R":"4F",num:4,short:e.resident?"Scale 4 · no TFN, 47%":"Scale 4 · no TFN, 45%",name:e.resident?"Scale 4 · no TFN quoted, resident":"Scale 4 · no TFN quoted, foreign resident",
+    why:(t.s==="none"?`No TFN on the declaration, so tax is taken at the top rate (${e.resident?47:45}%) from every dollar.`:"The TFN fails the check-digit test, so it is treated as not quoted until it is fixed in step 2.")+(mc!=="none"?" The Medicare levy exemption is not used: Scales 5 and 6 need a valid TFN (and the tax-free threshold claimed).":"")};
+  if(!e.resident) return {code:"3",num:3,short:"Scale 3 · foreign resident",name:"Scale 3 · foreign resident",why:"Foreign residents pay tax from the first dollar, can't claim the tax-free threshold and don't pay the Medicare levy."+(e.tft?" Their tax-free threshold claim is ignored.":"")};
+  if(e.tft&&mc==="full") return {code:"5",num:5,short:"Scale 5 · full Medicare exemption",name:"Scale 5 · tax-free threshold + full Medicare levy exemption",why:"Resident claiming the tax-free threshold who is fully exempt from the 2% Medicare levy (Medicare levy variation declaration), so no levy is in the rates."};
+  if(e.tft&&mc==="half") return {code:"6",num:6,short:"Scale 6 · half Medicare exemption",name:"Scale 6 · tax-free threshold + half Medicare levy exemption",why:"Resident claiming the tax-free threshold who is exempt from half the Medicare levy (Medicare levy variation declaration)."};
+  const mcNote=mc!=="none"?" A Medicare levy exemption only changes the scale (to 5 or 6) when the tax-free threshold is claimed, so it doesn't apply here.":"";
+  return e.tft?{code:"2",num:2,short:"Scale 2 · tax-free threshold",name:"Scale 2 · tax-free threshold claimed",why:"Australian resident claiming the tax-free threshold from this employer. Pays the full Medicare levy."}
+    :{code:"1",num:1,short:"Scale 1 · no tax-free threshold",name:"Scale 1 · no tax-free threshold",why:"Australian resident not claiming the tax-free threshold here (usually a second job)."+mcNote};}
+const SCALE_INFO=[[1,"No tax-free threshold","Resident, e.g. a second job"],[2,"Tax-free threshold claimed","Resident, main job"],[3,"Foreign resident","Taxed from the first dollar"],[4,"No TFN given","47% resident · 45% foreign"],[5,"Full Medicare exemption","Threshold claimed, no levy"],[6,"Half Medicare exemption","Threshold claimed, half levy"]];
+function scaleGrid(sc,who){return `<div class="scl">${SCALE_INFO.map(([n,t,w])=>`<div class="${n===sc.num?"on":""}">${n===sc.num?`<em>${esc(who||"this employee")}</em>`:""}<b>Scale ${n}</b><span>${t}</span><small>${w}</small></div>`).join("")}</div>`;}
+function scaleBlockInner(e){const sc=taxScaleFor(e),first=(e.name||"Employee").split(" ")[0];
+  return `<h4>Tax scale from this declaration: <span style="color:var(--blue-dark)">Scale ${sc.num}</span></h4>${scaleGrid(sc,first)}<div class="msg ${sc.num===4?"warn":"info"}"><b>${esc(sc.name)}.</b> ${esc(sc.why)}</div>`;}
+function busDays(iso,n){const d=new Date(iso+"T00:00:00");while(n>0){d.setDate(d.getDate()+1);const w=d.getDay();if(w!==0&&w!==6)n--;}return d;}
+function quarterDue(iso){const y=+iso.slice(0,4),mo=+iso.slice(5,7),q=mo>=10?[y+1,0]:mo>=7?[y,9]:mo>=4?[y,6]:[y,3];const d=new Date(q[0],q[1],28),w=d.getDay();if(w===6)d.setDate(30);else if(w===0)d.setDate(29);return d;}
+function payg(e,c){
+  const S=state.settings,F={weekly:"W",fortnightly:"F",monthly:"M"}[S.freq]||"F",tbl=taxTableFor(S.pay||""),sc=taxScaleFor(e);
+  const noWh=c.all.filter(L=>NO_WH[L.k]&&L.amt>0),noWhAmt=r2(noWh.reduce((s,L)=>s+L.amt,0)),taxable=Math.max(0,r2(c.gross-noWhAmt));
+  const superPct=(S.pay||"")>="2025-07-01"?12:11.5,supC=Math.floor((Math.round(c.ote*100)*superPct*100+5000)/10000);
+  const p={ok:!!tbl,tbl,sc,F,noWh,noWhAmt,taxable,code4:sc.code[0]==="4",superPct,sup:supC/100,ppy:c.ppy,
+    superDue:(S.pay||"")>="2026-07-01"?busDays(S.pay,7):quarterDue(S.pay||"2026-01-01"),payday:(S.pay||"")>="2026-07-01"};
+  /* 1. weekly earnings in whole dollars (cents dropped) */
+  const cents=Math.round(taxable*100);let g=cents;p.adj33=false;
+  if(F==="W"){p.wk=Math.floor(cents/100);p.convText=`${m(taxable)} a week → drop the cents`;}
+  else if(F==="F"){p.wk=Math.floor(cents/200);p.convText=`${m(taxable)} ÷ 2 = ${m(cents/200)} a week → drop the cents`;}
+  else{if(cents%100===33){g=cents+1;p.adj33=true;}p.wk=Math.floor(g*3/1300);p.convText=`${m(g/100)} × 3 ÷ 13 = $${(g*3/1300/100).toFixed(2)} a week → drop the cents${p.adj33?" (1 cent added: pay ends in 33c)":""}`;}
+  /* 2. weekly tax */
+  if(!tbl){p.weekly=0;p.tax=0;}
+  else if(p.code4){p.rate=tbl.noTfn[sc.code==="4R"?"R":"F"];p.weekly=Math.floor(p.wk*p.rate/100);p.formulaText=`${p.rate}% × ${hfd(p.wk)} = $${(p.wk*p.rate/100).toFixed(2)} → drop the cents = ${hfd(p.weekly)}`;}
+  else{const rows=tbl.scales[sc.code];let i=rows.findIndex(r=>r[0]!==null&&p.wk<r[0]);if(i<0)i=rows.length-1;p.rows=rows;p.band=i;const row=rows[i];
+    if(row[1]===null){p.nil=true;p.weekly=0;p.formulaText=`Under ${hfd(rows[0][0])} a week on this scale: no tax`;}
+    else{p.a=row[1];p.b=row[2];const x=p.wk*100+99,y=row[1]*x-row[2]*100;p.y=y/1e6;p.ax=row[1]*x/1e6;p.weekly=Math.max(0,Math.floor((y+500000)/1e6));
+      p.formulaText=`${coef(p.a)} × ${p.wk}.99 ${p.b<0?"+":"−"} ${coef(Math.abs(p.b))} = ${p.y.toFixed(4)} → nearest dollar = ${hfd(p.weekly)}`;}}
+  /* 3. back to the pay period */
+  if(F==="W"){p.tax=p.weekly;p.backText="Weekly pay: the weekly tax is the tax";}
+  else if(F==="F"){p.tax=p.weekly*2;p.backText=`${hfd(p.weekly)} × 2 = ${hfd(p.tax)}`;}
+  else{p.tax=Math.floor((p.weekly*26+3)/6);p.backText=`${hfd(p.weekly)} × 13 ÷ 3 = $${(p.weekly*13/3).toFixed(2)} → nearest dollar = ${hfd(p.tax)}`;}
+  if(!tbl)p.tax=0;
+  p.net=r2(c.gross-p.tax);p.cost=r2(c.gross+p.sup);p.share=c.gross?Math.round(p.tax/c.gross*1000)/10:0;
+  p.yearTax=p.tax*c.ppy;p.yearGross=r2(c.gross*c.ppy);
+  return p;}
+
+function rateTable(p){if(!p.rows)return "";
+  return `<div class="table-wrap"><table class="table ratetbl"><thead><tr><th>Weekly earnings</th><th class="r">a</th><th class="r">b</th></tr></thead><tbody>${p.rows.map((r,i)=>{const lo=i?p.rows[i-1][0]:null;
+    return `<tr class="${i===p.band?"hit":""}"><td>${r[0]===null?hfd(lo)+" and over":"Less than "+hfd(r[0])}</td><td class="r num">${r[1]===null?"–":coef(r[1])}</td><td class="r num">${r[1]===null?"–":coef(r[2])}</td></tr>`;}).join("")}</tbody></table></div>`;}
+
+function taxPage(e,c){
+  const p=payg(e,c),S=state.settings,first=esc((e.name||"Employee").split(" ")[0]),conf=state.run&&state.run.confirmed[e.id],unit=S.freq.replace("ly","").replace("fortnight","fortnight");
+  const per={weekly:"week",fortnightly:"fortnight",monthly:"month"}[S.freq];
+  if(!p.ok) return pageCard(8,"Tax & net pay","PAYG tax needs the ATO tax table for the payment date.",`<div class="notice notice-amber" style="margin:0">No tax table for a payment date of ${df(addDays(S.pay,0),true)}. Choose a payment date on or after 1 July 2024.</div>`);
+  const ts=(n,t,inner)=>`<div class="tstep"><h5><i>${n}</i>${t}</h5>${inner}</div>`;
+  let steps=ts(1,`Pick the tax scale (1–6): ${first} is on Scale ${p.sc.num}`,scaleGrid(p.sc,first)+`<div class="row"><span>${esc(p.sc.name)}<div class="f">TFN ${maskTfn(e.tfn)} · ${e.resident?"resident":"foreign resident"} · tax-free threshold ${e.tft?"claimed":"not claimed"}</div></span><b><button class="btn-link" type="button" data-goto="2">Change in step 2</button></b></div><div class="msg ${p.code4?"warn":"info"}">${esc(p.sc.why)}</div>`);
+  steps+=ts(2,"Work out the taxable pay",`<div class="row"><span>Gross pay (step 7)</span><b>${m(c.gross)}</b></div>${p.noWh.map(L=>`<div class="row"><span>Less: ${esc(L.l)}<div class="f">${esc(NO_WH[L.k])}: no tax withheld</div></span><b>− ${m(L.amt)}</b></div>`).join("")}<div class="row"><span><b style="color:var(--ink)">Taxable pay</b></span><b>${m(p.taxable)}</b></div>`);
+  steps+=ts(3,"Turn it into weekly earnings",`<div class="fx">${esc(p.convText)} → <b>${hfd(p.wk)}</b>${p.code4?"":` → add 99 cents → <b>x = ${p.wk}.99</b>`}</div>`);
+  if(p.code4) steps+=ts(4,`No TFN: take ${p.rate}% of every dollar`,`<div class="fx"><b>${esc(p.formulaText)}</b> a week</div><p class="muted small" style="margin:0">No tax-free threshold and no formula until a valid TFN is given.</p>`);
+  else steps+=ts(4,`Find the row for ${hfd(p.wk)} a week`,rateTable(p)+`<p class="muted small" style="margin:0">${esc(p.tbl.name)} · ${esc(p.tbl.src)}</p>`)+
+    ts(5,p.nil?"Nothing to withhold":"Apply y = a × x − b",`<div class="fx"><b>${esc(p.formulaText)}</b>${p.nil?"":" a week"}</div>`);
+  if(p.F!=="W") steps+=ts(p.code4?5:6,`Turn it back into a ${per}ly amount`,`<div class="fx"><b>${esc(p.backText)}</b></div>`);
+  const right=`<div class="row"><span>Gross pay</span><b>${m(c.gross)}</b></div>
+    <div class="row"><span>PAYG tax withheld</span><b style="color:var(--red)">− ${m(p.tax)}</b></div>
+    <div class="row" style="border-top:2px solid var(--ink);padding-top:8px"><span><b style="color:var(--ink)">Net pay to ${first}</b><div class="f">${m(c.gross)} − ${m(p.tax)}</div></span><b style="font-size:17px">${m(p.net)}</b></div>
+    <div class="row"><span>Tax as a share of gross</span><b>${p.share}%</b></div>
+    <h4 style="margin-top:10px">Paid by the employer on top</h4>
+    <div class="row"><span>Super ${p.superPct}% of OTE<div class="f">${m(c.ote)} × ${p.superPct}%</div></span><b style="color:var(--green)">${m(p.sup)}</b></div>
+    <div class="row"><span>Super due to the fund</span><b>${df(p.superDue,true)}</b></div>
+    <div class="row"><span>Cost to the employer<div class="f">gross ${m(c.gross)} + super ${m(p.sup)}</div></span><b>${m(p.cost)}</b></div>
+    <h4 style="margin-top:10px">If every pay this year were like this one</h4>
+    <div class="row"><span>Tax for the year<div class="f">${m(p.tax)} × ${c.ppy} pays</div></span><b>${m(p.yearTax)}</b></div>
+    <div class="row"><span>Gross for the year<div class="f">${m(c.gross)} × ${c.ppy} pays</div></span><b>${m(p.yearGross)}</b></div>
+    ${e.help?`<div class="msg warn">${first} has a HELP / study loan. Extra tax for the loan (Schedule 8) is withheld on top of this, and this prototype doesn't add it yet.</div>`:""}
+    ${c.bonuses&&c.bonuses.length?`<div class="msg info">The bonus is added to this pay and taxed with it. The ATO's Schedule 5 methods for bonuses are not used here.</div>`:""}
+    <div class="msg info">Withholding is a prepayment. ${first}'s real tax is settled in their tax return after 30 June.</div>`;
+  const prog=runEmps().map(x=>{const cx=compute(x),px=payg(x,cx),s=stepStates(x,cx);return `<tr class="emprow ${x.id===e.id?"sel":""}" data-sel="${x.id}" tabindex="0" style="cursor:pointer"><td><div class="name-cell">${avatar(x.name,26)}${esc(x.name)}</div></td><td class="r num">${doneCount(s)}/${NS}</td><td class="r num">${m(cx.gross)}</td><td class="small">${esc(px.sc.short)}</td><td class="r num" style="color:var(--red)">${m(px.tax)}</td><td class="r num">${m(px.net)}</td><td>${state.run.confirmed[x.id]?'<span class="badge badge-green">Confirmed</span>':'<span class="badge badge-grey">In progress</span>'}</td></tr>`;}).join("");
+  const iss=issuesFor(e,c);
+  return `<div class="card"><div class="card-body"><div class="page-title" style="margin-bottom:16px"><div><h2>Step 8 · Tax & net pay</h2><p>PAYG tax on ${first}'s pay, worked out with the ATO's Schedule 1 formula. The TFN declaration from step 2 picks the scale. Super is paid on top and doesn't come out of the pay.</p></div>${conf?'<span class="badge badge-green">Confirmed</span>':'<span class="badge badge-grey">Not confirmed</span>'}</div>
+    <div class="two-col"><div class="explain"><h4>How ${first}'s tax is worked out</h4>${steps}</div><div class="explain"><h4>Payslip</h4>${right}</div></div></div>
+    <div class="slipsum"><div class="g"><span>Gross pay</span><strong class="num">${m(c.gross)}</strong></div><div class="t"><span>PAYG tax</span><strong class="num">${m(p.tax)}</strong></div><div class="s"><span>Net pay</span><strong class="num">${m(p.net)}</strong></div></div></div>
+    ${iss.length?`<div class="notice notice-amber" style="margin:0"><strong>Check before confirming</strong><ul>${iss.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`:'<div class="notice notice-blue" style="margin:0">All checks passed for this employee.</div>'}
+    <div class="card"><div class="card-body" style="padding-bottom:6px"><h3 style="font-size:15px">Pay run: tax for each employee</h3></div><div class="table-wrap"><table class="table"><thead><tr><th>Employee</th><th class="r">Steps</th><th class="r">Gross</th><th>Tax scale</th><th class="r">PAYG tax</th><th class="r">Net pay</th><th>Status</th></tr></thead><tbody>${prog}</tbody></table></div></div>`;
+}
+
+/* Formula breakdown for the side panel: shows x, the a and b row, and every line of y = a × x − b */
+function formulaBox(e,c,p){if(!p.ok)return "";
+  const first=esc((e.name||"Employee").split(" ")[0]),per={W:"week",F:"fortnight",M:"month"}[p.F];
+  const C=(k,v,f,cls="")=>`<div class="fxb-c ${cls}"><span>${k}${f?`<small>${f}</small>`:""}</span><span>${v}</span></div>`;
+  const S=(n,t)=>`<div class="fxb-s"><i>${n}</i>${t}</div>`;
+  const xs=w=>w.toLocaleString("en-AU")+".99";
+  const back=n=>p.F==="W"?"":S(n,`Turn it into a ${per}ly amount`)+C(p.F==="F"?`${hfd(p.weekly)} × 2 weeks`:`${hfd(p.weekly)} × 13 ÷ 3`,hfd(p.tax),p.F==="M"?`= $${(p.weekly*13/3).toFixed(2)}, to the nearest dollar`:"");
+  let h=`<div class="fxb"><div class="fxb-h">Which tax scale? <span>${first} is on Scale ${p.sc.num}</span></div>${scaleGrid(p.sc,first)}<div class="fxb-leg"><div>${esc(p.sc.why)}</div></div></div><div class="fxb">`;
+  if(p.code4){
+    const alt=payg(Object.assign({},e,{tfn:"123456782"}),c);
+    h+=`<div class="fxb-h">How ${first}'s tax is worked out</div><div class="fxb-eq">tax = ${p.rate}% × weekly earnings</div>
+      <div class="fxb-leg"><div>No valid TFN, so the ATO formula (with a and b) is <b>not</b> used. Every dollar is taxed at the top rate of ${p.rate}%.</div></div>`+
+      S(1,"Weekly earnings")+C("Taxable pay "+m(p.taxable),hfd(p.wk),esc(p.convText))+
+      S(2,`Take ${p.rate}%`)+C(`${p.rate}% × ${hfd(p.wk)}`,"$"+(p.wk*p.rate/100).toFixed(2))+C("Drop the cents",hfd(p.weekly)+" a week")+
+      back(3)+C(`PAYG tax this ${per}`,m(p.tax),"","fxb-res");
+    if(alt.ok&&!alt.code4) h+=`<div class="fxb-note"><b>With a valid TFN</b> (${esc(alt.sc.short)}) the formula would be used: x = ${xs(alt.wk)}, a = ${alt.nil?"–":coef(alt.a)}, b = ${alt.nil?"–":coef(alt.b)} → ${alt.nil?"no tax":`${coef(alt.a)} × ${xs(alt.wk)} − ${coef(alt.b)} = ${alt.y.toFixed(4)} → ${hfd(alt.weekly)} a week`} → <b>${m(alt.tax)}</b> tax instead of ${m(p.tax)}.</div>`;
+  } else {
+    h+=`<div class="fxb-h">How ${first}'s tax is worked out</div><div class="fxb-eq">y = a × x − b</div>
+      <div class="fxb-leg"><div><b>x</b> weekly earnings, cents dropped, plus 99 cents</div><div><b>a</b> the tax rate for ${first}'s earnings row</div><div><b>b</b> an amount taken off, so the lower dollars are taxed less</div><div><b>y</b> the tax for one week</div></div>`+
+      S(1,"Find x")+C("Taxable pay "+m(p.taxable),hfd(p.wk),esc(p.convText))+C(`${hfd(p.wk)} + 99 cents`,"x = "+xs(p.wk))+
+      S(2,`Find a and b · ${esc(p.sc.short)}`)+rateTable(p)+
+      (p.nil?C(`${hfd(p.wk)} a week is under ${hfd(p.rows[0][0])}`,"no tax"):
+        `<div class="fxb-ab"><div><small>x</small><b>${xs(p.wk)}</b></div><div><small>a</small><b>${coef(p.a)}</b></div><div><small>b</small><b>${coef(p.b)}</b></div></div>`+
+        S(3,"Put the numbers in")+C("y = a × x − b",`${coef(p.a)} × ${xs(p.wk)} ${p.b<0?"+":"−"} ${coef(Math.abs(p.b))}`)+
+        C("a × x",p.ax.toFixed(4),`${coef(p.a)} × ${xs(p.wk)}`)+C(p.b<0?"+ b":"− b",p.y.toFixed(4),`${p.ax.toFixed(4)} ${p.b<0?"+":"−"} ${coef(Math.abs(p.b))}`)+
+        C("Round to the nearest dollar",hfd(p.weekly)+" a week",`${p.y.toFixed(4)} → ${hfd(p.weekly)}`))+
+      back(p.nil?3:4)+C(`PAYG tax this ${per}`,m(p.tax),"","fxb-res");
+  }
+  return h+`</div>`;}
+
+/* Calculation panel: steps 6–8 after the super split */
+function taxCalcSteps(e,c,stepx,row){const p=payg(e,c),first=esc((e.name||"Employee").split(" ")[0]);
+  if(!p.ok) return stepx(6,"PAYG tax","No ATO tax table for this payment date. Choose one on or after 1 July 2024.","");
+  const s6=stepx(6,"Pick the scale and taxable pay",`From ${first}'s TFN declaration: ${esc(p.sc.name)}.`,
+    `<div class="cx-box">${row("Gross pay","",m(c.gross))}${p.noWh.map(L=>row("Less: "+esc(L.l),"no tax withheld (ATO limit)","− "+m(L.amt),"no")).join("")}${row("Taxable pay","",m(p.taxable),"res")}</div><div class="cx-note ${p.code4?"warn":"info"}">${esc(p.sc.why)}</div>`);
+  const s7=stepx(7,"Work out the PAYG tax",p.code4?`No valid TFN, so ${p.rate}% of the weekly earnings.`:"ATO Schedule 1 formula on the weekly earnings: y = a × x − b.",
+    formulaBox(e,c,p));
+  const s8=stepx(8,"Net pay and super",`What ${first} takes home, and what the employer pays on top.`,
+    `<div class="cx-box">${row("Gross pay","",m(c.gross))}${row("Less: PAYG tax","","− "+m(p.tax),"no")}${row("Net pay",`${m(c.gross)} − ${m(p.tax)}`,m(p.net),"res")}</div>
+    <div class="cx-box" style="margin-top:8px">${row(`Super ${p.superPct}% of OTE`,`${m(c.ote)} × ${p.superPct}% · due ${df(p.superDue)}`,m(p.sup),"yes")}${row("Cost to the employer",`${m(c.gross)} + ${m(p.sup)}`,m(p.cost))}</div>
+    ${e.help?'<div class="cx-note warn">HELP / study loan: extra withholding (Schedule 8) isn\'t added yet.</div>':""}`);
+  return s6+s7+s8;}
 
 renderAll();
 /* ---------- Flow panel follows the current step ---------- */

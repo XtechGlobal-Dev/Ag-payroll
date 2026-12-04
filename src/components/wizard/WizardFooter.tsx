@@ -1,6 +1,6 @@
 "use client";
 
-import { runEmployees, WIZARD_STEPS } from "@server/payroll";
+import { runEmployees, STEP_COUNT, WIZARD_STEPS } from "@server/payroll";
 import { scrollToTop, usePayroll } from "@/state/PayrollProvider";
 import { back, next, selectedEmployee } from "@/state/transitions";
 
@@ -11,17 +11,17 @@ export function WizardFooter() {
   const s = state.step;
 
   let nextLabel: string;
-  if (s < 7) nextLabel = `Next: ${WIZARD_STEPS[s].t} ›`;
+  if (s < STEP_COUNT) nextLabel = `Next: ${WIZARD_STEPS[s].t} ›`;
   else {
     const left = runEmployees(state).filter((x) => x.id !== e.id && !state.run?.confirmed[x.id]);
-    nextLabel = left.length ? `Confirm gross & next employee (${left[0].name.split(" ")[0]}) ›` : "Confirm gross & finish pay run ›";
+    nextLabel = left.length ? `Confirm pay & next employee (${left[0].name.split(" ")[0]}) ›` : "Confirm pay & finish pay run ›";
   }
 
   return (
     <div className="wizfoot">
       <div className="in px">
         <span className="info">
-          <b>{e.name}</b> · Step <b>{s}</b> of 7 · {WIZARD_STEPS[s - 1].t}
+          <b>{e.name}</b> · Step <b>{s}</b> of {STEP_COUNT} · {WIZARD_STEPS[s - 1].t}
         </span>
         <span className="grow" />
         <button
@@ -32,9 +32,9 @@ export function WizardFooter() {
             if (s > 1) scrollToTop();
           }}
         >
-          {s === 1 ? "‹ Pay run overview" : "‹ Back"}
+          {s === 1 ? "‹ Pay runs" : "‹ Back"}
         </button>
-        {!(readOnly && s === 7) && (
+        {!(readOnly && s === STEP_COUNT) && (
           <button
             className="btn btn-primary"
             type="button"

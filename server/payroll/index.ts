@@ -5,6 +5,8 @@ export * from "./award";
 export * from "./tfn";
 export * from "./dates";
 export * from "./engine";
+export * from "./tax-tables";
+export * from "./payg";
 export * from "./sample-data";
 export * from "./state";
 export * from "./dashboard";

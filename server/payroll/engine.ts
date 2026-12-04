@@ -339,7 +339,7 @@ export function issuesFor(e: Employee, c: Computation): string[] {
 export const employeeState = (e: Employee, c: Computation): EmployeeStatus =>
   issuesFor(e, c).length ? (statusOf(c) === "bad" || tfnCheck(e.tfn).s === "bad" ? "bad" : "warn") : "ok";
 
-/** Status of the seven wizard steps for one employee. */
+/** Status of the eight wizard steps for one employee. */
 export function stepStates(e: Employee, c: Computation, run: PayRun | null): StepState[] {
   const t = tfnCheck(e.tfn);
   const conf = !!(run && run.confirmed[e.id]);
@@ -351,7 +351,8 @@ export function stepStates(e: Employee, c: Computation, run: PayRun | null): Ste
     c.base > 0 && (c.cas || c.hpw > 0) ? "done" : "todo",
     hasEarn || c.paidL > 0 ? "done" : "todo",
     c.cas ? (c.all.length ? "done" : "todo") : statusOf(c) === "ok" ? "done" : "warn",
-    conf ? "done" : "todo",
+    c.gross > 0 ? "done" : "todo",
+    conf ? "done" : t.s === "ok" ? "todo" : "warn",
   ];
 }
 

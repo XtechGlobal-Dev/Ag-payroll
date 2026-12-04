@@ -1,36 +1,61 @@
+import type { ReactNode } from "react";
 import type { SessionUser } from "@server/auth/dal";
-import { SessionWatch } from "./SessionWatch";
-import { Sidebar } from "./Sidebar";
-import { Topbar } from "./Topbar";
 import { menuUser } from "./menu-user";
+import { shellNav } from "./shell-data";
+import { TopNav } from "./TopNav";
 
-/** Edge-to-edge shell for the dashboards and admin pages: navy side nav | top bar + grey work area. */
-export function AppShell({
+/**
+ * The artifact's page frame for the signed-in pages that aren't the pay run screen (businesses, admin, a
+ * business's home and its employees): top bar, page header (crumbs, title, sub line, actions), then the
+ * page's cards in the container. Accountant Genie's theme.
+ */
+export async function AppShell({
   user,
-  orgId,
+  org,
   active,
   title,
+  crumbs,
+  sub,
+  actions,
   alerts,
   alertsLabel,
   children,
 }: {
   user: SessionUser;
   /** The business being worked on; none on the firm's home and admin pages. */
-  orgId?: string;
+  org?: { id: string; name: string };
+  /** Href of this page (highlights the tab). */
   active: string;
-  title: string;
+  title: ReactNode;
+  crumbs?: ReactNode;
+  sub?: ReactNode;
+  actions?: ReactNode;
   alerts?: number;
   alertsLabel?: string;
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
+  const nav = await shellNav(user, active, org);
   return (
-    <div className="shell two">
-      <Sidebar orgId={orgId} staff={user.staff} active={active} />
-      <div className="mainwrap">
-        <Topbar title={title} alerts={alerts} alertsLabel={alertsLabel} user={menuUser(user)} />
-        <main className="workarea">{children}</main>
+    <div className="appframe">
+      <TopNav nav={nav} user={menuUser(user)} alerts={alerts} alertsLabel={alertsLabel} />
+      <div className="page-header">
+        <div className="page-header-inner px">
+          <div>
+            {crumbs && <div className="crumbs">{crumbs}</div>}
+            <h1>{title}</h1>
+            {sub && <div className="page-sub">{sub}</div>}
+          </div>
+          {actions && <div className="page-actions">{actions}</div>}
+        </div>
       </div>
-      <SessionWatch userId={user.id} />
+      <main className="container px">{children}</main>
     </div>
   );
+}
+
+/** Whose business this is, for the sub line: the firm, archived, or seen as Accountant Genie staff. */
+export function orgNote(a: { viaStaff: boolean; archived: boolean; firmName: string }): string {
+  if (a.viaStaff) return `${a.firmName || "Another firm"} · seen as Accountant Genie staff`;
+  if (a.archived) return `Archived in Accountant Genie · ${a.firmName}`;
+  return `Client of ${a.firmName}`;
 }

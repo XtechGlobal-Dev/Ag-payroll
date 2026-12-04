@@ -16,7 +16,10 @@ function statusOf(o: OrganisationListItem): keyof typeof STATUS {
 
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" });
 
-/** The businesses list: name and ABN from Accountant Genie, payroll progress from Payroll. */
+/**
+ * The businesses list: name and ABN from Accountant Genie, payroll progress from Payroll. The whole row opens the
+ * business (its name link is stretched over the row); the Employees and payroll buttons sit above it.
+ */
 export function BusinessTable({ items, showFirm = false, viewOnly = false }: { items: OrganisationListItem[]; showFirm?: boolean; viewOnly?: boolean }) {
   return (
     <div className="table-wrap">
@@ -37,7 +40,7 @@ export function BusinessTable({ items, showFirm = false, viewOnly = false }: { i
           {items.map((o) => {
             const s = STATUS[statusOf(o)];
             return (
-              <tr key={o.id}>
+              <tr key={o.id} className="bizrow">
                 <td>
                   <Link href={`/o/${o.id}`} className="rowlink">
                     {o.name}

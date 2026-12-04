@@ -1,18 +1,18 @@
 import type { SessionUser } from "@server/auth/dal";
 import type { OrgAccess } from "@server/auth/access";
 import Link from "next/link";
-import { hours, money, type EmployeeSummary, type Roster, type RunSummary } from "@server/payroll";
+import { hours, money, STEP_COUNT, type EmployeeSummary, type Roster, type RunSummary } from "@server/payroll";
 import { ActiveEmployees } from "@/components/dashboard/ActiveEmployees";
 import { DotColumns, EarningsChart, EarningsLegend, Ring, StepDots } from "@/components/dashboard/charts";
 import { BigMoney, CardHead, StatTile } from "@/components/dashboard/parts";
-import { AppShell } from "@/components/shell/AppShell";
+import { AppShell, orgNote } from "@/components/shell/AppShell";
 import { Avatar, StatusPill } from "@/components/ui/badges";
-import { CalendarIcon, ClockIcon, SparkIcon, WalletIcon } from "@/components/ui/icons";
+import { CalendarIcon, SparkIcon, WalletIcon } from "@/components/ui/icons";
 
 const RUN_BADGE = {
   none: { cls: "badge-grey", label: "Preview, no pay run yet" },
   draft: { cls: "badge-blue", label: "Draft pay run" },
-  gross: { cls: "badge-green", label: "Gross pay confirmed" },
+  gross: { cls: "badge-green", label: "Pay run confirmed" },
 } as const;
 
 const pct = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 1000) / 10 : 0);
@@ -28,7 +28,17 @@ export function CompanyDashboard({ user, org, run, roster }: { user: SessionUser
   const hrs = (v: number) => `${hours(v)} h`;
 
   return (
-    <AppShell user={user} orgId={org.id} active={base} title={org.name} alerts={run.attention} alertsLabel="Employees need attention">
+    <AppShell
+      user={user}
+      org={{ id: org.id, name: org.name }}
+      active={base}
+      crumbs={<>{org.name} › <b>Home</b></>}
+      title={org.name}
+      sub={orgNote(org)}
+      actions={org.canEdit ? undefined : <span className="badge badge-amber">View only</span>}
+      alerts={run.attention}
+      alertsLabel="Employees need attention"
+    >
       <div className="dash">
         <div className="dash-main">
           {/* Hero: gross pay + breakdown chart */}
@@ -72,7 +82,7 @@ export function CompanyDashboard({ user, org, run, roster }: { user: SessionUser
               href={payrollHref}
               value={employees.length}
               note={`${run.ready} ready · ${run.attention} to review`}
-              chart={<DotColumns items={dotItems((e) => e.stepsDone)} color="var(--series-1)" format={(v) => `${v} of 7 steps`} />}
+              chart={<DotColumns items={dotItems((e) => e.stepsDone)} color="var(--series-1)" format={(v) => `${v} of ${STEP_COUNT} steps`} />}
             />
             <StatTile
               label="Hours worked"
@@ -128,11 +138,11 @@ export function CompanyDashboard({ user, org, run, roster }: { user: SessionUser
                     <span className="dlist-main">
                       <b>{e.name}</b>
                       <small>
-                        {e.stepsDone} of 7 steps {e.steps.includes("warn") ? "· has checks" : ""}
+                        {e.stepsDone} of {STEP_COUNT} steps {e.steps.includes("warn") ? "· has checks" : ""}
                       </small>
                     </span>
                     <span className="dlist-val">
-                      <small className="num">{Math.round((e.stepsDone / 7) * 100)}%</small>
+                      <small className="num">{Math.round((e.stepsDone / STEP_COUNT) * 100)}%</small>
                       <StepDots steps={e.steps} />
                     </span>
                   </li>
@@ -232,12 +242,20 @@ export function CompanyDashboard({ user, org, run, roster }: { user: SessionUser
                 <dd>General Retail 2020</dd>
               </div>
               <div>
-                <dt>Next step</dt>
-                <dd>
-                  <span className="badge badge-grey">
-                    <ClockIcon /> PAYG tax
-                  </span>
+                <dt>PAYG tax (W2)</dt>
+                <dd className="num" style={{ color: "var(--red)" }}>
+                  {money(totals.tax)}
                 </dd>
+              </div>
+              <div>
+                <dt>Super (on top)</dt>
+                <dd className="num" style={{ color: "var(--green)" }}>
+                  {money(totals.sup)}
+                </dd>
+              </div>
+              <div>
+                <dt>Net pay</dt>
+                <dd className="num">{money(totals.net)}</dd>
               </div>
             </dl>
           </section>

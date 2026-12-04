@@ -1,9 +1,11 @@
 import type { ReactNode } from "react";
-import { hours, money, r2, sumAmounts, type Computation, type Employee, type PayLine, type PayFrequency } from "@server/payroll";
+import { formatDate, hours, money, r2, sumAmounts, type Computation, type Employee, type PayLine, type PayFrequency, type Payg, type Settings } from "@server/payroll";
+import { FormulaBox } from "@/components/tax/TaxParts";
 
-/** Calculation view: five plain steps, always open. */
-export function CalcView({ e, c, freq }: { e: Employee; c: Computation; freq: PayFrequency }) {
+/** Calculation view: eight plain steps, always open (steps 6–8: tax, net pay and super). */
+export function CalcView({ e, c, p, settings }: { e: Employee; c: Computation; p: Payg; settings: Settings }) {
   const first = (e.name || "Employee").split(" ")[0];
+  const freq = settings.freq;
 
   return (
     <div className="cx">
@@ -29,11 +31,43 @@ export function CalcView({ e, c, freq }: { e: Employee; c: Computation; freq: Pa
           <Row k="Less: no super" f={c.nonOte ? "overtime, expense allowances, overtime-only bonus" : "nothing this period"} v={"− " + money(c.nonOte)} cls="no" />
           <Row k="Super applies on (OTE)" f={`${money(c.gross)} − ${money(c.nonOte)}`} v={money(c.ote)} cls="res yes" />
         </div>
-        <div className="cx-note info">
-          Next module: super = 12% of {money(c.ote)}, and PAYG tax on {money(c.gross)}.
-        </div>
       </Step>
+      <TaxSteps e={e} c={c} p={p} settings={settings} first={first} />
     </div>
+  );
+}
+
+/** Steps 6–8 after the super split: scale and taxable pay, the PAYG formula, net pay and super (artifact `taxCalcSteps`). */
+function TaxSteps({ e, c, p, settings, first }: { e: Employee; c: Computation; p: Payg; settings: Settings; first: string }) {
+  if (!p.ok) return <Step n={6} t="PAYG tax" d="No ATO tax table for this payment date. Choose one on or after 1 July 2024." />;
+  return (
+    <>
+      <Step n={6} t="Pick the scale and taxable pay" d={`From ${first}'s TFN declaration: ${p.sc.name}.`}>
+        <div className="cx-box">
+          <Row k="Gross pay" v={money(c.gross)} />
+          {p.noWh.map((L) => (
+            <Row key={L.k} k={"Less: " + L.l} f="no tax withheld (ATO limit)" v={"− " + money(L.amt)} cls="no" />
+          ))}
+          <Row k="Taxable pay" v={money(p.taxable)} cls="res" />
+        </div>
+        <div className={`cx-note ${p.code4 ? "warn" : "info"}`}>{p.sc.why}</div>
+      </Step>
+      <Step n={7} t="Work out the PAYG tax" d={p.code4 ? `No valid TFN, so ${p.rate}% of the pay, cents ignored.` : "ATO Schedule 1 formula on the weekly earnings: y = a × x − b."}>
+        <FormulaBox e={e} c={c} p={p} settings={settings} />
+      </Step>
+      <Step n={8} t="Net pay and super" d={`What ${first} takes home, and what the employer pays on top.`}>
+        <div className="cx-box">
+          <Row k="Gross pay" v={money(c.gross)} />
+          <Row k="Less: PAYG tax" v={"− " + money(p.tax)} cls="no" />
+          <Row k="Net pay" f={`${money(c.gross)} − ${money(p.tax)}`} v={money(p.net)} cls="res" />
+        </div>
+        <div className="cx-box" style={{ marginTop: 8 }}>
+          <Row k={`Super ${p.superPct}% of OTE`} f={`${money(c.ote)} × ${p.superPct}% · due ${formatDate(p.superDue)}`} v={money(p.sup)} cls="yes" />
+          <Row k="Cost to the employer" f={`${money(c.gross)} + ${money(p.sup)}`} v={money(p.cost)} />
+        </div>
+        {e.help && <div className="cx-note warn">HELP / study loan: extra withholding (Schedule 8) isn&apos;t added yet.</div>}
+      </Step>
+    </>
   );
 }
 
@@ -145,7 +179,7 @@ function GrossStep({ c }: { c: Computation }) {
   );
 }
 
-function Step({ n, t, d, children }: { n: number; t: string; d: string; children: ReactNode }) {
+function Step({ n, t, d, children }: { n: number; t: string; d: string; children?: ReactNode }) {
   return (
     <div className="cx-step">
       <span className="cx-n">{n}</span>

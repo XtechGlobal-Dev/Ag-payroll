@@ -1,8 +1,9 @@
 /** Dashboard figures for one pay run. Pure: built only from the engine, so the numbers match the pay run screen. */
-import { EMPLOYMENT_TYPE_NAME } from "./award";
+import { EMPLOYMENT_TYPE_NAME, STEP_COUNT } from "./award";
 import { addDays, formatDate, shortRange } from "./dates";
 import { compute, doneCount, employeeState, issuesFor, listEmployees, stepStates } from "./engine";
 import { cap, r2 } from "./format";
+import { payg } from "./payg";
 import type { AppState, EmployeeStatus, PayFrequency, StepState } from "./types";
 
 export type PayPart = "ordinary" | "penalty" | "overtime" | "other";
@@ -23,6 +24,10 @@ export interface EmployeeSummary {
   basisLabel: string;
   gross: number;
   ote: number;
+  /** Step 8: PAYG tax, net pay and super on top (0 tax when there is no tax table for the pay date). */
+  tax: number;
+  net: number;
+  sup: number;
   workedHours: number;
   leaveHours: number;
   otHours: number;
@@ -41,7 +46,7 @@ export interface RunSummary {
   periodLabel: string;
   payDateLabel: string;
   employees: EmployeeSummary[];
-  totals: { gross: number; ote: number; nonOte: number; workedHours: number; leaveHours: number; otHours: number; otAmount: number; parts: Record<PayPart, number> };
+  totals: { gross: number; ote: number; nonOte: number; tax: number; net: number; sup: number; workedHours: number; leaveHours: number; otHours: number; otAmount: number; parts: Record<PayPart, number> };
   /** Wizard steps done across everyone in the run, 0–100. */
   readiness: number;
   ready: number;
@@ -54,6 +59,7 @@ const round1 = (x: number) => Math.round(x * 100) / 100;
 export function summariseRun(state: AppState): RunSummary {
   const employees: EmployeeSummary[] = listEmployees(state).map((e) => {
     const c = compute(e, state.settings);
+    const p = payg(e, c, state.settings);
     const parts = zeroParts();
     let workedHours = 0;
     let leaveHours = 0;
@@ -84,6 +90,9 @@ export function summariseRun(state: AppState): RunSummary {
       basisLabel: e.basis === "salary" ? "Salary" : "Hourly",
       gross: c.gross,
       ote: c.ote,
+      tax: p.tax,
+      net: p.net,
+      sup: p.sup,
       workedHours: round1(workedHours),
       leaveHours: round1(leaveHours),
       otHours: round1(c.otH),
@@ -100,7 +109,7 @@ export function summariseRun(state: AppState): RunSummary {
   for (const p of PAY_PARTS) parts[p.key] = sum((x) => x.parts[p.key]);
   const gross = sum((x) => x.gross);
   const ote = sum((x) => x.ote);
-  const totalSteps = employees.length * 7;
+  const totalSteps = employees.length * STEP_COUNT;
 
   return {
     hasRun: !!state.run,
@@ -114,6 +123,9 @@ export function summariseRun(state: AppState): RunSummary {
       gross,
       ote,
       nonOte: r2(gross - ote),
+      tax: sum((x) => x.tax),
+      net: sum((x) => x.net),
+      sup: sum((x) => x.sup),
       workedHours: round1(employees.reduce((s, x) => s + x.workedHours, 0)),
       leaveHours: round1(employees.reduce((s, x) => s + x.leaveHours, 0)),
       otHours: round1(employees.reduce((s, x) => s + x.otHours, 0)),
