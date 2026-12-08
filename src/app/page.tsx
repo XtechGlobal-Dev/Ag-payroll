@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
 import { getSession, requireUser } from "@server/auth/dal";
-import { AgApiError, AgUnavailable } from "@server/auth/oidc";
-import { listFirmOrganisations, syncOrganisations } from "@server/store/org-store";
-import { BusinessTable } from "@/components/dashboard/BusinessTable";
-import { CardHead } from "@/components/dashboard/parts";
+import { lastOrganisationsSync, listFirmOrganisations, syncOrganisations, syncProblemText } from "@server/store/org-store";
+import { BusinessDirectory } from "@/components/dashboard/BusinessDirectory";
+import { businessRows } from "@/components/dashboard/business-rows";
 import { AppShell } from "@/components/shell/AppShell";
-import { BuildingIcon } from "@/components/ui/icons";
+import { refreshBusinessesAction } from "./business-actions";
 
 export const metadata: Metadata = { title: "Businesses" };
 export const dynamic = "force-dynamic";
@@ -24,42 +23,43 @@ export default async function FirmHomePage() {
     await syncOrganisations(session);
   } catch (error) {
     console.error("[payroll] business sync failed", error);
-    syncProblem =
-      error instanceof AgUnavailable
-        ? "Accountant Genie can't be reached right now, so this list may be out of date."
-        : error instanceof AgApiError && error.status === 403
-          ? "Your Accountant Genie role can't read the firm's businesses."
-          : "The list couldn't be refreshed from Accountant Genie, so it may be out of date.";
+    syncProblem = syncProblemText(error);
   }
-  const items = await listFirmOrganisations(user.firmId);
+  const [items, syncedAt] = await Promise.all([listFirmOrganisations(user.firmId), lastOrganisationsSync(user.firmId)]);
   const active = items.filter((o) => !o.archived);
   const archived = items.filter((o) => o.archived);
 
+  const employees = active.reduce((n, o) => n + o.employees, 0);
+
   return (
-    <AppShell user={user} active="/" crumbs={<>Payroll › <b>Businesses</b></>} title="Businesses" sub={user.firmName || undefined}>
-      <div className="pagecol">
-        {syncProblem && <div className="msg warn">! {syncProblem}</div>}
-        {user.readOnly && <div className="msg info">You can look at payroll but not change it (view only in Accountant Genie).</div>}
-        <section className="dcard">
-          <CardHead title="Businesses" icon={<BuildingIcon />} extra={<span className="badge badge-blue num">{active.length}</span>} />
-          <p className="dcard-text">
-            Your firm&apos;s businesses from Accountant Genie. Open one to add its employees and run its payroll. To add or rename a business, do it in{" "}
-            {AG_URL ? <a href={`${AG_URL}/clients`}>Accountant Genie</a> : "Accountant Genie"}; it appears here within a few minutes.
-          </p>
-          {active.length ? (
-            <BusinessTable items={active} viewOnly={user.readOnly} />
+    <AppShell user={user} active="/" bare>
+      <BusinessDirectory
+        title="Businesses"
+        sub={
+          active.length ? (
+            <>
+              {user.firmName ? `${user.firmName} runs payroll for` : "Payroll for"} <b>{active.length === 1 ? "1 business" : `${active.length} businesses`}</b> with{" "}
+              <b>{employees === 1 ? "1 employee" : `${employees} employees`}</b>.
+            </>
           ) : (
-            <p className="dcard-text">No businesses yet. Add one in Accountant Genie first.</p>
-          )}
-        </section>
-        {archived.length > 0 && (
-          <section className="dcard">
-            <CardHead title="Archived in Accountant Genie" extra={<span className="badge badge-grey num">{archived.length}</span>} />
-            <p className="dcard-text">Their payroll is kept and can be looked at, but not changed.</p>
-            <BusinessTable items={archived} viewOnly />
-          </section>
-        )}
-      </div>
+            user.firmName || "Your firm's businesses from Accountant Genie."
+          )
+        }
+        rows={businessRows(active, { viewOnly: user.readOnly })}
+        archived={businessRows(archived, { viewOnly: true })}
+        addHref={AG_URL ? `${AG_URL}/clients?new=1` : null}
+        sync={{ at: syncedAt, refresh: refreshBusinessesAction }}
+        emptyText="Add your first one in Accountant Genie. It appears here within a few minutes."
+        notices={
+          (syncProblem || user.readOnly) && (
+            <>
+              {syncProblem && <div className="msg warn">! {syncProblem}</div>}
+              {user.readOnly && <div className="msg info">You can look at payroll but not change it (view only in Accountant Genie).</div>}
+            </>
+          )
+        }
+        foot="These are your firm's businesses in Accountant Genie. One you add or rename there appears here within a few minutes."
+      />
     </AppShell>
   );
 }

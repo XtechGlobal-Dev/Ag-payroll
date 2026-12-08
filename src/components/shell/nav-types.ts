@@ -1,11 +1,18 @@
+import type { BusinessIcon } from "@/components/dashboard/business-rows";
+
 /**
- * What the top bar needs to draw the business switcher and tabs. A plain module (not "use client"), so server
- * pages can build it and pass it to the client top bar.
+ * What the side bar needs to draw the business switcher and the pages. A plain module (not "use client"), so server
+ * pages can build it and pass it to the client side bar.
  */
 export interface SwitchItem {
   id: string;
   name: string;
   archived: boolean;
+  /** The small line under its name in the chooser: entity type and state, or "Archived". Can be empty. */
+  meta: string;
+  /** Its tile's picture and colour, the same as on the businesses page. */
+  icon: BusinessIcon;
+  tone: number;
 }
 
 export interface ShellNav {
@@ -13,8 +20,13 @@ export interface ShellNav {
   org?: { id: string; name: string };
   /** The firm's businesses, for the switcher. */
   businesses: SwitchItem[];
-  /** Accountant Genie staff: the switcher also offers Admin. */
+  /** Accountant Genie staff: the side bar also offers Admin. */
   staff: boolean;
-  /** Href of the current page (highlights the tab). */
+  /** Href of the current page (highlights its link). */
   active: string;
+  /** The person folded the side bar to icons (read from the cookie, so the first paint is already right). */
+  rail: boolean;
 }
+
+/** Cookie that remembers the side bar folded ("rail") or wide. Only a display preference. */
+export const SIDE_COOKIE = "agp_side";

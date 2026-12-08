@@ -1,5 +1,5 @@
 /**
- * What the top bar shows about the signed-in person (from their Accountant Genie account). A plain module,
+ * What the side bar shows about the signed-in person (from their Accountant Genie account). A plain module,
  * not "use client", so server pages can build it; the menu itself is UserMenu.tsx.
  */
 export interface MenuUser {
