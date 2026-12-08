@@ -1,18 +1,18 @@
 "use client";
 
-import { addDays, cap, formatDate, periodEnd } from "@server/payroll";
 import { scrollToTop, usePayroll } from "@/state/PayrollProvider";
 import { useResetSampleData } from "@/state/useResetSampleData";
+import { BusinessSwitcher } from "./BusinessSwitcher";
+import type { ShellNav } from "./nav-types";
 
 /**
- * The artifact's page header (`.page-header`): crumbs, the title with the run's status, the sub line and the
- * actions. Pay runs: Reset sample data. Wizard: the panel toggle and Back to pay runs.
+ * The pay run screen's page header (`.page-header.biz`): only the business chooser (user request 2026-12-08: no
+ * crumbs or sub line), the run's status beside it in the wizard, and the actions. Pay runs: Reset sample data.
+ * Wizard: the panel toggle and Back to pay runs.
  */
-export function PageHeader({ companyName, note }: { companyName: string; note: string }) {
+export function PageHeader({ nav }: { nav: ShellNav }) {
   const { state, update, focusAfter, readOnly } = usePayroll();
   const reset = useResetSampleData();
-  const s = state.settings;
-  const f = cap(s.freq);
   const wizard = state.view === "wizard" && !!state.run;
   const confirmed = state.run?.status === "gross";
 
@@ -23,38 +23,11 @@ export function PageHeader({ companyName, note }: { companyName: string; note: s
   };
 
   return (
-    <div className="page-header">
+    <div className="page-header biz">
       <div className="page-header-inner px">
-        <div>
-          <div className="crumbs">
-            {wizard ? (
-              <>
-                Payroll ›{" "}
-                <a href="#" onClick={showRuns}>
-                  Pay runs
-                </a>{" "}
-                › <b>{f} pay run</b>
-              </>
-            ) : (
-              <>
-                Payroll › <b>Pay runs</b>
-              </>
-            )}
-          </div>
-          <h1>
-            {wizard ? (
-              <>
-                {f} pay run <span className={`badge ${confirmed ? "badge-green" : "badge-grey"}`}>{confirmed ? "Confirmed" : "Draft"}</span>
-              </>
-            ) : (
-              "Pay runs"
-            )}
-          </h1>
-          <div className="page-sub">
-            {wizard
-              ? `${formatDate(addDays(s.start, 0), true)} – ${formatDate(periodEnd(s), true)} · paid ${formatDate(addDays(s.pay, 0), true)}`
-              : `${companyName} · ${note} · General Retail Industry Award 2020`}
-          </div>
+        <div className="ph-title">
+          <BusinessSwitcher nav={nav} />
+          {wizard && <span className={`badge ${confirmed ? "badge-green" : "badge-grey"}`}>{confirmed ? "Confirmed" : "Draft"}</span>}
         </div>
         <div className="page-actions">
           {readOnly && <span className="badge badge-amber">View only · changes are not saved</span>}

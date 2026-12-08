@@ -13,6 +13,9 @@ export interface SwitchItem {
   /** Its tile's picture and colour, the same as on the businesses page. */
   icon: BusinessIcon;
   tone: number;
+  /** The page header's details for the open business: ABN (formatted, "" when not recorded) and tags. */
+  abn: string;
+  tags: string[];
 }
 
 export interface ShellNav {

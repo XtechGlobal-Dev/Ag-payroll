@@ -1,285 +1,204 @@
 import type { SessionUser } from "@server/auth/dal";
 import type { OrgAccess } from "@server/auth/access";
 import Link from "next/link";
-import { hours, money, STEP_COUNT, type EmployeeSummary, type Roster, type RunSummary } from "@server/payroll";
-import { ActiveEmployees } from "@/components/dashboard/ActiveEmployees";
-import { DotColumns, EarningsChart, EarningsLegend, Ring, StepDots } from "@/components/dashboard/charts";
-import { BigMoney, CardHead, StatTile } from "@/components/dashboard/parts";
-import { AppShell, orgNote } from "@/components/shell/AppShell";
-import { Avatar, StatusPill } from "@/components/ui/badges";
-import { CalendarIcon, SparkIcon, WalletIcon } from "@/components/ui/icons";
+import { dayMonth, dayMonthYear, money, type Overview, type PaySchedule, type RunSummary } from "@server/payroll";
+import { OverviewTasks } from "@/components/dashboard/OverviewTasks";
+import { PayCalendar } from "@/components/dashboard/PayCalendar";
+import { AppShell } from "@/components/shell/AppShell";
+import { Duo, type DuoName } from "@/components/ui/duo-icons";
 
-const RUN_BADGE = {
-  none: { cls: "badge-grey", label: "Preview, no pay run yet" },
-  draft: { cls: "badge-blue", label: "Draft pay run" },
-  gross: { cls: "badge-green", label: "Pay run confirmed" },
-} as const;
+interface Kpi {
+  label: string;
+  value: string;
+  note: string;
+  icon: DuoName;
+  /** Tile colour: the shared glossy gradients (`.g0` blue, `.g3` green, `.g4` amber) or `.g-red`. */
+  tile: string;
+  tone?: "late" | "warn" | "ok";
+}
 
-const pct = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 1000) / 10 : 0);
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-/** A business's home in Payroll: this pay run at a glance. */
-export function CompanyDashboard({ user, org, run, roster }: { user: SessionUser; org: OrgAccess; run: RunSummary; roster: Roster }) {
+/**
+ * A business's Overview in Payroll (user request 2026-12-08, from the design file's "Payroll overview (one
+ * business)" board, filling the page's width): a blue masthead with the figures strip lifted over its edge, then
+ * the pay run, leave and timesheet panels beside the payroll calendar. Every figure is real: the one saved pay
+ * run and its settings. There is no leave request or timesheet store yet, so those panels say so.
+ */
+export function CompanyDashboard({ user, org, run, schedule, overview }: { user: SessionUser; org: OrgAccess; run: RunSummary; schedule: PaySchedule; overview: Overview }) {
   const base = `/o/${org.id}`;
-  const payrollHref = `${base}/pay-runs`;
-  const { totals, employees } = run;
-  const byGross = [...employees].sort((a, b) => b.gross - a.gross);
-  const attention = employees.filter((e) => e.status !== "ok");
-  const dotItems = (fn: (e: EmployeeSummary) => number) => employees.map((e) => ({ label: e.name, value: fn(e) }));
-  const hrs = (v: number) => `${hours(v)} h`;
+  const payRunsHref = `${base}/pay-runs`;
+  const o = overview;
+  const due = dayMonth(o.payDate);
+
+  const nextRun: Kpi =
+    o.stage === "gross"
+      ? { label: "Next pay run", value: due, note: "Confirmed", icon: "cal", tile: "g3", tone: "ok" }
+      : o.stage === "draft"
+        ? { label: "Next pay run", value: due, note: o.daysLate ? `In draft, ${plural(o.daysLate, "day", "days")} late` : "In draft", icon: "cal", tile: "g4", tone: "warn" }
+        : o.daysLate
+          ? { label: "Next pay run", value: due, note: `${plural(o.daysLate, "day", "days")} late`, icon: "cal", tile: "g-red", tone: "late" }
+          : { label: "Next pay run", value: due, note: o.daysToPay === 0 ? "Due today" : `In ${plural(o.daysToPay, "day", "days")}`, icon: "cal", tile: "g0" };
+
+  const kpis: Kpi[] = [
+    { label: "Payroll last month", value: money(o.lastMonth.amount), note: o.lastMonth.label, icon: "note", tile: "g0" },
+    { label: "Payroll this year to date", value: money(o.yearToDate.amount), note: `From ${dayMonthYear(o.yearToDate.from)}`, icon: "trend", tile: "g3" },
+    nextRun,
+    { label: "Waiting for approval", value: "0", note: "Nothing waiting", icon: "clip", tile: "g4" },
+  ];
 
   return (
     <AppShell
       user={user}
       org={{ id: org.id, name: org.name }}
       active={base}
-      crumbs={<>{org.name} › <b>Home</b></>}
-      title={org.name}
-      sub={orgNote(org)}
       actions={org.canEdit ? undefined : <span className="badge badge-amber">View only</span>}
       alerts={run.attention}
       alertsLabel="Employees need attention"
     >
-      <div className="dash">
-        <div className="dash-main">
-          {/* Hero: gross pay + breakdown chart */}
-          <section className="dcard hero">
-            <div className="hero-figures">
-              <div className="hero-label">
-                <WalletIcon />
-                Gross pay this run
-              </div>
-              <BigMoney value={totals.gross} />
-              <div className="hero-delta">
-                <span className="up">▲ {pct(totals.ote, totals.gross)}%</span> is super base (OTE)
-              </div>
-              <span className={`badge ${RUN_BADGE[run.runStatus].cls}`}>{RUN_BADGE[run.runStatus].label}</span>
-              <dl className="hero-split">
-                <div>
-                  <dt>Super base (OTE)</dt>
-                  <dd className="num">{money(totals.ote)}</dd>
-                </div>
-                <div>
-                  <dt>Not OTE</dt>
-                  <dd className="num">{money(totals.nonOte)}</dd>
-                </div>
-              </dl>
+      <div className="ov">
+        <section className="ov-mast" aria-labelledby="ov-title">
+          <div className="ov-mast-bg" aria-hidden="true">
+            <svg viewBox="0 0 1416 140" preserveAspectRatio="none">
+              <path d="M0 110C150 60 310 54 470 86s330 50 520 8S1290 30 1416 52v88H0z" fill="#fff" fillOpacity="0.08" />
+            </svg>
+          </div>
+          <div className="ov-mast-in">
+            <div className="ov-mast-text">
+              <h2 id="ov-title">Overview</h2>
+              <p>
+                {run.freqLabel} pay · this period {run.periodLabel}
+              </p>
             </div>
-            <div className="hero-chart">
-              <div className="hero-chart-top">
-                <span className="muted small">
-                  {run.freqLabel} · {run.periodLabel}
+            {org.canEdit && <OverviewTasks companyId={org.id} payRunsHref={payRunsHref} hasRun={run.hasRun} />}
+          </div>
+          <div className="ov-kpis">
+            {kpis.map((k) => (
+              <div key={k.label} className="ov-kpi">
+                <span className={`ov-tile ${k.tile}`} aria-hidden="true">
+                  <Duo name={k.icon} size={23} stroke={1.8} />
                 </span>
-                <EarningsLegend totals={totals.parts} />
-              </div>
-              <EarningsChart employees={employees} />
-            </div>
-          </section>
-
-          {/* Four stat tiles */}
-          <div className="stat-row">
-            <StatTile
-              label="Employees"
-              href={payrollHref}
-              value={employees.length}
-              note={`${run.ready} ready · ${run.attention} to review`}
-              chart={<DotColumns items={dotItems((e) => e.stepsDone)} color="var(--series-1)" format={(v) => `${v} of ${STEP_COUNT} steps`} />}
-            />
-            <StatTile
-              label="Hours worked"
-              href={payrollHref}
-              value={hours(totals.workedHours)}
-              note={`+${hours(totals.leaveHours)} h paid leave`}
-              chart={<DotColumns items={dotItems((e) => e.workedHours)} color="var(--series-2)" format={hrs} />}
-            />
-            <StatTile
-              label="Overtime"
-              href={payrollHref}
-              value={`${hours(totals.otHours)} h`}
-              note={`${money(totals.otAmount, 0)} overtime pay`}
-              chart={<DotColumns items={dotItems((e) => e.otHours)} color="var(--series-3)" format={hrs} />}
-            />
-            <StatTile
-              label="Super base (OTE)"
-              href={payrollHref}
-              value={money(totals.ote, 0)}
-              note={`${pct(totals.ote, totals.gross)}% of gross`}
-              tone="up"
-              chart={<DotColumns items={dotItems((e) => e.ote)} color="var(--series-4)" format={(v) => money(v)} />}
-            />
-          </div>
-
-          {/* Top earners + wizard progress */}
-          <div className="dash-pair">
-            <section className="dcard">
-              <CardHead title="Top earners" href={payrollHref} />
-              <ul className="dlist">
-                {byGross.slice(0, 3).map((e) => (
-                  <li key={e.id}>
-                    <Avatar name={e.name} size={36} />
-                    <span className="dlist-main">
-                      <b>{e.name}</b>
-                      <small>{e.title || e.typeLabel}</small>
-                    </span>
-                    <span className="dlist-val">
-                      <b className="num">{money(e.gross)}</b>
-                      <small className="num">{pct(e.gross, totals.gross)}% of gross</small>
-                    </span>
-                  </li>
-                ))}
-                {!employees.length && <li className="muted">No employees yet.</li>}
-              </ul>
-            </section>
-            <section className="dcard">
-              <CardHead title="Pay run progress" href={payrollHref} linkLabel="Open wizard" />
-              <ul className="dlist">
-                {employees.slice(0, 4).map((e) => (
-                  <li key={e.id}>
-                    <Avatar name={e.name} size={36} />
-                    <span className="dlist-main">
-                      <b>{e.name}</b>
-                      <small>
-                        {e.stepsDone} of {STEP_COUNT} steps {e.steps.includes("warn") ? "· has checks" : ""}
-                      </small>
-                    </span>
-                    <span className="dlist-val">
-                      <small className="num">{Math.round((e.stepsDone / STEP_COUNT) * 100)}%</small>
-                      <StepDots steps={e.steps} />
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          </div>
-
-          {/* Employees table */}
-          <section className="dcard">
-            <CardHead title="Employees in this run" href={payrollHref} />
-            <div className="table-wrap">
-              <table className="table dtable">
-                <thead>
-                  <tr>
-                    <th>Employee</th>
-                    <th>Pay basis</th>
-                    <th className="r">Hours</th>
-                    <th>Status</th>
-                    <th className="r">Gross</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {employees.map((e) => (
-                    <tr key={e.id}>
-                      <td>
-                        <b>{e.name}</b>
-                        <small>{e.typeLabel}</small>
-                      </td>
-                      <td>{e.basisLabel}</td>
-                      <td className="r num">{hours(e.workedHours + e.leaveHours)}</td>
-                      <td>
-                        <StatusPill status={e.status} />
-                      </td>
-                      <td className="r num">
-                        <b>{money(e.gross)}</b>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
-        </div>
-
-        <aside className="dash-side">
-          {/* Pay run check (rules, not AI) */}
-          <section className="dcard">
-            <CardHead
-              title="Pay run check"
-              icon={<SparkIcon />}
-              extra={<span className={`badge ${run.attention ? "badge-amber" : "badge-green"}`}>{run.attention ? `${run.attention} to review` : "All ready"}</span>}
-            />
-            <p className="dcard-text">
-              {employees.length === 0
-                ? "Add employees to start a pay run."
-                : run.attention
-                  ? `${run.ready} of ${employees.length} employees are ready. ${run.attention} need${run.attention === 1 ? "s" : ""} a look before you confirm gross pay.`
-                  : `All ${employees.length} employees pass the award, hours and TFN checks. You can confirm gross pay.`}
-            </p>
-            <div className="score">
-              <div>
-                <span className="muted small">Readiness score</span>
-                <div className="score-v num">
-                  {run.readiness}
-                  <small>/100</small>
+                <div className="ov-kpi-text">
+                  <div className="ov-kpi-label">{k.label}</div>
+                  <div className="ov-kpi-row">
+                    <span className="ov-kpi-v num">{k.value}</span>
+                    <span className={`ov-kpi-note${k.tone ? ` ${k.tone}` : ""}`}>{k.note}</span>
+                  </div>
                 </div>
               </div>
-              <Ring value={run.readiness} label="Readiness score" />
+            ))}
+          </div>
+        </section>
+
+        <div className="ov-body">
+          <div className="ov-main">
+            <section className="ov-card" aria-labelledby="ov-runs">
+              <div className="ov-head">
+                <h2 id="ov-runs">
+                  <span className="ov-h-ic blue">
+                    <Duo name="note" size={20} />
+                  </span>
+                  Pay runs
+                </h2>
+                <Link href={payRunsHref} className="ov-link">
+                  View all
+                </Link>
+              </div>
+              {o.stage === "none" ? (
+                <div className={`ov-due${o.daysLate ? " late" : ""}`}>
+                  <span className={`ov-tile big ${o.daysLate ? "g-red" : "g0"}`} aria-hidden="true">
+                    <Duo name="cal" size={28} stroke={1.7} />
+                  </span>
+                  <div className="ov-due-text">
+                    <h3>The {due} pay run hasn&apos;t started</h3>
+                    <p>
+                      {o.daysLate
+                        ? `It was due ${plural(o.daysLate, "day", "days")} ago.`
+                        : o.daysToPay === 0
+                          ? "It's due today."
+                          : `It's due in ${plural(o.daysToPay, "day", "days")}.`}{" "}
+                      There are no other pay runs yet.
+                    </p>
+                  </div>
+                  {org.canEdit && (
+                    <Link href={payRunsHref} className="bbtn primary ov-due-btn">
+                      <Duo name="plus" size={17} stroke={2.4} />
+                      New pay run
+                    </Link>
+                  )}
+                </div>
+              ) : (
+                <div className="ov-run">
+                  <div className="ov-run-row ov-run-head" aria-hidden="true">
+                    <span>Pay period</span>
+                    <span>Payment date</span>
+                    <span>Gross pay</span>
+                    <span>Status</span>
+                    <span />
+                  </div>
+                  <div className="ov-run-row">
+                    <b>Ending {dayMonthYear(o.periodEnd)}</b>
+                    <span>
+                      <span className="ov-mlab">Payment date </span>
+                      {dayMonthYear(o.payDate)}
+                    </span>
+                    <span className="num">
+                      <span className="ov-mlab">Gross pay </span>
+                      {money(run.totals.gross)}
+                    </span>
+                    <span>
+                      <span className={`ov-pill ${o.stage === "gross" ? "ok" : "warn"}`}>{o.stage === "gross" ? "Confirmed" : "Draft"}</span>
+                    </span>
+                    <span className="ov-run-act">
+                      <Link href={payRunsHref} className={`bbtn ${org.canEdit && o.stage === "draft" ? "primary" : "soft"}`}>
+                        {!org.canEdit ? "View" : o.stage === "draft" ? "Continue" : "Open"}
+                      </Link>
+                    </span>
+                  </div>
+                </div>
+              )}
+            </section>
+
+            <div className="ov-pair">
+              <section className="ov-card ov-col" aria-labelledby="ov-leave">
+                <div className="ov-head">
+                  <h2 id="ov-leave">
+                    <span className="ov-h-ic amber">
+                      <Duo name="sun" size={20} />
+                    </span>
+                    Leave to approve
+                  </h2>
+                </div>
+                <div className="ov-empty">
+                  <span className="ov-empty-ic amber" aria-hidden="true">
+                    <Duo name="sun" size={24} stroke={1.8} />
+                  </span>
+                  <b>No leave requests</b>
+                  <span>They appear here when staff ask for time off.</span>
+                </div>
+              </section>
+              <section className="ov-card ov-col" aria-labelledby="ov-times">
+                <div className="ov-head">
+                  <h2 id="ov-times">
+                    <span className="ov-h-ic green">
+                      <Duo name="clock" size={20} />
+                    </span>
+                    Timesheets to approve
+                  </h2>
+                </div>
+                <div className="ov-empty">
+                  <span className="ov-empty-ic green" aria-hidden="true">
+                    <Duo name="clock" size={24} stroke={1.8} />
+                  </span>
+                  <b>No timesheets waiting</b>
+                  <span>They appear here when staff send them in.</span>
+                </div>
+              </section>
             </div>
-            <Link href={payrollHref} className="btn-soft">
-              {run.hasRun ? "Open pay run →" : "Generate pay run →"}
-            </Link>
-          </section>
+          </div>
 
-          {/* Active employees + Add employee */}
-          <ActiveEmployees companyId={org.id} employeesHref={`${base}/employees`} canEdit={org.canEdit} roster={roster} hasRun={run.hasRun} />
-
-          {/* Pay period */}
-          <section className="dcard">
-            <CardHead title="Pay period" icon={<CalendarIcon />} />
-            <dl className="kvlist">
-              <div>
-                <dt>Frequency</dt>
-                <dd>{run.freqLabel}</dd>
-              </div>
-              <div>
-                <dt>Period</dt>
-                <dd>{run.periodLabel}</dd>
-              </div>
-              <div>
-                <dt>Pay date</dt>
-                <dd>{run.payDateLabel}</dd>
-              </div>
-              <div>
-                <dt>Award</dt>
-                <dd>General Retail 2020</dd>
-              </div>
-              <div>
-                <dt>PAYG tax (W2)</dt>
-                <dd className="num" style={{ color: "var(--red)" }}>
-                  {money(totals.tax)}
-                </dd>
-              </div>
-              <div>
-                <dt>Super (on top)</dt>
-                <dd className="num" style={{ color: "var(--green)" }}>
-                  {money(totals.sup)}
-                </dd>
-              </div>
-              <div>
-                <dt>Net pay</dt>
-                <dd className="num">{money(totals.net)}</dd>
-              </div>
-            </dl>
-          </section>
-
-          {/* Needs attention */}
-          <section className="dcard">
-            <CardHead title="Needs attention" href={payrollHref} />
-            <ul className="dlist">
-              {attention.map((e) => (
-                <li key={e.id}>
-                  <Avatar name={e.name} size={36} />
-                  <span className="dlist-main">
-                    <b>{e.name}</b>
-                    <small>{e.issues[0]}</small>
-                  </span>
-                  <span className="dlist-val">
-                    <StatusPill status={e.status} />
-                  </span>
-                </li>
-              ))}
-              {!attention.length && <li className="muted small">Nothing needs attention.</li>}
-            </ul>
-          </section>
-        </aside>
+          <PayCalendar schedule={schedule} today={o.today} />
+        </div>
       </div>
     </AppShell>
   );

@@ -68,6 +68,11 @@ export function businessMeta(o: { entityType: string | null; state: string | nul
   return [o.entityType ? sentence(o.entityType) : "", o.state ?? ""].filter(Boolean).join(" · ");
 }
 
+/** The tags beside a business's name in the page header: entity type, state, and "Archived" when it is. */
+export function businessTags(o: { entityType: string | null; state: string | null; archived: boolean }): string[] {
+  return [o.entityType ? sentence(o.entityType) : "", o.state ?? "", o.archived ? "Archived" : ""].filter(Boolean);
+}
+
 /** The businesses list's rows: name and ABN from Accountant Genie, payroll progress from Payroll. */
 export function businessRows(items: OrganisationListItem[], { viewOnly = false }: { viewOnly?: boolean } = {}): BusinessRow[] {
   return items.map((o) => {
