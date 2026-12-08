@@ -23,7 +23,7 @@ export function ShellSkeleton({ pages = false, children }: { /** A business is o
   const rail = useSyncExternalStore(noWatch, readRail, () => false);
   const link = (w: string, key: number) => (
     <span className="side-link" key={key}>
-      <Bar w={26} h={26} r={8} />
+      <Bar w={18} h={18} r={5} />
       <span className="side-text">
         <Bar w={w} />
       </span>
@@ -47,18 +47,20 @@ export function ShellSkeleton({ pages = false, children }: { /** A business is o
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img className="brand-mark" src="/images/logo-mark.png" alt="" width={34} height={34} />
           </span>
-          <span className="side-app">Payroll</span>
+          <span className="grow" />
+          <span className="side-tools">
+            <Bar w={34} h={34} r={17} />
+            <Bar w={34} h={34} r={17} />
+          </span>
         </div>
-        <p className="side-label">Overview</p>
-        <div className="side-nav">{["96px", "64px"].map(link)}</div>
-        <p className="side-label">Business</p>
-        <Bar w="100%" h={48} r={10} />
-        {pages && <div className="side-nav">{["58px", "88px", "66px", "84px"].map(link)}</div>}
-        <span className="grow" />
-        <div className="side-nav">{["120px"].map(link)}</div>
-        <span className="sk-foot">
-          <Bar w="100%" h={48} r={10} />
-        </span>
+        <div className="side-body">
+          <p className="side-label">Payroll</p>
+          {pages && <div className="side-nav">{["58px", "88px", "66px", "84px"].map(link)}</div>}
+          <span className="grow" />
+          <span className="sk-foot">
+            <Bar w="100%" h={42} r={10} />
+          </span>
+        </div>
       </aside>
       <div className="appmain">
         <p className="sr" role="status">
@@ -70,37 +72,15 @@ export function ShellSkeleton({ pages = false, children }: { /** A business is o
   );
 }
 
-/** The businesses page (and the staff view): masthead, the five tabs, then the table with a few rows (the list is the default view). */
+/** The businesses page (and the staff view): the table panel, its head (count, search, Cards / List) and a few rows (the list is the default view). */
 export function DirectorySkeleton() {
   return (
     <main className="dir" aria-hidden="true">
-      <section className="masthead">
-        <div className="masthead-bg" />
-        <div className="masthead-in">
-          <div className="masthead-text sk-stack">
-            <Bar blue w={210} h={28} />
-            <Bar blue w="min(420px,80%)" h={13} />
-          </div>
-          <div className="masthead-tools">
-            <Bar blue w="min(360px,100%)" h={40} r={10} />
-            <Bar blue w={210} h={40} r={10} />
-          </div>
-        </div>
-        <div className="pipe sk-pipe">
-          {[0, 1, 2, 3, 4].map((i) => (
-            <div className="sk-row" key={i}>
-              <Bar w={40} h={40} r={10} />
-              <span className="sk-stack">
-                <Bar w={28} h={18} />
-                <Bar w="70%" h={12} />
-              </span>
-            </div>
-          ))}
-        </div>
-      </section>
       <section className="dir-table">
         <div className="dir-bar">
-          <Bar w={150} h={20} />
+          <span className="dir-search">
+            <Bar w="100%" h={38} r={10} />
+          </span>
           <Bar w={170} h={38} r={10} />
         </div>
         {[0, 1, 2, 3, 4, 5].map((i) => (
@@ -120,21 +100,20 @@ export function DirectorySkeleton() {
   );
 }
 
-/** A business's pages (home, employees, pay runs): the page header, a row of figures, then a table. */
+/** A business's pages (home, employees, pay runs): the page header (just the business chooser), a row of figures, then a table. */
 export function PageSkeleton() {
   return (
     <div aria-hidden="true">
-      <div className="page-header">
+      <div className="page-header biz">
         <div className="page-header-inner px">
-          <div className="sk-stack">
-            <Bar w={170} h={12} />
-            <Bar w={240} h={26} />
-            <Bar w="min(380px,80vw)" h={13} />
-          </div>
-          <Bar w={150} h={38} r={10} />
+          <span className="bh">
+            <Bar w={32} h={32} r={16} />
+            <Bar w={32} h={32} r={16} />
+            <Bar w="min(420px,60vw)" h={16} />
+          </span>
         </div>
       </div>
-      <div className="container px">
+      <div className="container px flush">
         <div className="sk-tiles">
           {[0, 1, 2, 3].map((i) => (
             <div className="sk-card sk-panel" key={i}>

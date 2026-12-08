@@ -26,15 +26,23 @@ const ICONS = {
   food: { l: "M3 2v7a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6a2 2 0 0 0 2 2h3zM21 15v7", f: "M21 15V2a5 5 0 0 0-5 5v6a2 2 0 0 0 2 2zM3 5h8v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" },
   child: { l: "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0zM9 11.5h.01M15 11.5h.01M9.5 15.5c.7.6 1.5.9 2.5.9s1.8-.3 2.5-.9M12 3c1.8 0 2.8 1 2.8 2.2S13.9 7.2 13 7.2", f: "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z" },
   flask: { l: "M10 2v7.5L4.7 18.6A2.3 2.3 0 0 0 6.7 22h10.6a2.3 2.3 0 0 0 2-3.4L14 9.5V2M8.5 2h7M6.5 16h11", f: "M6.5 16h11l1.8 2.6a2.3 2.3 0 0 1-2 3.4H6.7a2.3 2.3 0 0 1-2-3.4z" },
+  // from the design file's "Payroll overview (one business)" board (2026-12-08)
+  cal: { l: "M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM4 10h16M8 3v4M16 3v4M8 14h.01M12 14h.01M16 14h.01M8 17h.01M12 17h.01", f: "M5 5h14a1 1 0 0 1 1 1v4H4V6a1 1 0 0 1 1-1z" },
+  trend: { l: "M4 4v15a1 1 0 0 0 1 1h15M8 15l4-4.5 3 2.5 5-6M16.5 7H20v3.5", f: "M8 15l4-4.5 3 2.5 5-6V20H8z" },
+  clip: { l: "M9 4H6a1 1 0 0 0-1 1v15a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1h-3M9 3h6v3H9zM9 14l2 2 4-4", f: "M6 4h12a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z" },
+  clock: { l: "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0zM12 7v5l3.5 2", f: "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z" },
+  sun: { l: "M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4", f: "M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0z" },
+  x: { l: "M6 6l12 12M18 6L6 18" },
 } satisfies Record<string, { l: string; f?: string }>;
 
 export type DuoName = keyof typeof ICONS;
 
-export function Duo({ name, size = 20, stroke = 1.9 }: { name: DuoName; size?: number; stroke?: number }) {
+/** `line`: the line drawing only, without the 30% fill (the side bar's plain one-colour icons). */
+export function Duo({ name, size = 20, stroke = 1.9, line = false }: { name: DuoName; size?: number; stroke?: number; line?: boolean }) {
   const icon: { l: string; f?: string } = ICONS[name];
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      {icon.f && <path d={icon.f} fill="currentColor" fillOpacity={0.3} stroke="none" />}
+      {icon.f && !line && <path d={icon.f} fill="currentColor" fillOpacity={0.3} stroke="none" />}
       <path d={icon.l} />
     </svg>
   );

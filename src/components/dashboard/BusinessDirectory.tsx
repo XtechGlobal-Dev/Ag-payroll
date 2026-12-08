@@ -495,16 +495,15 @@ function BusinessRows({ rows, showFirm, sort = null, onSort }: { rows: BusinessR
 }
 
 /**
- * The businesses page beside the side bar, from the user's "Payroll businesses, redesign" file (2026-12-08): a blue
- * masthead (title, a line about the firm, search with State and Type filters, Add in Accountant Genie), the
- * payroll pipeline tiles lifted over its lower edge (a tile filters the list), then one table panel (`.dir-table`,
- * user request 2026-12-08) holding the count, the Cards / List switch and the businesses: as cards (a band per
+ * The businesses page beside the side bar, from the user's "Payroll businesses, redesign" file (2026-12-08). The
+ * blue masthead and the pipeline tiles were removed (user request 2026-12-08): the page is one table panel
+ * (`.dir-table`) whose head holds the count, the search with its filters (payroll stage, state, type; the stage
+ * was the tiles' job), the sync line and the Cards / List switch, then the businesses: as cards (a band per
  * group: those under way as rows with their four steps, the rest in a grid) or as a list under column headings.
  * Used by the firm's home and, with firms shown, by the staff view.
  */
 export function BusinessDirectory({
   title,
-  sub,
   rows,
   archived = [],
   showFirm = false,
@@ -514,8 +513,8 @@ export function BusinessDirectory({
   foot,
   emptyText,
 }: {
+  /** The page's name, for the outline (screen readers); nothing shows it on the page. */
   title: string;
-  sub: ReactNode;
   rows: BusinessRow[];
   /** Businesses archived in Accountant Genie: listed apart, view only. */
   archived?: BusinessRow[];
@@ -548,7 +547,6 @@ export function BusinessDirectory({
     setDrag(null);
   };
   const search = useRef<HTMLInputElement>(null);
-  const pipe = useRef<HTMLDivElement>(null);
 
   // "/" jumps to the search.
   useEffect(() => {
@@ -628,14 +626,6 @@ export function BusinessDirectory({
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- writeParams only reads the address
   }, [query]);
-  const canFilter = states.length > 1 || entities.length > 1;
-  // Small screens: the tabs are one row that scrolls sideways, so the chosen one is brought into view.
-  useEffect(() => {
-    const row = pipe.current;
-    const on = row?.querySelector<HTMLElement>('[aria-pressed="true"]');
-    if (row && on && row.scrollWidth > row.clientWidth) row.scrollLeft = on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2;
-  }, [stage]);
-
   const q = query.trim().toLowerCase();
   const qDigits = digits(q);
   const found = rows.filter(
@@ -692,58 +682,64 @@ export function BusinessDirectory({
     ...(entity ? [{ key: "type", label: entity, clear: () => setEntity("") }] : []),
   ];
 
-  const tiles: { key: Stage | "all"; label: string; icon: DuoName; tone: string; n: number }[] = [
-    { key: "all", label: "All businesses", icon: "tower", tone: "blue", n: found.length },
-    ...STAGES.map((s) => ({ key: s.key, label: s.label, ...LOOK[s.key], n: found.filter((r) => r.stage === s.key).length })),
-  ];
-
   return (
     <main className="dir">
-      <section className={`masthead${rows.length ? "" : " flat"}`}>
-        <div className="masthead-bg" aria-hidden="true">
-          <svg viewBox="0 0 1416 240" preserveAspectRatio="none">
-            <path d="M0 190C150 110 310 100 470 145s330 85 520 15S1290 46 1416 85v155H0z" fill="#fff" fillOpacity=".07" />
-            <path d="M0 230c190-46 340-115 560-85s330 70 520 23 250-85 336-70v142H0z" fill="#fff" fillOpacity=".07" />
-          </svg>
-        </div>
-        <div className="masthead-in">
-          <div className="masthead-text">
-            <h1>{title}</h1>
-            <p className="masthead-sub">{sub}</p>
-          </div>
-          {(rows.length > 0 || addHref) && (
-            <div className="masthead-tools">
-              {rows.length > 0 && (
-                <div className="masthead-search" data-pop>
-                  <Duo name="search" size={22} />
-                  <input
-                    ref={search}
-                    type="search"
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                    aria-label="Search businesses"
-                    placeholder={showFirm ? "Search by business, firm or ABN..." : "Search by business name or ABN..."}
-                  />
-                  {!query && (
-                    <kbd className={`masthead-key${canFilter ? " shifted" : ""}`} aria-hidden="true" title="Press / to search">
-                      /
-                    </kbd>
-                  )}
-                  {canFilter && (
-                    <button
-                      type="button"
-                      className={`filter-btn${state || entity ? " on" : ""}`}
-                      data-pop-opener
-                      aria-label="Filter by state and type"
-                      aria-expanded={pop === "filter"}
-                      aria-controls="biz-filters"
-                      onClick={() => setPop(pop === "filter" ? null : "filter")}
-                    >
-                      <Duo name="funnel" size={21} />
-                    </button>
-                  )}
-                  {pop === "filter" && (
-                    <div className="filter-pop" id="biz-filters">
+      {/* The page's heading for the outline (the masthead that showed it was removed, user request 2026-12-08). */}
+      <h1 className="sr">{title}</h1>
+
+      <div className="dir-notices">{notices}</div>
+
+      {rows.length > 0 ? (
+        <section className="dir-table" aria-label="Businesses">
+          <div className="dir-bar">
+            {/* the count is not shown (user request 2026-12-08); screen readers still hear it change as the list is searched */}
+            <h2 className="sr" role="status">
+              <b className="num">{shown.length}</b> {narrowed && shown.length !== rows.length ? `of ${rows.length} ` : ""}
+              {(narrowed ? rows.length : shown.length) === 1 ? "business" : "businesses"}
+            </h2>
+            {/* search and filters, in the table's head (moved from the masthead, user request 2026-12-08) */}
+            <div className="dir-search" data-pop>
+              <Duo name="search" size={18} />
+              <input
+                ref={search}
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                aria-label="Search businesses"
+                placeholder={showFirm ? "Search by business, firm or ABN..." : "Search by business name or ABN..."}
+              />
+              {!query && (
+                <kbd className="dir-key" aria-hidden="true" title="Press / to search">
+                  /
+                </kbd>
+              )}
+              <button
+                type="button"
+                className={`filter-btn${state || entity || stage !== "all" ? " on" : ""}`}
+                data-pop-opener
+                aria-label="Filter by payroll status, state and type"
+                aria-expanded={pop === "filter"}
+                aria-controls="biz-filters"
+                onClick={() => setPop(pop === "filter" ? null : "filter")}
+              >
+                <Duo name="funnel" size={18} />
+              </button>
+              {pop === "filter" && (
+                <div className="filter-pop" id="biz-filters">
+                  <div role="group" aria-labelledby="biz-filter-stage">
+                    <p id="biz-filter-stage">
+                      <Duo name="note" size={19} />
+                      Payroll
+                    </p>
+                    <div className="chips">
+                      {(["all", ...STAGES.map((s) => s.key)] as (Stage | "all")[]).map((k) => (
+                        <button key={k} type="button" className="chip" aria-pressed={stage === k} onClick={() => setStage(k)}>
+                          {k === "all" ? "All" : STAGE_LABEL[k]}
+                          <span className="chip-n num">{k === "all" ? found.length : found.filter((r) => r.stage === k).length}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                       {states.length > 1 && (
                         <div role="group" aria-labelledby="biz-filter-state">
                           <p id="biz-filter-state">
@@ -774,56 +770,9 @@ export function BusinessDirectory({
                           </div>
                         </div>
                       )}
-                    </div>
-                  )}
                 </div>
               )}
-              {addHref && (
-                <a className="masthead-add" href={addHref}>
-                  <Duo name="plus" size={20} stroke={2.4} />
-                  Add in Accountant Genie
-                </a>
-              )}
             </div>
-          )}
-        </div>
-
-        {rows.length > 0 && (
-          <div ref={pipe} className="pipe" role="group" aria-label="Filter by payroll status">
-            {tiles.map((t, i) => {
-              const on = stage === t.key;
-              return (
-                <span key={t.key} className="pipe-slot">
-                  {i > 1 && (
-                    <span className="pipe-sep" aria-hidden="true">
-                      <Duo name="next" size={16} stroke={2.2} />
-                    </span>
-                  )}
-                  <button type="button" className={`pipe-tile${t.n ? "" : " empty"}`} aria-pressed={on} onClick={() => setStage(on ? "all" : t.key)}>
-                    <span className={`pipe-ic tone-${t.tone}${t.n ? " live" : ""}`} aria-hidden="true">
-                      <Duo name={t.icon} size={27} />
-                    </span>
-                    <span className="pipe-txt">
-                      <b className="pipe-n num">{t.n}</b>
-                      <span className="pipe-label">{t.label}</span>
-                    </span>
-                  </button>
-                </span>
-              );
-            })}
-          </div>
-        )}
-      </section>
-
-      <div className="dir-notices">{notices}</div>
-
-      {rows.length > 0 ? (
-        <section className="dir-table" aria-label="Businesses">
-          <div className="dir-bar">
-            <h2 className="dir-count" role="status">
-              <b className="num">{shown.length}</b> {narrowed && shown.length !== rows.length ? `of ${rows.length} ` : ""}
-              {(narrowed ? rows.length : shown.length) === 1 ? "business" : "businesses"}
-            </h2>
             <div className="dir-tools">
               {sync && <SyncStatus at={sync.at} refresh={sync.refresh} say={say} />}
               <div className="seg" role="group" aria-label="Show businesses as">
@@ -942,6 +891,7 @@ export function BusinessDirectory({
           <div className="biz-empty">
             <b>No businesses here yet.</b>
             <span>{emptyText}</span>
+            {addHref && <a href={addHref}>Add a business in Accountant Genie</a>}
           </div>
         </section>
       )}

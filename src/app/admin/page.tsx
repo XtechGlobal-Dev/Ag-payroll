@@ -15,16 +15,10 @@ export const dynamic = "force-dynamic";
 export default async function AdminPage() {
   const user = await requireStaff("/admin");
   const items = await listAllOrganisations();
-  const firms = new Set(items.map((o) => o.firmId)).size;
   return (
     <AppShell user={user} active="/admin" bare>
       <BusinessDirectory
         title="Admin"
-        sub={
-          <>
-            Every business in Payroll, view only: <b>{items.length === 1 ? "1 business" : `${items.length} businesses`}</b> in <b>{firms === 1 ? "1 firm" : `${firms} firms`}</b>.
-          </>
-        }
         rows={businessRows(items, { viewOnly: true })}
         showFirm
         emptyText="A firm's businesses appear here once someone from that firm has opened Payroll."

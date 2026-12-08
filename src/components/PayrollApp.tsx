@@ -30,10 +30,10 @@ export interface PayrollAppProps {
 }
 
 /** The Gross Pay Run Classic artifact screen (pay runs, wizard, calculation & flow) for one business. */
-export function PayrollApp({ initialState, companyId, readOnly = false, ...props }: PayrollAppProps) {
+export function PayrollApp({ initialState, companyId, readOnly = false, user, nav }: PayrollAppProps) {
   return (
     <PayrollProvider initialState={initialState} companyId={companyId} readOnly={readOnly}>
-      <Shell {...props} />
+      <Shell user={user} nav={nav} />
     </PayrollProvider>
   );
 }
@@ -42,7 +42,7 @@ export function PayrollApp({ initialState, companyId, readOnly = false, ...props
  * The side bar, then the artifact's dock: the page (header, cards, footer, Back / Next bar) beside the
  * Calculation & flow panel, which stays docked on the right.
  */
-function Shell({ user, nav, context }: Omit<PayrollAppProps, "initialState" | "readOnly" | "companyId">) {
+function Shell({ user, nav }: Omit<PayrollAppProps, "initialState" | "readOnly" | "companyId" | "context">) {
   const { state, calc } = usePayroll();
   const wizard = state.view === "wizard" && !!state.run;
   const alerts = listEmployees(state).filter((e) => issuesFor(e, calc(e.id)).length).length;
@@ -52,8 +52,8 @@ function Shell({ user, nav, context }: Omit<PayrollAppProps, "initialState" | "r
       <div className="appmain">
         <div className="dockwrap">
           <div className="dockmain">
-            <PageHeader companyName={context.companyName} note={context.note} />
-            <div className="container px">
+            <PageHeader nav={nav} />
+            <div className="container px flush">
               <div className="pagecol">{wizard ? <Wizard /> : <RunsPage />}</div>
             </div>
             <footer className="px">

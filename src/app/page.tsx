@@ -29,22 +29,10 @@ export default async function FirmHomePage() {
   const active = items.filter((o) => !o.archived);
   const archived = items.filter((o) => o.archived);
 
-  const employees = active.reduce((n, o) => n + o.employees, 0);
-
   return (
     <AppShell user={user} active="/" bare>
       <BusinessDirectory
         title="Businesses"
-        sub={
-          active.length ? (
-            <>
-              {user.firmName ? `${user.firmName} runs payroll for` : "Payroll for"} <b>{active.length === 1 ? "1 business" : `${active.length} businesses`}</b> with{" "}
-              <b>{employees === 1 ? "1 employee" : `${employees} employees`}</b>.
-            </>
-          ) : (
-            user.firmName || "Your firm's businesses from Accountant Genie."
-          )
-        }
         rows={businessRows(active, { viewOnly: user.readOnly })}
         archived={businessRows(archived, { viewOnly: true })}
         addHref={AG_URL ? `${AG_URL}/clients?new=1` : null}

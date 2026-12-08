@@ -2,7 +2,8 @@ import "server-only";
 import { cookies } from "next/headers";
 import type { SessionUser } from "@server/auth/dal";
 import { listFirmOrganisations } from "@server/store/org-store";
-import { businessLook, businessMeta } from "@/components/dashboard/business-rows";
+import { formatAbn } from "@server/payroll";
+import { businessLook, businessMeta, businessTags } from "@/components/dashboard/business-rows";
 import { SIDE_COOKIE, type ShellNav } from "./nav-types";
 
 /**
@@ -20,7 +21,7 @@ export async function shellNav(user: SessionUser, active: string, org?: { id: st
   ]);
   return {
     org,
-    businesses: items.map((o) => ({ id: o.id, name: o.name, archived: o.archived, meta: businessMeta(o), ...businessLook(o) })),
+    businesses: items.map((o) => ({ id: o.id, name: o.name, archived: o.archived, meta: businessMeta(o), ...businessLook(o), abn: formatAbn(o.abn), tags: businessTags(o) })),
     staff: user.staff,
     active,
     rail: jar.get(SIDE_COOKIE)?.value === "rail",
