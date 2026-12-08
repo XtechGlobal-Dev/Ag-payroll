@@ -1,6 +1,6 @@
 import "server-only";
 import { LIMITS } from "@server/auth/constants";
-import { agGet } from "@server/auth/oidc";
+import { AgApiError, AgUnavailable, agGet } from "@server/auth/oidc";
 import type { ActiveSession } from "@server/auth/session";
 import { query } from "@server/db/client";
 
@@ -90,6 +90,19 @@ export async function syncOrganisations(session: ActiveSession, opts: { maxAgeSe
   await query`
     UPDATE organisations SET archived = true, synced_at = now()
     WHERE ag_firm_id = ${user.firmId} AND NOT (ag_client_id = ANY(${ids}::text[]))`;
+}
+
+/** When this firm's businesses were last read from Accountant Genie; null before the first time. */
+export async function lastOrganisationsSync(firmId: string): Promise<string | null> {
+  const rows = await query<{ at: string | Date | null }>`SELECT max(synced_at) AS at FROM organisations WHERE ag_firm_id = ${firmId}`;
+  return rows[0]?.at ? new Date(rows[0].at).toISOString() : null;
+}
+
+/** What to tell the person when `syncOrganisations` failed. */
+export function syncProblemText(error: unknown): string {
+  if (error instanceof AgUnavailable) return "Accountant Genie can't be reached right now, so this list may be out of date.";
+  if (error instanceof AgApiError && error.status === 403) return "Your Accountant Genie role can't read the firm's businesses.";
+  return "The list couldn't be refreshed from Accountant Genie, so it may be out of date.";
 }
 
 export async function findOrganisation(id: string): Promise<Organisation | null> {

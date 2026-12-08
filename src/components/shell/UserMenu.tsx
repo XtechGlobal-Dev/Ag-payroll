@@ -21,7 +21,7 @@ export function LogoutButton({ className = "user-menu-item" }: { className?: str
 }
 
 /**
- * Avatar, name and firm in the top bar; opens a small menu. It closes when you
+ * Avatar, name and firm at the foot of the side bar; opens a small menu upwards. It closes when you
  * click or tab outside it, press Escape, or pick an item. The account itself
  * (password, profile) lives in Accountant Genie.
  */

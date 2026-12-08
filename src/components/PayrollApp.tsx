@@ -6,7 +6,7 @@ import { SidePanel } from "./panel/SidePanel";
 import { RunsPage } from "./runs/RunsPage";
 import type { ShellNav } from "./shell/nav-types";
 import { PageHeader } from "./shell/PageHeader";
-import { TopNav } from "./shell/TopNav";
+import { SideNav } from "./shell/SideNav";
 import type { MenuUser } from "./shell/UserMenu";
 import { Wizard } from "./wizard/Wizard";
 import { WizardFooter } from "./wizard/WizardFooter";
@@ -23,7 +23,7 @@ export interface PayrollAppProps {
   user: MenuUser;
   /** The business (Accountant Genie client id); every save goes to it. */
   companyId: string;
-  /** Top bar: business switcher and tabs. */
+  /** Side bar: business switcher and pages. */
   nav: ShellNav;
   readOnly?: boolean;
   context: PayrollContextBar;
@@ -39,8 +39,8 @@ export function PayrollApp({ initialState, companyId, readOnly = false, ...props
 }
 
 /**
- * The artifact's layout: top bar, then a dock of the page (header, cards, footer, Back / Next bar) beside
- * the Calculation & flow panel, which stays docked on the right under the top bar.
+ * The side bar, then the artifact's dock: the page (header, cards, footer, Back / Next bar) beside the
+ * Calculation & flow panel, which stays docked on the right.
  */
 function Shell({ user, nav, context }: Omit<PayrollAppProps, "initialState" | "readOnly" | "companyId">) {
   const { state, calc } = usePayroll();
@@ -48,21 +48,23 @@ function Shell({ user, nav, context }: Omit<PayrollAppProps, "initialState" | "r
   const alerts = listEmployees(state).filter((e) => issuesFor(e, calc(e.id)).length).length;
   return (
     <div className="appframe">
-      <TopNav nav={nav} user={user} alerts={alerts} alertsLabel="Employees need attention" />
-      <div className="dockwrap">
-        <div className="dockmain">
-          <PageHeader companyName={context.companyName} note={context.note} />
-          <div className="container px">
-            <div className="pagecol">{wizard ? <Wizard /> : <RunsPage />}</div>
+      <SideNav nav={nav} user={user} alerts={alerts} alertsLabel="Employees need attention" />
+      <div className="appmain">
+        <div className="dockwrap">
+          <div className="dockmain">
+            <PageHeader companyName={context.companyName} note={context.note} />
+            <div className="container px">
+              <div className="pagecol">{wizard ? <Wizard /> : <RunsPage />}</div>
+            </div>
+            <footer className="px">
+              Rates follow the General Retail Industry Award 2020: span cl. 15.1, part-time overtime cl. 10.8. Casual overtime rates are defaults to check against
+              Table 11. Names, IDs and TFNs are fictional; 123 456 782 is a common test TFN. PAYG tax uses the ATO Schedule 1 statement of formulas (y = a × x − b) for
+              the pay date: from 1 July 2026, legislative instrument F2026L00716; 1 July 2024 – 30 June 2026, NAT 1004.
+            </footer>
+            {wizard && <WizardFooter />}
           </div>
-          <footer className="px">
-            Rates follow the General Retail Industry Award 2020: span cl. 15.1, part-time overtime cl. 10.8. Casual overtime rates are defaults to check against
-            Table 11. Names, IDs and TFNs are fictional; 123 456 782 is a common test TFN. PAYG tax uses the ATO Schedule 1 statement of formulas (y = a × x − b) for
-            the pay date: from 1 July 2026, legislative instrument F2026L00716; 1 July 2024 – 30 June 2026, NAT 1004.
-          </footer>
-          {wizard && <WizardFooter />}
+          <SidePanel />
         </div>
-        <SidePanel />
       </div>
     </div>
   );
