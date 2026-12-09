@@ -109,41 +109,45 @@ a.side-link:hover > svg, a.side-link:hover .side-ic { color: var(--rd-accent) }
 .page-header.biz { margin: calc(12px + env(safe-area-inset-top,0px)) 12px 0 0 }
 .page-header.biz .page-header-inner { max-width: none; margin: 0; min-height: calc(var(--head-h) - 2px); padding: 0 12px; align-items: center; gap: 12px }
 .ph-title { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-width: 0 }
-.bh { display: flex; align-items: center; gap: 10px; min-width: 0; flex-wrap: wrap }
-.bh-back { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid var(--rd-line); border-radius: 50%; background: #fff; color: var(--rd-text) }
+.bh { display: flex; align-items: center; gap: 12px; min-width: 0; flex-wrap: wrap }
+.bh-back { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid var(--rd-line); border-radius: 50%; background: #fff; color: var(--rd-ink) }
 .bh-back { padding: 0; cursor: pointer }
 .bh-back:hover:not(:disabled) { border-color: #a9bceb; background: var(--rd-wash); color: var(--rd-accent) }
 .bh-back:disabled { cursor: default; opacity: .45 }
-.bh-details { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0 }
+.bh-details { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; margin-left: 4px }
 .bh-abn { font-size: 13px; color: var(--rd-muted); white-space: nowrap }
-.bh-tag { padding: 3px 9px; border-radius: 7px; background: #eef1f8; color: var(--rd-text); font-size: 12px; font-weight: 600; white-space: nowrap }
+.bh-dot { width: 4px; height: 4px; border-radius: 50%; background: #b3bbd6 }
+.bh-tag { padding: 4px 11px; border-radius: 999px; background: #eef1f7; color: var(--rd-text); font-size: 12px; font-weight: 600; white-space: nowrap }
+/* the chooser (user request 2026-12-09, from a reference image): the initials, then the name and chevron on a soft
+   pill that shows under the pointer and while the menu is open */
 .org-menu { position: relative; min-width: 0 }
-.org-btn { list-style: none; display: flex; align-items: center; gap: 9px; padding: 3px 8px 3px 3px; border-radius: 999px; color: var(--rd-ink); cursor: pointer }
+.org-btn { list-style: none; display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--rd-ink); cursor: pointer; border-radius: 8px }
 .org-btn::-webkit-details-marker { display: none }
-.org-btn:hover, .org-menu[open] > .org-btn { background: var(--rd-wash) }
-.org-btn .chev { flex: none; color: var(--rd-muted); transition: transform .15s }
+.org-label { display: flex; align-items: center; gap: 6px; min-width: 0; height: 30px; padding: 0 8px; border-radius: 8px }
+.org-btn:hover .org-label, .org-menu[open] > .org-btn .org-label { background: var(--rd-tint) }
+.org-btn .chev { flex: none; color: var(--rd-accent); transition: transform .15s }
 .org-menu[open] > .org-btn .chev { transform: rotate(180deg) }
 @media (prefers-reduced-motion: reduce) { .org-btn .chev { transition: none } }
-.org-av { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(150deg,var(--ga),var(--gb)); color: #fff; font-size: 12px; font-weight: 700; letter-spacing: .02em; box-shadow: inset 0 1px 0 #ffffff55 }
-.org-name { min-width: 0; max-width: 360px; font-size: 16px; font-weight: 600; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-.org-pop { position: absolute; left: 0; top: calc(100% + 8px); z-index: 90; display: grid; gap: 4px; width: min(320px, calc(100vw - 32px)); padding: 5px; border: 1px solid var(--rd-line); border-radius: var(--rd-r-lg); background: #fff; color: var(--rd-ink); box-shadow: 0 14px 34px #2e4b9a2e }
-.org-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0; padding: 5px 8px 3px; font-size: 11.5px; font-weight: 600; letter-spacing: .02em; color: #6a75a0 }
-.org-head b { min-width: 20px; padding: 1px 6px; border-radius: 7px; background: #eef1f8; color: var(--rd-text); font-size: 11px; font-weight: 600; text-align: center }
-/* the search sits at the menu's foot, under the list (user request 2026-12-08) */
-.org-search { position: relative; display: block; margin-top: 2px; padding-top: 6px; border-top: 1px solid var(--rd-line-soft) }
-.org-search svg { position: absolute; left: 10px; top: 16px; color: var(--rd-accent); pointer-events: none }
-.org-search input { width: 100%; height: 36px; padding: 0 10px 0 33px; border: 1px solid var(--rd-line); border-radius: var(--rd-r); background: var(--rd-wash); color: var(--rd-ink); font-size: 13.5px }
-.org-search input:focus-visible { outline: 2px solid var(--focus); outline-offset: 0; border-color: var(--brand); background: #fff }
-/* five businesses at a time (rows are 46px, 2px apart); more scroll (user request 2026-12-08) */
-.org-list { display: grid; grid-template-columns: minmax(0,1fr); gap: 2px; max-height: calc(5 * 46px + 4 * 2px); overflow: auto; scrollbar-width: thin; scrollbar-color: #c5cee6 transparent }
-/* every row is the same height: the name on one line (cut with an ellipsis; the full name is the row's title) and
-   a small line under it */
-.org-item { display: grid; align-content: center; gap: 1px; height: 46px; padding: 4px 10px; border-radius: var(--rd-r); color: var(--rd-ink); text-decoration: none; line-height: 1.3 }
-.org-item b { font-size: 13.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-.org-item small { font-size: 11.5px; font-weight: 500; color: #6a75a0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.org-av { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: color-mix(in srgb,var(--ga) 30%,var(--gb)); color: #fff; font-size: 12px; font-weight: 700; letter-spacing: .02em }
+.org-av.sm { width: 26px; height: 26px; font-size: 10.5px }
+.org-name { min-width: 0; max-width: 340px; font-size: 16px; font-weight: 700; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+/* the menu: search at the top, the businesses, then "All businesses" at the foot, each part split by a line */
+.org-pop { position: absolute; left: -6px; top: calc(100% + 10px); z-index: 90; display: grid; width: min(340px, calc(100vw - 32px)); border: 1px solid var(--rd-line); border-radius: 12px; background: #fff; color: var(--rd-ink); box-shadow: 0 14px 34px #2e4b9a24, 0 2px 6px #2e4b9a0f; overflow: hidden }
+.org-search { position: relative; display: block; padding: 8px; border-bottom: 1px solid var(--rd-line-soft) }
+.org-search svg { position: absolute; left: 20px; top: 50%; transform: translateY(-50%); color: var(--rd-muted); pointer-events: none }
+.org-search input { width: 100%; height: 40px; padding: 0 12px 0 36px; border: 1px solid var(--rd-line); border-radius: 8px; background: #fff; color: var(--rd-ink); font-size: 14px }
+.org-search input::placeholder { color: #8a93b5 }
+.org-search input:focus-visible { outline: none; border-color: var(--rd-accent); box-shadow: 0 0 0 3px color-mix(in srgb,var(--rd-accent) 14%,transparent) }
+/* six businesses at a time (rows are 40px, 2px apart); more scroll */
+.org-list { display: grid; grid-template-columns: minmax(0,1fr); gap: 2px; max-height: calc(6 * 40px + 5 * 2px + 12px); padding: 6px; overflow: auto; scrollbar-width: thin; scrollbar-color: #c5cee6 transparent }
+.org-item { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 10px; border-radius: 8px; color: var(--rd-ink); text-decoration: none }
+.org-item b { flex: 1; min-width: 0; font-size: 14px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .org-item:hover { background: var(--rd-wash) }
-.org-item.on { background: var(--rd-tint); color: var(--rd-accent) }
+.org-item.on { background: #eef1f8 }
+.org-tick { flex: none; color: var(--rd-accent) }
 .org-empty { padding: 10px 8px; color: var(--rd-muted); font-size: 13px }
+.org-all { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 46px; padding: 0 18px; border-top: 1px solid var(--rd-line-soft); color: var(--rd-accent); font-size: 14px; font-weight: 600; text-decoration: none }
+.org-all:hover { background: var(--rd-wash) }
 /* a business page's content lines up with the header card's edges (no 1480px box) */
 .container.flush { max-width: none; margin: 0; padding: 12px 12px 48px 0 }
 /* user menu: the avatar in the side bar's top card (folded: at the menu card's foot) */
