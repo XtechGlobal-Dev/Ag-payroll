@@ -3,7 +3,23 @@
  */
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { addEmployeeToState, checkNewEmployee, compute, defaultState, emptyState, rosterOf, setEmployeeActive, summariseRun, type NewEmployeeInput } from "../server/payroll/index.ts";
+import {
+  addEmployeeToState,
+  applyPayRates,
+  checkNewEmployee,
+  checkPayRates,
+  compute,
+  defaultState,
+  emptyState,
+  payCycleOf,
+  rosterOf,
+  setEmployeeActive,
+  setEmployeesActive,
+  splitName,
+  summariseRun,
+  updateEmployeeInState,
+  type NewEmployeeInput,
+} from "../server/payroll/index.ts";
 
 const form = (over: Record<string, string> = {}) => ({ name: "Sam Lee", title: "", type: "ft", cls: "", basis: "hourly", salary: "", hourly: "30", hpw: "", tfn: "", fund: "", member: "", ...over });
 
@@ -49,6 +65,13 @@ describe("checkNewEmployee", () => {
     assert.equal(valid({ tfn: "123 456 782" }).tfn, "123456782");
     const r = checkNewEmployee(form({ tfn: "123456789" }));
     assert.ok(!r.ok && r.fieldErrors.tfn);
+  });
+
+  it("an email is optional but must look like one", () => {
+    assert.equal(valid().email, "");
+    assert.equal(valid({ email: " JL@madeup.email.com " }).email, "JL@madeup.email.com");
+    const r = checkNewEmployee(form({ email: "not an email" }));
+    assert.ok(!r.ok && r.fieldErrors.email);
   });
 
   it("rejects an unknown employment type", () => {
@@ -126,5 +149,147 @@ describe("emptyState (a new company)", () => {
   it("the first employee added gets E001", () => {
     const s = emptyState();
     assert.equal(addEmployeeToState(s, valid()).id, "E001");
+  });
+});
+
+describe("the Employees page list (rosterOf, payCycleOf)", () => {
+  it("splits a name into first and last: the last word is the last name", () => {
+    assert.deepEqual(splitName("Mia Chen"), { first: "Mia", last: "Chen" });
+    assert.deepEqual(splitName("  Mary  Jo Lee "), { first: "Mary Jo", last: "Lee" });
+    assert.deepEqual(splitName("Cher"), { first: "Cher", last: "" });
+  });
+
+  it("lists what each file is missing: a TFN that passes the check, and a super fund", () => {
+    const byId = Object.fromEntries(rosterOf(defaultState()).all.map((e) => [e.id, e]));
+    assert.deepEqual(byId.E001.todo, []);
+    assert.deepEqual(byId.E002.todo, []);
+    assert.deepEqual(byId.E003.todo, ["tfn", "fund"]);
+    assert.deepEqual(byId.E004.todo, ["tfn-check"]);
+    assert.equal(byId.E001.first, "Mia");
+    assert.equal(byId.E001.last, "Chen");
+    assert.equal(byId.E001.rate, 63232);
+    assert.equal(byId.E002.rate, 33);
+    // the Edit details form never gets the TFN, only its last three digits to recognise it by
+    assert.equal(byId.E001.tfnMask, "••• ••• 782");
+    assert.equal("tfn" in byId.E001.form, false);
+  });
+
+  it("the next pay day is the saved pay date for everyone active, or for the people in an open run", () => {
+    const s = defaultState();
+    s.emps[2].inc = false;
+    let all = rosterOf(s).all;
+    assert.deepEqual(all.map((e) => e.nextPay), ["2026-12-02", "2026-12-02", "", "2026-12-02"]);
+    s.run = { ids: ["E001", "E003"], confirmed: {}, status: "draft" };
+    all = rosterOf(s).all;
+    assert.deepEqual(all.map((e) => e.nextPay), ["2026-12-02", "", "2026-12-02", ""]);
+  });
+
+  it("the pay cycle is late only while the run isn't confirmed", () => {
+    const s = defaultState();
+    assert.deepEqual(payCycleOf(s, "2026-12-09"), { freq: "fortnightly", freqLabel: "Fortnightly", payDate: "2026-12-02", stage: "none", daysToPay: -7, daysLate: 7 });
+    assert.equal(payCycleOf(s, "2026-12-01").daysLate, 0);
+    assert.equal(payCycleOf(s, "2026-12-01").daysToPay, 1);
+    s.run = { ids: ["E001"], confirmed: { E001: true }, status: "gross" };
+    assert.equal(payCycleOf(s, "2026-12-09").daysLate, 0);
+    s.settings.pay = "";
+    assert.equal(payCycleOf(s, "2026-12-09").payDate, "");
+  });
+});
+
+describe("updateEmployeeInState (Edit details)", () => {
+  it("saves the form onto the employee and keeps the TFN on file when none is typed", () => {
+    const s = defaultState();
+    const done = updateEmployeeInState(s, "E001", valid({ name: "Mia Chen-Wu", email: "mia@example.com", basis: "salary", salary: "63232", fund: "Sample Super Fund" }));
+    assert.ok(done);
+    assert.equal(done.reopened, false);
+    assert.equal(s.emps[0].name, "Mia Chen-Wu");
+    assert.equal(s.emps[0].email, "mia@example.com");
+    assert.equal(s.emps[0].tfn, "123456782");
+    assert.equal(s.emps[0].id, "E001");
+    // nothing else about them moves: their hours and allowances are the pay run's
+    assert.equal(s.emps[0].hrs.ord, 52);
+    assert.deepEqual(s.emps[0].allow, { fa: 2, meal: 1, laundry: 10, car: 50 });
+  });
+
+  it("a change to pay or TFN un-confirms them in the open pay run; a change of email doesn't", () => {
+    const s = defaultState();
+    s.run = { ids: ["E001", "E002"], confirmed: { E001: true, E002: true }, status: "gross" };
+    const same = { name: "Mia Chen", title: "Sales assistant", basis: "salary", salary: "63232", cls: "Retail Employee Level 2", fund: "Sample Super Fund", member: "88001234" };
+    assert.equal(updateEmployeeInState(s, "E001", valid({ ...same, email: "mia@example.com" }))!.reopened, false);
+    assert.equal(s.run.status, "gross");
+    assert.equal(updateEmployeeInState(s, "E001", valid({ ...same, salary: "65000" }))!.reopened, true);
+    assert.equal(s.run.status, "draft");
+    assert.deepEqual(s.run.confirmed, { E002: true });
+    assert.equal(s.emps[0].salary, 65000);
+  });
+
+  it("someone outside the open run changes nothing in it, and a casual loses leave loading", () => {
+    const s = defaultState();
+    s.run = { ids: ["E001"], confirmed: { E001: true }, status: "gross" };
+    const done = updateEmployeeInState(s, "E002", valid({ name: "Leo Park", type: "cas", hourly: "35", tfn: "123 456 782" }));
+    assert.equal(done!.reopened, false);
+    assert.equal(s.run.status, "gross");
+    assert.equal(s.emps[1].type, "cas");
+    assert.equal(s.emps[1].hpw, 0);
+    assert.equal(s.emps[1].loadOn, false);
+    assert.equal(s.emps[1].tfn, "123456782");
+  });
+
+  it("returns null for an id that is not on file", () => {
+    assert.equal(updateEmployeeInState(defaultState(), "E999", valid()), null);
+  });
+});
+
+describe("setEmployeesActive (the selection)", () => {
+  it("switches several at once and skips ids that are not on file", () => {
+    const s = defaultState();
+    assert.deepEqual(setEmployeesActive(s, ["E001", "E003", "E003", "E999"], false).map((e) => e.id), ["E001", "E003"]);
+    assert.equal(rosterOf(s).inactive, 2);
+    setEmployeesActive(s, ["E001"], true);
+    assert.equal(rosterOf(s).inactive, 1);
+  });
+
+  it("records the day someone is left out, for the Past tab, and forgets it when they are included again", () => {
+    const s = defaultState();
+    const left = (id: string) => rosterOf(s).all.find((e) => e.id === id)?.leftOn;
+    setEmployeesActive(s, ["E001"], false, "2026-12-09");
+    assert.equal(left("E001"), "2026-12-09");
+    assert.equal(left("E002"), "");
+    // already left out: the first day stays
+    setEmployeesActive(s, ["E001"], false, "2026-12-20");
+    assert.equal(left("E001"), "2026-12-09");
+    setEmployeesActive(s, ["E001"], true, "2026-12-21");
+    assert.equal(left("E001"), "");
+    assert.equal(s.emps.find((e) => e.id === "E001")?.leftOn, undefined);
+    // left out with no day given (or some other way): nothing is recorded
+    setEmployeesActive(s, ["E002"], false);
+    assert.equal(left("E002"), "");
+  });
+});
+
+describe("Update pay rates", () => {
+  it("takes a salary for salaried staff and an hourly rate for the rest; a blank keeps the rate", () => {
+    const s = defaultState();
+    const r = checkPayRates(s, { E001: "$65,000.40", E002: "34.555", E003: " ", E999: "50" });
+    assert.ok(r.ok);
+    assert.deepEqual(r.rates, { E001: 65000, E002: 34.56 });
+  });
+
+  it("names the field of a rate that can't be right", () => {
+    const r = checkPayRates(defaultState(), { E001: "0", E002: "abc", E003: "1200" });
+    assert.ok(!r.ok);
+    assert.deepEqual(Object.keys(r.fieldErrors), ["rate_E001", "rate_E002", "rate_E003"]);
+  });
+
+  it("saves only the rates that changed and un-confirms those people in an open run", () => {
+    const s = defaultState();
+    s.run = { ids: ["E001", "E002"], confirmed: { E001: true, E002: true }, status: "gross" };
+    const changed = applyPayRates(s, { E001: 63232, E002: 35, E003: 31 });
+    assert.deepEqual(changed.map((e) => e.id), ["E002", "E003"]);
+    assert.equal(s.emps[1].hourly, 35);
+    assert.equal(s.emps[2].hourly, 31);
+    assert.equal(s.run.status, "draft");
+    assert.deepEqual(s.run.confirmed, { E001: true });
+    assert.equal(rosterOf(s).all[1].base, compute(s.emps[1], s.settings).base);
   });
 });

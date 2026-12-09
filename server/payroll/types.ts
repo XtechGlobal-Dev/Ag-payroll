@@ -74,10 +74,48 @@ export interface HourType {
 
 export type Hours = Record<LineKey, number>;
 
+/**
+ * An employee's personal details (Payroll addition, the employee's own page). Every part is optional text; none of
+ * it changes pay. `first`, `middle` and `last` are how `Employee.name` was typed there, kept so a two-word
+ * last name splits the same way next time; they are ignored once the name no longer matches them.
+ */
+export interface PersonalDetails {
+  salutation: string;
+  first: string;
+  middle: string;
+  last: string;
+  /** Date of birth, yyyy-mm-dd. */
+  dob: string;
+  gender: string;
+  addr1: string;
+  addr2: string;
+  suburb: string;
+  state: string;
+  postcode: string;
+  mobile: string;
+  phone: string;
+  /** Emergency contact. */
+  ename: string;
+  erel: string;
+  ephone: string;
+  eemail: string;
+}
+
+/** One line of an employee's history: a change made on the Employees pages, the day it was made and who made it. */
+export interface HistoryEntry {
+  /** yyyy-mm-dd. */
+  on: string;
+  /** The person's name as Accountant Genie gave it. */
+  by: string;
+  what: string;
+}
+
 export interface Employee {
   id: string;
   name: string;
   title: string;
+  /** Work email (Payroll addition, Employees page). Optional: employees saved before it have none. */
+  email?: string;
   type: EmploymentType;
   cls: string;
   basis: PayBasis;
@@ -100,6 +138,17 @@ export interface Employee {
   member: string;
   shown: LineKey[];
   inc?: boolean;
+  /**
+   * The day they were left out of new pay runs from the Employees page (yyyy-mm-dd); the Past tab shows it as
+   * their termination date. Absent while they are included, and when they were left out some other way.
+   */
+  leftOn?: string;
+  /** Personal details from the employee's own page; absent until they are saved there. */
+  personal?: PersonalDetails;
+  /** Their photo as a small data URL (the browser shrinks it to 192px before it is sent); absent until one is uploaded. */
+  photo?: string;
+  /** Changes made on the Employees pages, newest first (recorded from 2026-12-09; nothing earlier). */
+  history?: HistoryEntry[];
   hrs: Hours;
 }
 
