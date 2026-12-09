@@ -6,6 +6,9 @@ import { useEffect, useRef, useState } from "react";
 import { Duo } from "@/components/ui/duo-icons";
 import type { ShellNav } from "./nav-types";
 
+/** Accountant Genie, whose client list is "All businesses" (Payroll itself has no list of every business). */
+const AG_URL = (process.env.NEXT_PUBLIC_AG_URL ?? "").replace(/\/$/, "");
+
 /** Closes a <details> menu on a click or tab outside it and on Escape (focus goes back to its summary). */
 function useDismiss(ref: React.RefObject<HTMLDetailsElement | null>) {
   useEffect(() => {
@@ -34,11 +37,11 @@ function useDismiss(ref: React.RefObject<HTMLDetailsElement | null>) {
 
 /**
  * The business block on the left of a business page's header card (user request 2026-12-08, from a reference
- * image): a back button (the previous page in this tab, user request 2026-12-08), the business's initials in its colour and its name (this is the
- * chooser: a click opens the list), then its ABN and tags (entity type, state). The chooser's menu lists the firm's
- * businesses as plain text rows (name and a small line with its entity type and state, no icons), five at a time
- * (more scroll), with the search box always at its foot (user request 2026-12-08, replacing the "All businesses"
- * link; the list of all businesses itself was removed 2026-12-09). Picking one opens it.
+ * image): a back button (the previous page in this tab, user request 2026-12-08), the business's initials in its
+ * colour and its name (this is the chooser: a click opens the list), then its ABN and tags (entity type, state).
+ * The chooser's menu (user request 2026-12-09, from a reference image): the search box at the top with the focus,
+ * then a row per business (its initials in its colour, its name, a tick on the open one; six at a time, more
+ * scroll), then "All businesses", which opens Accountant Genie's client list. Picking one opens it.
  */
 export function BusinessSwitcher({ nav }: { nav: ShellNav }) {
   const ref = useRef<HTMLDetailsElement>(null);
@@ -80,35 +83,53 @@ export function BusinessSwitcher({ nav }: { nav: ShellNav }) {
           <span className={`org-av g${current.tone}`} aria-hidden="true">
             {initials(name)}
           </span>
-          <span className="org-name">{name}</span>
-          <svg className="chev" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="m3 5 4 4 4-4" />
-          </svg>
+          <span className="org-label">
+            <span className="org-name">{name}</span>
+            <svg className="chev" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="m3 5 4 4 4-4" />
+            </svg>
+          </span>
         </summary>
         <div className="org-pop">
-          <p className="org-head">
-            Your businesses <b>{nav.businesses.length}</b>
-          </p>
+          <label className="org-search">
+            <Duo name="search" size={16} line />
+            <span className="sr">Search businesses</span>
+            <input ref={search} type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search businesses..." />
+          </label>
           <div className="org-list">
-            {shown.map((b) => (
-              <Link key={b.id} href={`/o/${b.id}`} className={`org-item${b.id === nav.org?.id ? " on" : ""}`} title={b.name} aria-current={b.id === nav.org?.id ? "page" : undefined} onClick={close}>
-                <b>{b.name}</b>
-                {b.meta && <small>{b.meta}</small>}
-              </Link>
-            ))}
+            {shown.map((b) => {
+              const on = b.id === nav.org?.id;
+              return (
+                <Link key={b.id} href={`/o/${b.id}`} className={`org-item${on ? " on" : ""}`} title={b.meta ? `${b.name} (${b.meta})` : b.name} aria-current={on ? "page" : undefined} onClick={close}>
+                  <span className={`org-av sm g${b.tone}`} aria-hidden="true">
+                    {initials(b.name)}
+                  </span>
+                  <b>{b.name}</b>
+                  {on && (
+                    <svg className="org-tick" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="m3.5 8.5 3 3 6-7" />
+                    </svg>
+                  )}
+                </Link>
+              );
+            })}
             {!nav.businesses.length && <span className="org-empty">No businesses yet. Add them in Accountant Genie.</span>}
             {nav.businesses.length > 0 && !shown.length && <span className="org-empty">No business matches “{query.trim()}”.</span>}
           </div>
-          <label className="org-search">
-            <Duo name="search" size={16} />
-            <span className="sr">Find a business</span>
-            <input ref={search} type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Find a business" />
-          </label>
+          {AG_URL && (
+            <a className="org-all" href={`${AG_URL}/clients`} onClick={close}>
+              All businesses
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M3 8h10M9 4l4 4-4 4" />
+              </svg>
+            </a>
+          )}
         </div>
       </details>
       {nav.org && (
         <span className="bh-details">
           {current.abn && <span className="bh-abn num">ABN {current.abn}</span>}
+          {current.abn && current.tags.length > 0 && <span className="bh-dot" aria-hidden="true" />}
           {current.tags.map((t) => (
             <span key={t} className="bh-tag">
               {t}
