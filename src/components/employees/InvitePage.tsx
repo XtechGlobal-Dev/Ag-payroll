@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { startTransition, useActionState, useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { INCOME_TYPES, type PayeeType } from "@server/payroll";
+import { dayMonthYear, INCOME_TYPES, type PayeeType } from "@server/payroll";
 import { sendInviteAction } from "@/app/employee-actions";
 import { SessionWatch } from "@/components/shell/SessionWatch";
+import { DatePicker } from "@/components/ui/DatePicker";
+import { InviteLink } from "@/components/employees/InviteLink";
 import { Duo, type DuoName } from "@/components/ui/duo-icons";
 import { EMPTY_FORM, type FormState } from "@/lib/form-state";
 
@@ -62,11 +64,34 @@ function Text({ name, label, optional, hint, state, ...rest }: { name: string; l
   );
 }
 
+/** One labelled date, with the app's own calendar (`DatePicker`). What was typed comes back after a refused send. */
+function Day({ name, label, hint, state, min, today }: { name: string; label: string; hint?: string; state: FormState; min?: string; today: string }) {
+  const id = useId();
+  const errors = state.fieldErrors?.[name];
+  return (
+    <div className="inv-field">
+      <label htmlFor={id}>{label}</label>
+      <DatePicker id={id} name={name} defaultValue={state.values?.[name] ?? ""} min={min} today={today} invalid={!!errors} describedBy={errors ? `${id}-err` : hint ? `${id}-hint` : undefined} />
+      {errors ? (
+        <span className="inv-err" id={`${id}-err`}>
+          {errors[0]}
+        </span>
+      ) : (
+        hint && (
+          <span className="inv-hint" id={`${id}-hint`}>
+            {hint}
+          </span>
+        )
+      )}
+    </div>
+  );
+}
+
 /**
- * "Learn about the … experience": there is no guide yet (it arrives with self-onboarding), so the link opens a
- * small note that says so instead of a page.
+ * "Learn about the … experience": there is no guide to link to, so the link opens a small note that says what the
+ * invited person sees (an employee), or that there is nothing yet (a contractor).
  */
-function ExperienceNote({ children }: { children: ReactNode }) {
+function ExperienceNote({ payee, children }: { payee: PayeeType; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLSpanElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -95,8 +120,17 @@ function ExperienceNote({ children }: { children: ReactNode }) {
       </button>
       {open && (
         <span className="inv-pop" role="status">
-          <b>Not available yet</b>
-          <span>This guide arrives with self-onboarding.</span>
+          {payee === "employee" ? (
+            <>
+              <b>What they see</b>
+              <span>A page of their own, with no sign-in: personal details, tax, super and bank, then a last step to check it all and send. It works on a phone and takes about five minutes.</span>
+            </>
+          ) : (
+            <>
+              <b>Not available yet</b>
+              <span>Contractors can&apos;t self-onboard in Payroll yet.</span>
+            </>
+          )}
         </span>
       )}
     </span>
@@ -109,19 +143,21 @@ function ExperienceNote({ children }: { children: ReactNode }) {
  * column (the payee's details, the onboarding contact person, how self-onboarding works) and a bar at the foot
  * with "Send invite". Choosing Employee or Contractor changes the words and the income types.
  *
- * The form is checked on the server, but no invite is sent or saved: Payroll has no self-onboarding portal and no
- * email provider yet, and the page says so after "Send invite". `companyId` is the business (Accountant Genie
- * client id); `today` is the server's date, the earliest due date.
+ * "Send invite" saves an employee's invite, makes their private self-onboarding link and emails it to them
+ * (`sendInviteAction`; the mail settings are in `.env`, see server/mail). The page then says what happened to the
+ * email (sent; not sent because email isn't set up; refused by the mail server) and shows the link once
+ * (`InviteLink`: Copy link, and Email it when Payroll's own email didn't go), with "Go to Onboarding" and "Invite
+ * another". A contractor's invite is not saved, and the page
+ * says so. `companyId` is the business (Accountant Genie client id); `today` is the server's date, the earliest
+ * due date.
  */
-export function InvitePage({
-  companyId,
-  businessName,
-  backHref,
-  today,
-  payee: startPayee,
-  userId,
-  send = sendInviteAction,
-}: {
+export function InvitePage(props: InviteProps) {
+  // "Invite another" starts the form again from empty
+  const [round, setRound] = useState(0);
+  return <InviteForm key={round} {...props} again={() => setRound((n) => n + 1)} />;
+}
+
+interface InviteProps {
   companyId: string;
   businessName: string;
   /** The Employees page's Onboarding tab, where this was opened from. */
@@ -130,19 +166,38 @@ export function InvitePage({
   payee: PayeeType;
   /** The signed-in person, for the sign-in watch (this page has no side bar to carry it). */
   userId: string;
+  /** Email is set up (`.env`): "Send invite" emails the link. Otherwise the firm passes it on itself. */
+  mailOn: boolean;
   /** What "Send invite" calls (the server action). */
   send?: (prev: FormState, formData: FormData) => Promise<FormState>;
-}) {
+}
+
+function InviteForm({
+  companyId,
+  businessName,
+  backHref,
+  today,
+  payee: startPayee,
+  userId,
+  mailOn,
+  send = sendInviteAction,
+  again,
+}: InviteProps & { again: () => void }) {
   const [state, action, sending] = useActionState(send, EMPTY_FORM);
   const [payee, setPayee] = useState<PayeeType>(startPayee);
   const [income, setIncome] = useState("");
   const form = useRef<HTMLFormElement>(null);
   const note = useRef<HTMLDivElement>(null);
+  const done = useRef<HTMLHeadingElement>(null);
+  const [due, setDue] = useState("");
   const incomeId = useId();
 
   // After "Send invite": go to the first field that needs fixing, or to the answer.
   useEffect(() => {
-    if (state.fieldErrors) form.current?.querySelector<HTMLElement>("[aria-invalid='true']")?.focus();
+    if (state.link) {
+      window.scrollTo(0, 0);
+      done.current?.focus();
+    } else if (state.fieldErrors) form.current?.querySelector<HTMLElement>("[aria-invalid='true']")?.focus();
     else if (state.notice || state.error) note.current?.focus();
   }, [state]);
 
@@ -176,8 +231,44 @@ export function InvitePage({
         <img className="inv-logo" src="/images/logo-full.png" alt="Accountant Genie" width={84} height={32} />
       </header>
 
+      {state.link && (
+        <main className="inv-main inv-done">
+          <span className={`inv-done-mark${state.mail === "failed" ? " warn" : ""}`}>
+            <Duo name={state.mail === "failed" ? "alert" : "check"} size={26} stroke={state.mail === "failed" ? 1.9 : 2.4} line />
+          </span>
+          <h1 ref={done} tabIndex={-1}>
+            {state.mail === "sent" ? `Invite sent to ${state.notice}` : `${state.notice}’s invite is ready`}
+          </h1>
+          <p className="inv-lead">
+            {state.mail === "sent" ? (
+              <>
+                <b>An email with their private link went to {state.link.email}.</b> They open it, fill in their details and send them back;
+              </>
+            ) : (
+              <>
+                <b>{state.mail === "failed" ? "The email could not be sent: the mail server refused it." : "No email was sent: email isn't set up for Payroll yet."}</b> Pass this link on to {state.link.name} yourself.
+                They open it, fill in their details and send them back;
+              </>
+            )}{" "}
+            you&apos;ll find them under Onboarding as &quot;Ready to review&quot;.
+          </p>
+          <section className="inv-card">
+            <InviteLink {...state.link} business={businessName} due={due ? `by ${dayMonthYear(due)}` : ""} emailed={state.mail === "sent"} />
+          </section>
+          <div className="inv-done-foot">
+            <button type="button" className="bbtn" onClick={again}>
+              Invite another
+            </button>
+            <Link className="bbtn primary" href={backHref}>
+              Go to Onboarding
+            </Link>
+          </div>
+        </main>
+      )}
+
       {/* sent from here, not as the form's action: that would clear the form after every Send invite */}
       <form
+        hidden={!!state.link}
         ref={form}
         className="inv-form"
         noValidate
@@ -185,6 +276,7 @@ export function InvitePage({
           e.preventDefault();
           if (sending) return;
           const data = new FormData(e.currentTarget);
+          setDue(String(data.get("due") ?? ""));
           startTransition(() => action(data));
         }}
       >
@@ -193,7 +285,7 @@ export function InvitePage({
           <h1>Invite {an} to self-onboard</h1>
           <p className="inv-lead">Add your {who}&apos;s details, then invite them to self-onboard.</p>
 
-          {(state.notice || state.error) && (
+          {!state.link && (state.notice || state.error) && (
             <div ref={note} className={`inv-note${state.error ? " bad" : ""}`} role={state.error ? "alert" : "status"} tabIndex={-1}>
               <Duo name="alert" size={19} />
               <p>
@@ -263,7 +355,7 @@ export function InvitePage({
               <Text name="first" label="First name" state={state} />
               <Text name="last" label="Last name" state={state} />
               <Text name="email" label="Email" type="email" inputMode="email" hint="Use their personal email, as the invite goes here" state={state} />
-              <Text name="due" label="Due date for self-onboarding" type="date" min={today} hint="They need to finish by this date" state={state} />
+              <Day name="due" label="Due date for self-onboarding" min={today} today={today} hint="They need to finish by this date" state={state} />
             </div>
           </section>
 
@@ -281,7 +373,12 @@ export function InvitePage({
           <section className="inv-how" aria-labelledby="inv-how">
             <h2 id="inv-how">How your {who} will self-onboard</h2>
             <p>
-              They get an email with a secure link to start online. <ExperienceNote>Learn about the {who} experience</ExperienceNote>
+              {payee === "employee"
+                ? mailOn
+                  ? "They get an email with a private link to start online, with no sign-in. You get the same link after Send invite, in case you want to pass it on another way."
+                  : "Email isn't set up for Payroll yet, so after Send invite you get a private link to pass on to them. They open it and fill in their details online, with no sign-in."
+                : "Contractors can't be added to Payroll yet, so no link is made for them."}{" "}
+              <ExperienceNote payee={payee}>Learn about the {who} experience</ExperienceNote>
             </p>
             <h3>Information they&apos;ll provide</h3>
             <ul className="inv-gives">
@@ -302,7 +399,7 @@ export function InvitePage({
 
         <div className="inv-foot">
           <button type="submit" className="bbtn primary inv-send" disabled={sending} aria-disabled={sending}>
-            {sending ? "Checking…" : "Send invite"}
+            {sending ? "Sending…" : "Send invite"}
           </button>
         </div>
       </form>

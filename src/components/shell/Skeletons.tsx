@@ -1,7 +1,10 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useSyncExternalStore, type ReactNode } from "react";
 import { SIDE_COOKIE } from "./nav-types";
+import { SideGlide, sideMemo } from "./SideGlide";
+import { SIDE_ADMIN, SIDE_SOON, SideIcon, sidePages, type SideItem } from "./SideNav";
 
 /**
  * Loading skeletons (user request 2026-12-08): what a page shows while it loads, drawn in the real frames (side bar,
@@ -17,10 +20,30 @@ function Bar({ w, h, r, blue }: { w: number | string; h?: number; r?: number; bl
 const noWatch = () => () => {};
 /** Whether the person keeps the side bar folded: from their cookie, so only the browser knows it here. */
 const readRail = () => document.cookie.split("; ").includes(`${SIDE_COOKIE}=rail`);
+/** Whether the side bar just left had the staff's Admin row (only known once a page has been open in this tab). */
+const readStaff = () => sideMemo.staff;
 
-/** The frame every signed-in page has: the side bar's outline (and the slim bar on small screens), then the page. */
+/**
+ * The frame every signed-in page has: the side bar's outline (and the slim bar on small screens), then the page.
+ * On a business's pages the side bar's menu is the real one, not bars (2026-12-09): its rows are known from the
+ * address alone, so the menu stays still while a page loads and the highlight slides to the page being opened
+ * (`SideGlide`). The rows are not links here; the whole outline is hidden from screen readers.
+ */
 export function ShellSkeleton({ pages = false, children }: { /** A business is open: its pages are in the side bar. */ pages?: boolean; children: ReactNode }) {
   const rail = useSyncExternalStore(noWatch, readRail, () => false);
+  const staff = useSyncExternalStore(noWatch, readStaff, () => false);
+  const path = usePathname() ?? "";
+  const base = /^[/]o[/][^/]+/.exec(path)?.[0] ?? null;
+  const rows = base ? sidePages(base) : [];
+  // the row of the page being opened, by its address (the longest match: a business's Overview is its base address)
+  const active = path.startsWith(SIDE_ADMIN.href) ? SIDE_ADMIN.href : (rows.slice(1).find((r) => path.startsWith(r.href))?.href ?? base ?? "");
+  const row = (item: SideItem) => (
+    <span className={`side-link${item.href === active ? " active" : ""}`} key={item.href}>
+      <SideIcon name={item.icon} />
+      <span className="side-text">{item.label}</span>
+      {item.tag && <em>{item.tag}</em>}
+    </span>
+  );
   const link = (w: string, key: number) => (
     <span className="side-link" key={key}>
       <Bar w={18} h={18} r={5} />
@@ -54,12 +77,31 @@ export function ShellSkeleton({ pages = false, children }: { /** A business is o
           </span>
         </div>
         <div className="side-body">
+          {staff && (
+            <>
+              <p className="side-label">Overview</p>
+              <div className="side-nav">{row(SIDE_ADMIN)}</div>
+            </>
+          )}
           <p className="side-label">Payroll</p>
-          {pages && <div className="side-nav">{["58px", "88px", "66px", "84px"].map(link)}</div>}
+          {pages &&
+            (rows.length ? (
+              <div className="side-nav">
+                {rows.map(row)}
+                <span className="side-link soon">
+                  <SideIcon name={SIDE_SOON.icon} />
+                  <span className="side-text">{SIDE_SOON.label}</span>
+                  <em>Soon</em>
+                </span>
+              </div>
+            ) : (
+              <div className="side-nav">{["58px", "88px", "66px", "84px"].map(link)}</div>
+            ))}
           <span className="grow" />
           <span className="sk-foot">
             <Bar w="100%" h={42} r={10} />
           </span>
+          <SideGlide at={active} rail={rail} />
         </div>
       </aside>
       <div className="appmain">
@@ -168,37 +210,39 @@ export function EmployeeSkeleton() {
       </div>
       <div className="container px flush">
         <div className="edt">
-          <div className="edt-top">
-            <Bar w={40} h={40} r={10} />
-            <span className="sk-stack">
-              <Bar w={170} h={12} />
-              <Bar w={200} h={22} />
-            </span>
-          </div>
-          <div className="edt-strip">
-            <div className="edt-who">
-              <div className="edt-pick">
-                <Bar w={36} h={36} r={18} />
-                <span className="sk-stack">
-                  <Bar w={90} h={11} />
-                  <Bar w={150} h={14} />
-                </span>
-              </div>
+          <div className="edt-hero">
+            <div className="edt-top">
+              <Bar w={40} h={40} r={10} />
+              <span className="sk-stack">
+                <Bar w={170} h={12} />
+                <Bar w={200} h={22} />
+              </span>
             </div>
-            {[0, 1, 2].map((i) => (
-              <div className="edt-fig" key={i}>
-                <Bar w={32} h={32} r={8} />
-                <span className="sk-stack">
-                  <Bar w={84} h={11} />
-                  <Bar w={70} h={14} />
-                </span>
+            <div className="edt-strip">
+              <div className="edt-who">
+                <div className="edt-pick">
+                  <Bar w={36} h={36} r={18} />
+                  <span className="sk-stack">
+                    <Bar w={90} h={11} />
+                    <Bar w={150} h={14} />
+                  </span>
+                </div>
               </div>
-            ))}
-          </div>
-          <div className="edt-tabs">
-            {[52, 84, 44, 44, 100, 62, 92, 118].map((w, i) => (
-              <Bar w={w} h={14} key={i} />
-            ))}
+              {[0, 1, 2].map((i) => (
+                <div className="edt-fig" key={i}>
+                  <Bar w={32} h={32} r={8} />
+                  <span className="sk-stack">
+                    <Bar w={84} h={11} />
+                    <Bar w={70} h={14} />
+                  </span>
+                </div>
+              ))}
+            </div>
+            <div className="edt-tabs">
+              {[52, 84, 44, 44, 100, 62, 92, 118].map((w, i) => (
+                <Bar w={w} h={14} key={i} />
+              ))}
+            </div>
           </div>
           <div className="edt-card">
             <div className="edt-card-h">
@@ -247,14 +291,14 @@ export function NewEmployeeSkeleton() {
       </div>
       <div className="container px flush">
         <div className="edt">
-          <div className="edt-top">
-            <Bar w={40} h={40} r={10} />
-            <span className="sk-stack">
-              <Bar w={76} h={12} />
-              <Bar w={170} h={22} />
-            </span>
-          </div>
           <div className="edt-card">
+            <div className="edt-top">
+              <Bar w={40} h={40} r={10} />
+              <span className="sk-stack">
+                <Bar w={76} h={12} />
+                <Bar w={170} h={22} />
+              </span>
+            </div>
             <div className="edt-card-h">
               <Bar w={150} h={18} />
             </div>
@@ -268,6 +312,51 @@ export function NewEmployeeSkeleton() {
                 {fields(n)}
               </div>
             ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Import employees: the business header, the title card with the three steps, and the upload card's two panels. */
+export function ImportSkeleton() {
+  return (
+    <div aria-hidden="true">
+      <div className="page-header biz">
+        <div className="page-header-inner px">
+          <span className="bh">
+            <Bar w={32} h={32} r={16} />
+            <Bar w={32} h={32} r={16} />
+            <Bar w="min(420px,60vw)" h={16} />
+          </span>
+        </div>
+      </div>
+      <div className="container px flush">
+        <div className="edt imp">
+          <div className="edt-hero imp-head">
+            <div className="edt-top">
+              <Bar w={40} h={40} r={10} />
+              <span className="sk-stack">
+                <Bar w={170} h={12} />
+                <Bar w={200} h={22} />
+              </span>
+            </div>
+            <span className="imp-steps">
+              <Bar w="min(420px,70vw)" h={30} r={15} />
+            </span>
+          </div>
+          <div className="edt-card imp-card">
+            <div className="imp-intro">
+              <span className="sk-stack">
+                <Bar w={210} h={18} />
+                <Bar w={280} h={12} />
+              </span>
+            </div>
+            <div className="imp-up">
+              <Bar w="100%" h={330} r={14} />
+              <Bar w="100%" h={330} r={14} />
+            </div>
           </div>
         </div>
       </div>
@@ -315,6 +404,47 @@ export function InviteSkeleton() {
         </div>
         <div className="inv-foot">
           <Bar w={116} h={40} r={10} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** An invited person's own page (`/onboard/…`): the top bar, the greeting, the steps and the first step's fields. */
+export function OnboardSkeleton() {
+  return (
+    <div className="inv onb" aria-busy="true">
+      <div className="inv-top" aria-hidden="true">
+        <span className="sk-stack inv-what">
+          <Bar w={170} h={15} />
+          <Bar w={120} h={11} />
+        </span>
+        <Bar w={84} h={30} />
+      </div>
+      <p className="sr" role="status">
+        Loading…
+      </p>
+      <div className="inv-form" aria-hidden="true">
+        <div className="inv-main">
+          <span className="sk-stack">
+            <Bar w="min(180px,60%)" h={24} />
+            <Bar w="min(460px,95%)" h={13} />
+          </span>
+          <Bar w="100%" h={44} r={10} />
+          <div className="inv-card">
+            <Bar w={170} h={17} />
+            <div className="inv-two">
+              {Array.from({ length: 6 }, (_, i) => (
+                <span className="sk-stack" key={i}>
+                  <Bar w={90} h={12} />
+                  <Bar w="100%" h={40} r={10} />
+                </span>
+              ))}
+            </div>
+          </div>
+        </div>
+        <div className="inv-foot">
+          <Bar w={96} h={40} r={10} />
         </div>
       </div>
     </div>

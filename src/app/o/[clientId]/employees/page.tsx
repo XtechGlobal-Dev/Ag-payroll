@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { requireOrg } from "@server/auth/dal";
-import { payCycleOf, rosterOf, todayIso } from "@server/payroll";
+import { invitesOf, payCycleOf, rosterOf, todayIso } from "@server/payroll";
 import { loadState } from "@server/store/payrun-store";
 import { EmployeesPage } from "@/components/employees/EmployeesPage";
 import { EndOfYearReports, NewEmployeeButton } from "@/components/employees/NewEmployeeButton";
@@ -14,6 +14,7 @@ export default async function BusinessEmployeesPage({ params }: { params: Promis
   const { clientId } = await params;
   const { user, access } = await requireOrg(clientId, `/o/${clientId}/employees`);
   const state = await loadState(access.id);
+  const today = todayIso();
   return (
     <AppShell
       user={user}
@@ -29,7 +30,8 @@ export default async function BusinessEmployeesPage({ params }: { params: Promis
       <EmployeesPage
         companyId={access.id}
         roster={rosterOf(state)}
-        cycle={payCycleOf(state, todayIso())}
+        invites={invitesOf(state, today)}
+        cycle={payCycleOf(state, today)}
         canEdit={access.canEdit}
       />
     </AppShell>

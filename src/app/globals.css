@@ -52,10 +52,23 @@ img { max-width: 100% }
 /* structure (user request 2026-12-08, from a reference image): floating white cards on the grey ground. The side bar
    is a column of two cards: the top card (logo, bell, user menu; no "Payroll" pill, the menu's label says it), as tall as the page header card beside
    it (`--head-h`), and the menu card under it, with the round blue fold button on its right edge. 12px gaps. */
-.sidenav { position: sticky; top: 0; z-index: 50; display: flex; flex-direction: column; gap: 12px; width: 272px; height: 100vh; height: 100dvh; padding: calc(12px + env(safe-area-inset-top,0px)) 24px calc(12px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px)); color: var(--rd-ink) }
+.sidenav { position: sticky; top: 0; z-index: 50; display: flex; flex-direction: column; gap: 12px; width: 272px; height: 100vh; height: 100dvh; padding: calc(12px + env(safe-area-inset-top,0px)) 24px calc(12px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px)); color: var(--rd-ink); transition: width .34s var(--side-out) }
+/* the side bar's motion (user request 2026-12-09: a modern animation). `--side-spring` is a real spring worked out
+   as a CSS `linear()` curve (it runs about 5% past the end and settles); `--side-out` is a soft stop for sizes,
+   which must not bounce. Everything is switched off for people who ask for less motion (end of this section). */
+.sidenav { --side-out: cubic-bezier(.22,1,.36,1); --side-spring: linear(0, 0.056 3.8%, 0.189 7.7%, 0.354 11.5%, 0.521 15.4%, 0.673 19.2%, 0.8 23.1%, 0.897 26.9%, 0.967 30.8%, 1.013 34.6%, 1.04 38.5%, 1.052 42.3%, 1.054 46.2%, 1.05 50%, 1.042 53.8%, 1.033 57.7%, 1.024 61.5%, 1.016 65.4%, 1.009 69.2%, 1.004 73.1%, 1.001 76.9%, 0.999 80.8%, 0.998 84.6%, 0.997 88.5%, 0.997 92.3%, 0.997 96.2%, 1) }
 .side-top, .side-body, .page-header.biz { background: #fff; border: 1px solid var(--rd-line-soft); border-radius: var(--rd-r-lg); box-shadow: 0 1px 2px #2e4b9a0d, 0 6px 16px #2e4b9a0a }
 .side-top { flex: none; display: flex; align-items: center; gap: 8px; height: var(--head-h); padding: 0 10px 0 12px }
-.side-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 2px; padding: 2px 12px 12px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #c5cee6 transparent }
+.side-body { position: relative; isolation: isolate; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 2px; padding: 2px 12px 12px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #c5cee6 transparent; transition: padding .34s var(--side-out) }
+/* the moving highlights behind the menu's rows (`SideGlide`): the open page's soft blue block slides to the next
+   row with the spring, and a lighter block follows the pointer. With them on (`.glide`, set by the script) the
+   rows give up their own backgrounds; without the script the rows look as before. */
+.side-glide { position: absolute; top: 0; left: 0; z-index: -1; width: 0; height: 0; border-radius: var(--rd-r); background: var(--rd-tint); opacity: 0; pointer-events: none; transition: transform .52s var(--side-spring), width .3s var(--side-out), height .3s var(--side-out) }
+.side-glide.hover { background: var(--rd-wash); transition: transform .42s var(--side-spring), width .3s var(--side-out), height .3s var(--side-out), opacity .16s ease }
+.side-glide.on { opacity: 1 }
+.side-glide.snap { transition: none }
+.side-glide.hover.snap { transition: opacity .16s ease }
+.side-body.glide .side-link.active, .side-body.glide a.side-link:hover, .side-body.glide a.side-link.active:hover { background: none }
 .brand { display: flex; align-items: center; border-radius: var(--rd-r); flex: none }
 .brand img { display: block; width: auto; height: 32px }
 .brand .brand-mark { display: none; width: 34px; height: 34px }
@@ -70,6 +83,9 @@ img { max-width: 100% }
 /* the round fold button, centred on the menu card's right edge (the card ends 24px inside the side bar) */
 .side-fold { position: absolute; z-index: 3; top: calc(12px + env(safe-area-inset-top,0px) + var(--head-h) + 12px + 18px); right: 10px; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: var(--rd-accent); color: #fff; box-shadow: 0 4px 10px color-mix(in srgb,var(--rd-accent) 35%,transparent); cursor: pointer }
 .side-fold:hover { background: #1226b0 }
+.side-fold { transition: background .15s, transform .2s var(--side-out) }
+.side-fold:active { transform: scale(.9) }
+.side-fold svg { transition: transform .5s var(--side-spring) }
 /* "Accountant Genie" at the menu card's foot: a full-width light blue button */
 .side-cta { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; margin-top: 10px; border-radius: var(--rd-r); background: var(--rd-tint); color: var(--rd-accent); font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap }
 .side-cta:hover { background: var(--rd-pill) }
@@ -81,10 +97,12 @@ img { max-width: 100% }
 .side-top .user-menu-pop { top: calc(100% + 12px); bottom: auto; left: auto; right: -10px }
 /* menu (user request 2026-12-08, from a reference: a small upper-case "MENU" label, plain one-colour line icons
    with no tiles or multi-coloured backgrounds, and the open page as a solid pill in the accent with white text) */
-.side-label { margin: 14px 0 6px; padding: 0 12px; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #6a75a0 }
+.side-label { height: 16px; margin: 14px 0 6px; padding: 0 12px; overflow: hidden; font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #6a75a0; transition: height .34s var(--side-out), margin .34s var(--side-out) }
 .side-nav { display: grid; gap: 4px }
-.side-link { position: relative; display: flex; align-items: center; gap: 12px; min-height: 42px; padding: 0 12px; border-radius: var(--rd-r); color: var(--rd-text); font-size: 14px; font-weight: 500; white-space: nowrap; text-decoration: none; transition: background .12s, color .12s }
-.side-link > svg, .side-ic { flex: none; display: grid; place-items: center; width: 18px; height: 18px; color: #6a75a0 }
+.side-link { position: relative; display: flex; align-items: center; gap: 12px; min-height: 42px; padding: 0 12px; border-radius: var(--rd-r); color: var(--rd-text); font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-decoration: none; transition: background .12s, color .15s, padding .34s var(--side-out) }
+.side-link > svg, .side-ic { flex: none; display: grid; place-items: center; width: 18px; height: 18px; color: #6a75a0; transition: color .15s, transform .4s var(--side-spring) }
+a.side-link:hover .side-ic { transform: scale(1.08) }
+a.side-link:active .side-ic { transform: scale(.92) }
 .side-ic svg { width: 18px; height: 18px }
 .side-link.soon .side-ic { opacity: .55 }
 .side-text { min-width: 0; overflow: hidden; text-overflow: ellipsis }
@@ -97,7 +115,6 @@ a.side-link:hover > svg, a.side-link:hover .side-ic { color: var(--rd-accent) }
 .side-link.soon { cursor: default; color: #8b94b8 }
 .side-link em { margin-left: auto; font-style: normal; font-size: 11px; font-weight: 600; background: #eef1f8; color: var(--rd-text); border-radius: 7px; padding: 2px 7px }
 .side-link.active em { background: #fff; color: var(--rd-accent) }
-@media (prefers-reduced-motion: reduce) { .side-link { transition: none } }
 .side-hint { margin: 6px 0 0; padding: 0 10px; font-size: 12.5px; line-height: 1.45; color: #6a75a0 }
 .side-count b { margin-left: auto; display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: #dc2626; color: #fff; font-size: 11px; font-weight: 600 }
 .side-count { display: inline-flex; align-items: center; gap: 6px; color: var(--rd-text) }
@@ -155,10 +172,21 @@ a.side-link:hover > svg, a.side-link:hover .side-ic { color: var(--rd-accent) }
   .rail .side-top { justify-content: center; padding: 0 }
   .rail .brand-full, .rail .side-app, .rail .side-top .grow, .rail .side-tools, .rail .side-text, .rail .side-link em, .rail .side-hint, .rail .user-name, .rail .user-chev { display: none }
   .rail .brand .brand-mark { display: block }
-  .rail .side-body { padding: 2px 8px 10px }
+  /* `overflow: visible`: the user menu at the card's foot opens beside the card, and a scrolling card cut it off
+     (found 2026-12-09: folded, the menu could not be reached) */
+  .rail .side-body { padding: 2px 8px 10px; overflow: visible }
   .rail .side-label { height: 1px; margin: 12px 4px 8px; padding: 0; overflow: hidden; background: var(--rd-line-soft); color: transparent; font-size: 0 }
   .rail .side-body > .side-label:first-child { visibility: hidden }
-  .rail .side-link { justify-content: center; padding: 0 }
+  /* 14px each side puts the 18px icon in the middle of the 46px row, 2px from where it is when wide: it barely moves */
+  .rail .side-link { padding: 0 14px }
+  .rail .side-fold svg { transform: rotate(180deg) }
+  /* after the fold button was used (`.moved`; not on a page's first paint): what comes into view fades in, and the
+     rows' words fade out before they go */
+  .sidenav.moved :is(.side-text, .side-link em, .side-hint, .brand img, .side-tools, .side-railtools) { transition: opacity .22s ease .08s }
+  .sidenav.moved.rail :is(.side-text, .side-link em) { opacity: 0; transition: opacity .12s ease, display .12s allow-discrete }
+  @starting-style {
+    .sidenav.moved :is(.side-text, .side-link em, .side-hint, .brand img, .side-tools, .side-railtools) { opacity: 0 }
+  }
   .rail .side-railtools { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 8px }
   .rail .user { margin: 0; border-color: transparent }
   .rail .user-menu > summary { justify-content: center; padding: 3px }
@@ -171,16 +199,20 @@ a.side-link:hover > svg, a.side-link:hover .side-ic { color: var(--rd-accent) }
   .mobilebar { position: sticky; top: env(safe-area-inset-top,0px); z-index: 45; display: flex; align-items: center; gap: 10px; height: var(--topbar-h); padding: 0 max(12px,env(safe-area-inset-right,0px)) 0 max(8px,env(safe-area-inset-left,0px)); background: #fff; box-shadow: 0 1px 0 var(--rd-line-soft) }
   .mobilebar .brand img { height: 32px }
   .mobilebar .side-btn { width: 40px; height: 40px }
-  .sidenav { position: fixed; inset: 0 auto 0 0; z-index: 95; width: min(296px,86vw); padding-right: 12px; background: var(--bg); box-shadow: var(--shadow-lg); transform: translateX(-104%); visibility: hidden; transition: transform .2s ease, visibility 0s .2s }
-  .sidenav.open { transform: none; visibility: visible; transition: transform .2s ease }
-  .side-scrim { display: block; position: fixed; inset: 0; z-index: 90; background: rgba(10,11,61,.42) }
+  .sidenav { position: fixed; inset: 0 auto 0 0; z-index: 95; width: min(296px,86vw); padding-right: 12px; background: var(--bg); box-shadow: var(--shadow-lg); transform: translateX(-104%); visibility: hidden; transition: transform .36s var(--side-out), visibility 0s .36s }
+  .sidenav.open { transform: none; visibility: visible; transition: transform .36s var(--side-out) }
+  .side-scrim { display: block; position: fixed; inset: 0; z-index: 90; background: rgba(10,11,61,.42); transition: opacity .25s ease }
+  @starting-style { .side-scrim { opacity: 0 } }
   .side-fold { display: none }
   .sidenav .side-close { display: grid; width: 36px; height: 36px }
   .side-link { min-height: 44px }
   .page-header.biz { margin: 12px 12px 0 }
   .container.flush { padding: 12px 12px 40px }
 }
-@media (prefers-reduced-motion: reduce) { .sidenav, .sidenav.open { transition: none } }
+@media (prefers-reduced-motion: reduce) {
+  .sidenav, .sidenav.open, .side-scrim, .sidenav :is(.side-body, .side-glide, .side-label, .side-link, .side-ic, .side-text, .side-link em, .side-hint, .brand img, .side-tools, .side-railtools, .side-fold, .side-fold svg) { transition: none !important }
+  a.side-link:hover .side-ic, a.side-link:active .side-ic, .side-fold:active { transform: none }
+}
 
 /* ---------- page header + container (artifact .page-header, .container) ---------- */
 .page-header { background: #fff; border-bottom: 1px solid var(--line) }
@@ -1318,7 +1350,8 @@ a.btn { text-decoration: none }
 .emp-pill.ok svg { color: #12a36d }
 .emp-pill.todo { background: #fee9d0; color: #8a3d00 }
 .emp-pill.todo svg { color: #e58a00 }
-.emp-pill.off { padding-left: 10px; background: #e8ecf6; color: var(--rd-text) }
+.emp-pill.off, .emp-pill.plain { padding-left: 10px }
+.emp-pill.off { background: #e8ecf6; color: var(--rd-text) }
 button.emp-pill { cursor: pointer }
 button.emp-pill:hover { background: #fddbb0 }
 .emp-table .c-more { position: relative; width: 52px; padding: 0 10px 0 0; text-align: right }
@@ -1535,16 +1568,24 @@ button.emp-pill:hover { background: #fddbb0 }
    each section's name on the left, its fields in two columns) and History. Sizes are a fifth under the design's. */
 /* the list's rows open it: a click anywhere on a row, or the name's link from the keyboard */
 .emp-table tbody tr { cursor: pointer }
+/* an invite's row for someone who can only look: it opens nothing */
+.emp-table tbody tr.still { cursor: default }
 .emp-open { color: inherit; text-decoration: none; white-space: nowrap }
 @media (max-width: 1240px) { .emp-open { white-space: normal } }
 .emp-open:hover { color: var(--rd-accent) }
 .emp-open:focus-visible { outline: 2px solid var(--rd-accent); outline-offset: 3px; border-radius: 4px }
 img.emp-av { display: block; object-fit: cover }
-.edt { display: flex; flex-direction: column; gap: 14px; min-width: 0; padding-bottom: 12px; color: var(--rd-ink) }
+.edt { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding-bottom: 12px; color: var(--rd-ink) }
+.edt-hero { min-width: 0; border: 1px solid var(--rd-line-soft); border-radius: var(--rd-r-lg); background: #fff; box-shadow: 0 1px 2px #2e4b9a0d, 0 6px 16px #2e4b9a0a }
+.edt-hero .edt-top, .edt-card > .edt-top { padding: 14px 16px }
+.edt-card > .edt-top { border-bottom: 1px solid var(--rd-line-soft) }
+.edt-hero .edt-strip { margin: 0 12px }
+.edt-hero .edt-tabs { margin-top: 10px; padding: 0 14px; border-top: 1px solid var(--rd-line-soft); border-bottom: 0 }
 .edt-top { display: flex; align-items: center; gap: 12px; padding: 2px 2px 0 }
 .edt-back { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--rd-line); border-radius: var(--rd-r); background: #fff; color: var(--rd-ink) }
 .edt-back:hover { border-color: #a9bceb; background: var(--rd-wash); color: var(--rd-accent) }
 .edt-top-text { min-width: 0 }
+.edt-status { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px; margin-left: auto; padding-left: 12px }
 .edt-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 0 5px; color: var(--rd-muted); font-size: 13px; line-height: 1.4 }
 .edt-crumbs a { color: var(--rd-text); text-decoration: none }
 .edt-crumbs a:hover { color: var(--rd-accent); text-decoration: underline }
@@ -1569,7 +1610,7 @@ button.edt-pick:hover, .edt-pick[aria-expanded="true"] { box-shadow: 0 2px 10px 
 .edt-view:hover { border-color: #a9bceb; color: var(--rd-accent) }
 .edt-tabs { display: flex; gap: 4px; min-height: 43px; border-bottom: 1px solid var(--rd-line); overflow-x: auto; scrollbar-width: thin }
 .edt-tabs > .sk { flex: none; align-self: center; margin: 0 12px }
-.edt-tabs button { position: relative; flex: none; min-height: 42px; padding: 0 11px; border: 0; background: none; color: var(--rd-text); font: inherit; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer }
+.edt-tabs button { position: relative; flex: 1 0 auto; min-height: 42px; padding: 0 11px; border: 0; background: none; color: var(--rd-text); font: inherit; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer }
 .edt-tabs button:hover { color: var(--rd-ink) }
 .edt-tabs button:focus-visible { outline: 2px solid var(--rd-accent); outline-offset: -4px; border-radius: 8px }
 .edt-tabs button[aria-selected="true"] { color: var(--rd-accent); font-weight: 600 }
@@ -1589,10 +1630,20 @@ button.edt-pick:hover, .edt-pick[aria-expanded="true"] { box-shadow: 0 2px 10px 
 .edt-pair { display: grid; grid-template-columns: minmax(0,1fr) 132px; align-items: start; gap: 12px }
 .edt-lab { display: flex; align-items: center; gap: 6px; min-height: 20px; margin-bottom: 6px }
 .inv-field .edt-lab label { margin-bottom: 0 }
-.edt-tip { position: relative; display: inline-grid; flex: none; border-radius: 50%; color: #59638d; cursor: help }
-.edt-tip:focus-visible { outline: 2px solid var(--rd-accent); outline-offset: 2px }
-.edt-tip-pop { position: absolute; z-index: 20; bottom: calc(100% + 7px); left: 50%; width: max-content; max-width: 240px; padding: 7px 10px; border-radius: 8px; background: #1a2a5b; color: #fff; font-size: 12.5px; font-weight: 500; line-height: 1.4; opacity: 0; visibility: hidden; pointer-events: none; transform: translateX(-50%) }
-.edt-tip:hover .edt-tip-pop, .edt-tip:focus .edt-tip-pop { opacity: 1; visibility: visible }
+/* the "i" beside a label and its note (src/components/ui/Tip.tsx): the note opens beside the mark, never over the field above */
+.tip { display: inline-grid; flex: none; border-radius: 50%; color: #8a93b6; cursor: help; transition: color .12s }
+.tip:hover, .tip:focus { color: var(--rd-accent) }
+.tip:focus-visible { outline: 2px solid var(--rd-accent); outline-offset: 2px }
+.tip-pop { position: fixed; z-index: 500; width: max-content; max-width: min(440px, calc(100vw - 16px)); padding: 7px 11px; border-radius: 8px; background: #1d2a5c; box-shadow: 0 2px 6px #1d2a5c26, 0 10px 26px #1d2a5c3d; color: #fff; font-size: 12.5px; font-weight: 500; line-height: 1.45; letter-spacing: .005em; pointer-events: none; animation: tip-in .13s ease-out }
+.tip-pop::before { content: ""; position: absolute; width: 9px; height: 9px; border-radius: 2px; background: inherit; transform: rotate(45deg) }
+.tip-pop[data-side="right"] { --tip-x: -4px; --tip-y: 0 }
+.tip-pop[data-side="right"]::before { left: -4px; top: calc(var(--tip-at) - 4.5px) }
+.tip-pop[data-side="top"] { --tip-x: 0; --tip-y: 4px }
+.tip-pop[data-side="top"]::before { bottom: -4px; left: calc(var(--tip-at) - 4.5px) }
+.tip-pop[data-side="bottom"] { --tip-x: 0; --tip-y: -4px }
+.tip-pop[data-side="bottom"]::before { top: -4px; left: calc(var(--tip-at) - 4.5px) }
+@keyframes tip-in { from { opacity: 0; transform: translate(var(--tip-x, 0), var(--tip-y, 0)) } }
+@media (prefers-reduced-motion: reduce) { .tip, .tip-pop { animation: none; transition: none } }
 .edt-fields:disabled .inv-input, .edt-fields:disabled .edt-find input { border-color: var(--rd-line-soft); background: var(--rd-wash); color: var(--rd-text); cursor: default }
 .edt-addr { position: relative }
 .dir-search.edt-find { flex: none; max-width: none; margin: 0 }
@@ -1608,9 +1659,10 @@ button.edt-pick:hover, .edt-pick[aria-expanded="true"] { box-shadow: 0 2px 10px 
 .edt-check input { flex: none; width: 17px; height: 17px; margin: 0; accent-color: var(--rd-accent); cursor: pointer }
 .edt-fields:disabled .edt-check { color: var(--rd-muted); cursor: default }
 .edt-info { display: flex; gap: 10px; margin: 0; padding: 12px 14px; border-radius: var(--rd-r); background: #e8effc; color: var(--rd-text); font-size: 13.5px; line-height: 1.5 }
-.edt-info .edt-tip { margin-top: 2px; color: var(--rd-accent); cursor: default }
-.edt-info .edt-tip-pop { display: none }
+.edt-info-mark { flex: none; display: inline-grid; margin-top: 2px; color: var(--rd-accent) }
 .edt-info button { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; color: var(--rd-accent); font: inherit; text-decoration: underline; cursor: pointer }
+/* an invite's Review: the line about the invite, over the form */
+.edt-invited { margin: 14px 22px 0; padding: 10px 14px; border: 1px solid var(--rd-line); border-radius: var(--rd-r); background: var(--rd-wash); color: var(--rd-text); font-size: 13.5px; line-height: 1.5 }
 .edt-msg { margin: 14px 22px 0; padding: 10px 14px; border: 1px solid #f1b9b4; border-radius: var(--rd-r); background: #fff1f0; color: #8f1d14; font-size: 13.5px }
 .edt-manual { display: contents }
 .edt-manual[hidden] { display: none }
@@ -1665,6 +1717,8 @@ button.edt-pick:hover, .edt-pick[aria-expanded="true"] { box-shadow: 0 2px 10px 
 }
 @media (max-width: 640px) {
   .edt-top h2 { font-size: 20px }
+  .edt-hero .edt-top { flex-wrap: wrap }
+  .edt-status { flex: 1 1 100%; justify-content: flex-start; margin-left: 0; padding-left: 0 }
   .edt-fig { flex: 1 1 100%; padding: 4px 8px; border-left: 0 }
   .edt-sec, .edt-list { padding: 16px 14px }
   .edt-card-h { padding: 13px 14px }
@@ -1678,4 +1732,358 @@ button.edt-pick:hover, .edt-pick[aria-expanded="true"] { box-shadow: 0 2px 10px 
   .edt-history-list li { grid-template-columns: minmax(0,1fr) }
   .edt-tabs button { min-height: 46px }
   .edt-back, .edt-view { min-width: 42px; min-height: 42px }
+}
+
+/* ---- The date picker (src/components/ui/DatePicker.tsx): every date field's calendar, in place of the browser's own (2026-12-09) ---- */
+.dp { position: relative; display: block; min-width: 0 }
+.dp .dp-input { padding-right: 42px; font-variant-numeric: tabular-nums }
+.dp-btn { position: absolute; top: 50%; right: 4px; display: grid; place-items: center; width: 32px; height: 32px; margin-top: -16px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--rd-text); cursor: pointer }
+.dp-btn:hover, .dp-btn[aria-expanded="true"] { background: var(--rd-tint); color: var(--rd-accent) }
+.dp-btn:focus-visible { outline: 2px solid var(--rd-accent); outline-offset: 1px }
+.dp-btn:disabled { background: none; color: var(--rd-muted); opacity: .55; cursor: default }
+.dp-pop { position: fixed; z-index: 400; width: 308px; max-width: calc(100vw - 16px); padding: 12px; border: 1px solid var(--rd-line-soft); border-radius: var(--rd-r-lg); background: #fff; box-shadow: 0 2px 6px #2e4b9a14, 0 18px 44px #2e4b9a33; color: var(--rd-ink); font-size: 14px; line-height: 1.3; animation: dp-in .14s ease-out }
+@keyframes dp-in { from { opacity: 0; transform: translateY(-4px) } }
+@media (prefers-reduced-motion: reduce) { .dp-pop { animation: none } }
+.dp-pop button { font-family: inherit; line-height: inherit; cursor: pointer }
+.dp-pop button.num { font-family: var(--font-geist-sans), var(--font-jakarta), system-ui, sans-serif }
+.dp-pop button:disabled { cursor: default }
+.dp-pop button:focus-visible { outline: 2px solid var(--rd-accent); outline-offset: 2px }
+.dp-head { display: flex; align-items: center; gap: 6px; margin-bottom: 8px }
+.dp-title { display: flex; flex: 1; align-items: center; gap: 2px; min-width: 0 }
+.dp-chip { display: inline-flex; align-items: center; gap: 4px; height: 32px; padding: 0 6px 0 8px; border: 0; border-radius: 8px; background: none; color: var(--rd-ink); font-size: 15px; font-weight: 600; letter-spacing: -.01em }
+.dp-range { font-size: 15px; font-weight: 600 }
+.dp-chip svg { color: var(--rd-muted) }
+.dp-chip:hover { background: var(--rd-tint); color: var(--rd-accent) }
+.dp-chip:hover svg { color: var(--rd-accent) }
+.dp-range { padding: 0 8px; line-height: 32px }
+.dp-nav { flex: none; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 1px solid var(--rd-line); border-radius: 50%; background: #fff; color: var(--rd-ink) }
+.dp-nav:hover:not(:disabled) { border-color: #a9bceb; background: var(--rd-wash); color: var(--rd-accent) }
+.dp-nav:disabled { opacity: .4 }
+.dp-body { height: 254px }
+.dp-week, .dp-days { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); justify-items: center }
+.dp-week { align-items: center; height: 28px; color: var(--rd-muted); font-size: 12px; font-weight: 600 }
+.dp-days { row-gap: 2px }
+.dp-day { width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--rd-ink); font-size: 13.5px; font-weight: 500 }
+.dp-day.out { color: #98a1c0 }
+.dp-day:hover:not(:disabled) { background: var(--rd-tint); color: var(--rd-accent) }
+.dp-day.today { box-shadow: inset 0 0 0 1.5px var(--rd-accent); color: var(--rd-accent); font-weight: 600 }
+.dp-day.sel, .dp-day.sel:hover:not(:disabled) { background: var(--rd-accent); box-shadow: 0 4px 10px #1730d847; color: #fff; font-weight: 600 }
+.dp-day:disabled { color: #c5cbde }
+.dp-day.today:disabled { box-shadow: inset 0 0 0 1.5px #c5cbde }
+.dp-grid { display: grid; gap: 8px; height: 100%; padding: 4px 0 }
+.dp-grid.months { grid-template-columns: repeat(3,minmax(0,1fr)) }
+.dp-grid.years { grid-template-columns: repeat(4,minmax(0,1fr)) }
+.dp-cell { min-width: 0; padding: 0; border: 1px solid transparent; border-radius: var(--rd-r); background: var(--rd-wash); color: var(--rd-ink); font-weight: 500 }
+.dp-cell { font-size: 14px }
+.dp-cell:hover:not(:disabled) { background: var(--rd-tint); color: var(--rd-accent) }
+.dp-cell.today { border-color: var(--rd-accent); color: var(--rd-accent); font-weight: 600 }
+.dp-cell.sel, .dp-cell.sel:hover:not(:disabled) { border-color: var(--rd-accent); background: var(--rd-accent); color: #fff; font-weight: 600 }
+.dp-cell:disabled { background: none; color: #c5cbde }
+.dp-foot { display: flex; justify-content: space-between; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--rd-line-soft) }
+.dp-link { height: 32px; padding: 0 10px; border: 0; border-radius: 8px; background: none; color: var(--rd-accent); font-weight: 600 }
+.dp-link { font-size: 13.5px }
+.dp-link.quiet { color: var(--rd-text) }
+.dp-link:hover:not(:disabled) { background: var(--rd-tint) }
+.dp-link:disabled { color: #b4bbd3 }
+@media (max-width: 640px) {
+  .dp-btn { width: 36px; height: 36px; margin-top: -18px }
+  .dp-day { width: 38px; height: 38px }
+  .dp-body { height: 266px }
+}
+
+/* ---------- An invited person's own page (/onboard/…; self-onboarding, user request 2026-12-09) ----------
+   The firm's invite page's frame (`.inv`: top bar, centred column, cards, a bar at the foot) with the steps across
+   the top, yes / no cards, tick boxes and the last step's summary. No design was supplied: it follows the invite
+   page, at the same sizes. */
+.onb .inv-top { padding-left: max(24px,env(safe-area-inset-left,0px)) }
+.onb-steps { display: flex; gap: 6px; margin: 0; padding: 6px; border: 1px solid var(--rd-line-soft); border-radius: var(--rd-r-lg); background: #fff; list-style: none }
+.onb-steps li { flex: 1 1 0; min-width: 0 }
+.onb-steps button { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 34px; padding: 0 8px; border: 0; border-radius: var(--rd-r); background: none; color: var(--rd-muted); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer }
+.onb-steps button:disabled { cursor: default }
+.onb-steps button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.onb-steps i { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #e8ecf6; color: var(--rd-text); font-style: normal; font-size: 12px; font-weight: 600 }
+.onb-steps li.on button { background: var(--rd-tint); color: var(--rd-accent) }
+.onb-steps li.on i { background: var(--rd-accent); color: #fff }
+.onb-steps li.done button { color: var(--rd-ink) }
+.onb-steps li.done button:hover { background: var(--rd-wash) }
+.onb-steps li.done i { background: #ddf7ea; color: #05603b }
+.onb .inv-card h2:focus { outline: none }
+.onb .inv-card > .inv-sub { margin-top: -10px }
+.onb-sub { margin: 8px 0 -4px; padding-top: 16px; border-top: 1px solid var(--rd-line-soft); color: var(--rd-ink); font-size: 14.5px; font-weight: 600 }
+.onb-sub + .inv-sub { margin-top: -8px }
+.onb-pair { display: grid; grid-template-columns: minmax(0,1fr) 110px; gap: 14px }
+.onb-tick { display: grid; gap: 0 }
+.onb-tick label { display: flex; align-items: flex-start; gap: 10px; color: var(--rd-ink); font-size: 14px; cursor: pointer }
+.onb-tick input { flex: none; width: 17px; height: 17px; margin: 2px 0 0; accent-color: var(--rd-accent); cursor: pointer }
+.onb-tick .inv-hint, .onb-tick .inv-err { margin: 4px 0 0 27px }
+.onb-yn { margin: 0 }
+.onb-yn .inv-choice { align-items: center; padding: 10px 14px }
+.onb-yn .inv-choice input { margin: 0 }
+.inv-input:disabled { background: #f3f5fa; color: var(--rd-muted); cursor: not-allowed }
+.onb-sum { border: 1px solid var(--rd-line-soft); border-radius: var(--rd-r); overflow: hidden }
+.onb-sum-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; background: var(--rd-wash) }
+.onb-sum-h h3 { margin: 0; color: var(--rd-ink); font-size: 14px; font-weight: 600 }
+.onb-sum dl { display: grid; margin: 0; padding: 4px 14px }
+.onb-sum dl > div { display: grid; grid-template-columns: 190px minmax(0,1fr); gap: 12px; padding: 8px 0; font-size: 13.5px }
+.onb-sum dl > div + div { border-top: 1px solid var(--rd-line-soft) }
+.onb-sum dt { color: var(--rd-muted) }
+.onb-sum dd { margin: 0; color: var(--rd-ink); overflow-wrap: anywhere }
+.onb-ask { margin: 0; color: var(--rd-text); font-size: 13.5px; text-align: center }
+.onb-ask a { color: var(--rd-accent); font-weight: 600 }
+.onb-foot { align-items: center; gap: 10px }
+.onb-count { flex: 1; color: var(--rd-muted); font-size: 13px; text-align: right }
+.onb-foot .bbtn:not(.primary) { min-width: 84px }
+.onb-end { justify-items: center; align-content: center; gap: 12px; text-align: center }
+.onb-end p { max-width: 460px; margin: 0; color: var(--rd-text); font-size: 14.5px; line-height: 1.55 }
+.onb-badge { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; background: #ddf7ea; color: #0a7a4b }
+.onb-badge.off { background: #fee9d0; color: #b55f00 }
+@media (max-width: 760px) {
+  .onb-steps li:not(.on) span { display: none }
+  .onb-steps li:not(.on) { flex: 0 0 38px }
+  .onb-steps button { padding: 0 6px }
+}
+@media (max-width: 640px) {
+  .onb .inv-top { padding-left: max(12px,env(safe-area-inset-left,0px)) }
+  .onb-sum dl > div { grid-template-columns: minmax(0,1fr); gap: 1px }
+  .onb-count { text-align: left }
+  .onb-foot .bbtn { height: 42px; min-height: 42px }
+}
+/* ---- Self-onboarding, the firm's side (2026-12-09): the private link shown once, what the person sent, the bank tab ---- */
+.inv-form[hidden] { display: none }
+.inv-done { justify-items: start }
+.inv-done h1:focus { outline: none }
+.inv-done .inv-lead { margin-top: -8px; line-height: 1.55 }
+.inv-done .inv-lead b { color: var(--rd-ink); font-weight: 600 }
+.inv-done .inv-card { width: 100% }
+.inv-done-mark { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: #ddf7ea; color: #0b8a5a }
+.inv-done-foot { display: flex; justify-content: flex-end; gap: 10px; width: 100% }
+.inv-done-foot .bbtn { min-width: 132px }
+.inv-share { display: grid; gap: 8px; min-width: 0 }
+.inv-share > label { color: var(--rd-ink); font-size: 14px; font-weight: 600 }
+.inv-share-row { display: flex; gap: 8px; min-width: 0 }
+.inv-share-row .inv-input { flex: 1; min-width: 0; background: var(--rd-wash); font-size: 13px; text-overflow: ellipsis }
+.inv-share-row .bbtn { flex: none; min-height: 40px }
+.inv-share-d { margin: 0; color: var(--rd-text); font-size: 13px; line-height: 1.5 }
+.inv-share-d b { color: var(--rd-ink); font-weight: 600 }
+.edt-card-h.mid { border-top: 0 }
+.edt-sent .edt-side h4 { margin-bottom: 6px }
+.edt-sent .edt-side p { margin: 0; color: var(--rd-muted); font-size: 13px; line-height: 1.5 }
+.edt-sent dl { min-width: 0; max-width: 780px; margin: 0; border: 1px solid var(--rd-line); border-radius: var(--rd-r); overflow: hidden }
+.edt-sent dd i { color: var(--rd-muted); font-style: normal; font-weight: 500 }
+.edt-wait { display: grid; gap: 12px; min-width: 0; max-width: 780px }
+.edt-wait > p { margin: 0; color: var(--rd-text); font-size: 14px; line-height: 1.55 }
+.edt-wait > p b { color: var(--rd-ink); font-weight: 600 }
+.edt-wait .edt-msg { margin: 0 }
+.edt-mailed { margin: 0; padding: 10px 14px; border: 1px solid #f3cf9c; border-radius: var(--rd-r); background: #fff6e8; color: #6b3a00; font-size: 13.5px; line-height: 1.5 }
+.edt-mailed.ok { border-color: #b7e6cf; background: #ecfaf3; color: #05603b }
+.inv-done-mark.warn { background: #fee9d0; color: #b85c00 }
+.edt-wait-row { display: flex; align-items: center; gap: 12px }
+.edt-wait-row .bbtn { flex: none; min-width: 96px }
+.edt-wait-row span { color: var(--rd-muted); font-size: 13px; line-height: 1.45 }
+.edt-bank-fields { display: grid; grid-template-columns: minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr); align-items: start; gap: 14px 16px; max-width: 860px; padding: 20px 22px 8px }
+.edt-bank .inv-input::placeholder { color: var(--rd-muted) }
+.biz-empty.edt-void .bbtn { margin-top: 14px }
+@media (max-width: 760px) {
+  .inv-share-row { flex-wrap: wrap }
+  .inv-share-row .inv-input { flex: 1 1 100% }
+  .inv-share-row .bbtn { flex: 1; min-height: 42px }
+  .inv-done-foot .bbtn { flex: 1; min-height: 42px }
+  .edt-wait-row { flex-direction: column; align-items: stretch }
+  .edt-bank-fields { grid-template-columns: minmax(0,1fr); padding: 16px 14px 4px }
+  .edt-bank .edt-actions .bbtn.danger { flex: 1 1 100%; order: 3 }
+}
+/* Import employees (bulk import; src/components/employees/ImportPage.tsx, user request 2026-12-09 from four design
+   images): a head card with the title and the three steps, then one card per step (Upload, Map fields, Review) and
+   the closing "Import complete". A step's card is as tall as what is in it (user feedback 2026-12-09: stretched to
+   the foot of the window, the template panel had an empty gap over its buttons) and sits in the middle of the room
+   under the head card, not against its top (user request the same day); only the closing card is tall. */
+.appmain:has(.imp) { display: flex; flex-direction: column; min-height: calc(100vh - var(--topbar-h)); min-height: calc(100dvh - var(--topbar-h)) }
+.appmain:has(.imp) > .container { display: flex; flex: 1; flex-direction: column; padding-bottom: calc(12px + env(safe-area-inset-bottom,0px)) }
+.edt.imp { flex: 1; padding-bottom: 0 }
+.imp-head { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items: center }
+.imp-head.plain { grid-template-columns: minmax(0,1fr) }
+.imp-steps { display: flex; align-items: center; margin: 0; padding: 0 16px; list-style: none }
+.imp-steps li { display: flex; align-items: center; gap: 9px; color: var(--rd-muted); font-size: 14px; white-space: nowrap }
+.imp-steps li + li::before { content: ""; width: 56px; height: 2px; margin: 0 12px 0 3px; border-radius: 1px; background: var(--rd-line) }
+.imp-steps li.done + li::before { background: var(--rd-accent) }
+.imp-steps b { margin-right: 9px; font-weight: 500 }
+.imp-steps li:last-child b { margin-right: 0 }
+.imp-steps li.on b { color: var(--rd-accent); font-weight: 600 }
+.imp-steps li.done b { color: var(--rd-ink); font-weight: 600 }
+.imp-dot { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border: 1.5px solid #c9d4ec; border-radius: 50%; background: #fff; color: var(--rd-muted); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums }
+.imp-steps li.on .imp-dot { border-color: var(--rd-accent); background: var(--rd-accent); color: #fff; box-shadow: 0 0 0 4px #1730d826 }
+.imp-steps li.done .imp-dot { border-color: var(--rd-accent); background: var(--rd-accent); color: #fff }
+.imp-card { display: flex; flex-direction: column; margin-block: auto }
+.imp-intro { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px 16px; padding: 20px 22px 0 }
+.imp-intro h3 { margin: 0; color: var(--rd-ink); font-size: 18px; font-weight: 600; letter-spacing: -.015em; outline: 0 }
+.imp-intro p { margin: 4px 0 0; color: var(--rd-text); font-size: 14px }
+.imp-pill { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 13px 0 10px; border-radius: 999px; background: #ddf7ea; color: #05603b; font-size: 13px; font-weight: 600; white-space: nowrap }
+.imp-pill svg { color: #12a36d }
+.imp-pill.warn { padding-left: 13px; background: #fee9d0; color: #8a3d00 }
+.imp .inv-note { margin: 0; font-size: 13.5px; line-height: 1.45 }
+.imp .inv-note.imp-note { margin: 16px 22px 0 }
+.imp-foot { border-top: 1px solid var(--rd-line-soft) }
+.imp-foot .bbtn svg { width: 17px; height: 17px }
+.edt-note.imp-why { color: #b42318; font-weight: 500 }
+
+/* step 1: the template on the left, the drop zone on the right */
+.imp-up { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); align-items: stretch; gap: 18px; padding: 18px 22px 22px }
+.imp-tpl { display: flex; flex-direction: column; gap: 16px; padding: 20px; border-radius: var(--rd-r-lg); background: #edf3ff }
+.imp-tpl-h, .imp-file { display: flex; align-items: center; gap: 12px }
+.imp-tile { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--rd-r); background: #fff; color: #12a36d; box-shadow: 0 1px 3px #2e4b9a1f }
+.imp-tpl-h b, .imp-file b { display: block; color: var(--rd-ink); font-size: 15px; font-weight: 600 }
+.imp-tpl-h small, .imp-file small { display: block; margin-top: 1px; color: var(--rd-text); font-size: 13px }
+.imp-prev { border: 1px solid var(--rd-line); border-radius: var(--rd-r); background: #fff; box-shadow: 0 4px 12px #2e4b9a14; overflow: hidden }
+.imp-prev > b { display: flex; align-items: center; gap: 7px; padding: 9px 12px; color: var(--rd-text); font-size: 12.5px; font-weight: 600 }
+.imp-prev > b svg { color: #12a36d }
+.imp-prev > span { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); border-top: 1px solid var(--rd-line-soft) }
+.imp-prev i { min-height: 32px; padding: 7px 10px; border-left: 1px solid var(--rd-line-soft); color: var(--rd-ink); font-size: 12.5px; font-style: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.imp-prev i:first-child { border-left: 0 }
+.imp-prev .head i { background: #e6f7ee; color: #05603b; font-weight: 600 }
+.imp-prev .blank i::before { content: ""; display: block; width: 62%; height: 7px; margin-top: 5px; border-radius: 4px; background: #e6ecf8 }
+.imp-ticks { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none }
+.imp-ticks li { display: flex; align-items: center; gap: 9px; color: var(--rd-ink); font-size: 14px }
+.imp-ticks svg { flex: none; color: #12a36d }
+.imp-tpl-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-top: 4px }
+.imp-link { display: inline-flex; align-items: center; gap: 5px; padding: 4px 0; border: 0; background: none; color: var(--rd-accent); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer }
+.imp-link:hover { text-decoration: underline }
+.imp-side { display: flex; flex-direction: column; gap: 12px; min-width: 0 }
+.imp-drop { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 290px; padding: 26px 20px; border: 1.5px dashed #b4c4ea; border-radius: var(--rd-r-lg); background: #fbfcff; text-align: center; transition: border-color .12s, background-color .12s }
+.imp-drop.over { border-color: var(--rd-accent); background: var(--rd-tint) }
+.imp-drop > b { margin-top: 14px; color: var(--rd-ink); font-size: 16px; font-weight: 600 }
+.imp-drop > small { color: var(--rd-text); font-size: 13.5px }
+.imp-drop > .bbtn { min-width: 128px; margin-top: 14px }
+.imp-dropart { position: relative; display: block; width: 62px; height: 74px }
+.imp-dropart i { position: absolute; right: -11px; bottom: -9px; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--rd-accent); color: #fff; box-shadow: 0 0 0 3px #fbfcff }
+.imp-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; margin-top: 16px }
+.imp-chips i { padding: 4px 10px; border-radius: 999px; background: #eef2fb; color: var(--rd-text); font-size: 12.5px; font-style: normal; font-weight: 500 }
+.imp-file { padding: 10px 12px; border: 1px solid #bfe8d3; border-radius: var(--rd-r); background: #effaf4 }
+.imp-file > div { flex: 1; min-width: 0 }
+.imp-file b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.imp-icon { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: var(--rd-r); background: none; color: var(--rd-text); cursor: pointer }
+.imp-icon:hover { background: #fde8e6; color: #b42318 }
+
+/* step 2: a row per field; step 3: a row per employee, every cell a field */
+.imp-scroll { margin: 16px 22px 20px; border: 1px solid var(--rd-line); border-radius: var(--rd-r); overflow: auto }
+.imp-map { width: 100%; border-collapse: collapse }
+.imp-map thead th, .imp-grid thead th { position: sticky; top: 0; z-index: 2; padding: 10px 14px; border-bottom: 1px solid var(--rd-line); background: var(--rd-wash); color: var(--rd-muted); font-size: 13px; font-weight: 600; text-align: left; white-space: nowrap }
+.imp-map td, .imp-map tbody th { height: 52px; padding: 6px 14px; border-bottom: 1px solid var(--rd-line-soft); text-align: left; vertical-align: middle }
+.imp-map tbody tr:last-child > * { border-bottom: 0 }
+.imp-map tbody th { width: 30%; color: var(--rd-ink); font-weight: 600; white-space: nowrap }
+.imp-map tbody th span { color: var(--rd-muted); font-weight: 400 }
+.imp-map td:nth-child(2) { width: 36% }
+.imp-map select { max-width: 340px; height: 38px }
+.imp-map td:last-child { color: var(--rd-text); overflow-wrap: anywhere }
+.imp-empty { color: #9aa3c2 }
+.imp-scroll.grid { max-height: max(300px, calc(100vh - 404px)); max-height: max(300px, calc(100dvh - 404px)) }
+.imp-grid { min-width: 100%; border-collapse: separate; border-spacing: 0 }
+.imp-grid thead th { padding: 10px 14px }
+.imp-grid td { height: 48px; padding: 4px 3px; border-bottom: 1px solid var(--rd-line-soft); vertical-align: middle }
+.imp-grid tbody tr:last-child td { border-bottom: 0 }
+.imp-grid tbody tr:hover { background: #f8faff }
+.imp-grid .imp-bin { width: 46px; padding: 0 2px 0 8px }
+.imp-bin button { display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 8px; background: none; color: var(--rd-muted); cursor: pointer }
+.imp-bin button:hover { background: #fde8e6; color: #b42318 }
+.imp-grid td { min-width: 136px }
+.imp-grid td.imp-bin { min-width: 0 }
+.imp-grid .c-salutation, .imp-grid .c-state { min-width: 92px }
+.imp-grid .c-postcode { min-width: 100px }
+.imp-grid .c-dob, .imp-grid .c-start, .imp-grid .c-gender, .imp-grid .c-mobile { min-width: 156px }
+.imp-grid .c-title, .imp-grid .c-addr1, .imp-grid .c-cls { min-width: 200px }
+.imp-grid .c-email { min-width: 230px }
+.imp-cell { display: block; width: 100%; height: 38px; padding: 0 10px; border: 1px solid transparent; border-radius: 8px; background-color: transparent; color: var(--rd-ink); font: inherit; text-overflow: ellipsis }
+.imp-cell:hover { border-color: var(--rd-line); background-color: #fff }
+.imp-cell:focus { outline: 3px solid #1730d829; border-color: var(--rd-accent); background-color: #fff }
+.imp-cell.bad, .imp-cell.bad:hover { border-color: #e2574c; background-color: #fff1f0 }
+.imp-cell.bad:focus { outline-color: #c4262e33; border-color: #c4262e }
+.imp-cell.bad::placeholder { color: #b9645d; opacity: 1 }
+.imp-sel { padding-right: 30px; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2347507c' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 9px center; cursor: pointer }
+.imp-grid .dp-btn { color: var(--rd-muted) }
+.imp-none { display: grid; place-content: center; gap: 4px; padding: 56px 20px 64px; text-align: center }
+.imp-none b { font-size: 16px; font-weight: 600 }
+.imp-none p { margin: 0; color: var(--rd-text) }
+
+/* the closing screen: a round green mark that draws itself, the count, the new employees' initials, what is still
+   needed as three tiles, then the two buttons (dressed up at the user's request, 2026-12-09) */
+.imp-done { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 520px; padding: 44px 22px 56px; background: radial-gradient(520px 250px at 50% 0, #e4f7ee 0, #e4f7ee00 72%), #fff; text-align: center }
+.imp-ok { position: relative; flex: none; display: grid; place-items: center; width: 68px; height: 68px; border-radius: 50%; background: linear-gradient(180deg,#25bd83,#0c9561); color: #fff; box-shadow: 0 0 0 9px #12a36d1f, 0 0 0 20px #12a36d0f, 0 10px 22px #12a36d40; animation: imp-pop .5s cubic-bezier(.2,1.4,.4,1) both }
+.imp-ok path { stroke-dasharray: 1; animation: imp-draw .34s .28s ease-out backwards }
+@keyframes imp-pop { from { opacity: 0; transform: scale(.55) } }
+@keyframes imp-draw { from { stroke-dashoffset: 1 } }
+.imp-done h3 { margin: 34px 0 0; color: var(--rd-ink); font-size: 27px; font-weight: 600; letter-spacing: -.025em; outline: 0 }
+.imp-done-n { margin: 8px 0 0; color: var(--rd-text); font-size: 15px }
+.imp-done-n b { color: var(--rd-ink); font-weight: 600 }
+.imp-faces { display: flex; justify-content: center; margin: 16px 0 0; padding: 0 0 0 8px; list-style: none }
+.imp-faces li { margin-left: -8px }
+.imp-faces .emp-av { width: 38px; height: 38px; border: 2.5px solid #fff; box-sizing: content-box; font-size: 12.5px; text-decoration: none; transition: transform .14s ease }
+.imp-faces a.emp-av:hover, .imp-faces a.emp-av:focus-visible { position: relative; z-index: 1; transform: translateY(-3px) }
+.imp-faces a.emp-av:focus-visible { outline: 2px solid var(--rd-accent); outline-offset: 1px }
+.imp-faces .emp-av.more { background: #eef1f8; color: var(--rd-text) }
+.imp-cant { display: grid; gap: 14px; width: min(620px,100%); margin-top: 26px; padding: 16px; border: 1px solid #d5e1fa; border-radius: var(--rd-r-lg); background: #eef3ff; text-align: left }
+.imp-cant-h { display: flex; gap: 10px }
+.imp-cant-h > span { flex: none; margin-top: 1px; color: var(--rd-accent) }
+.imp-cant p { margin: 0; color: var(--rd-text); font-size: 14px; line-height: 1.5 }
+.imp-cant p b { color: var(--rd-ink); font-weight: 600 }
+.imp-todo { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; margin: 0; padding: 0; list-style: none }
+.imp-todo li { display: grid; grid-template-columns: auto minmax(0,1fr); align-items: center; gap: 1px 10px; padding: 11px 12px; border-radius: var(--rd-r); background: #fff; box-shadow: 0 1px 2px #2e4b9a14 }
+.imp-todo li > span { grid-row: span 2; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: var(--rd-tint); color: var(--rd-accent) }
+.imp-todo b { align-self: end; color: var(--rd-ink); font-size: 14px; font-weight: 600 }
+.imp-todo small { align-self: start; color: var(--rd-muted); font-size: 12.5px; line-height: 1.35 }
+.imp-cant-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px }
+.imp-cant-foot small { color: var(--rd-muted); font-size: 12.5px }
+.imp-done-foot { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 26px }
+.imp-done-foot .bbtn { min-height: 42px; padding: 0 18px; text-decoration: none }
+@media (prefers-reduced-motion: reduce) { .imp-ok, .imp-ok path { animation: none } .imp-faces .emp-av { transition: none } }
+
+/* the guide ("How to fill it in") */
+.gen-modal.imp-guide { width: min(680px,100%); color: var(--rd-ink) }
+.imp-guide-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 14px 14px 20px; border-bottom: 1px solid var(--rd-line-soft) }
+.imp-guide h3 { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -.01em }
+.imp-x { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 8px; background: none; color: var(--rd-text); cursor: pointer }
+.imp-x:hover { background: var(--rd-wash); color: var(--rd-ink) }
+.imp-guide-body { display: grid; gap: 14px; padding: 16px 20px; overflow: auto; font-size: 14px }
+.imp-guide-body ul { display: grid; gap: 5px; margin: 0; padding-left: 18px; color: var(--rd-text); line-height: 1.5 }
+.imp-guide-body table { width: 100%; border: 1px solid var(--rd-line); border-collapse: collapse }
+.imp-guide-body th, .imp-guide-body td { padding: 8px 12px; border-bottom: 1px solid var(--rd-line-soft); font-size: 13.5px; text-align: left; vertical-align: top }
+.imp-guide-body thead th { background: var(--rd-wash); color: var(--rd-muted); font-size: 12.5px; font-weight: 600 }
+.imp-guide-body tbody th { font-weight: 600; white-space: nowrap }
+.imp-guide-body td { color: var(--rd-text) }
+.imp-guide-body td b { color: var(--rd-ink); font-weight: 600 }
+.imp-guide-body p { margin: 0; color: var(--rd-text); line-height: 1.5 }
+.imp-guide-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; padding: 14px 20px; border-top: 1px solid var(--rd-line-soft) }
+@media (prefers-reduced-motion: reduce) { .imp-drop { transition: none } }
+@media (max-width: 1180px) {
+  .imp-head { grid-template-columns: minmax(0,1fr) }
+  .imp-steps { justify-content: center; padding: 2px 16px 16px }
+}
+@media (max-width: 860px) {
+  .imp-up { grid-template-columns: minmax(0,1fr) }
+  .imp-drop { min-height: 250px }
+}
+@media (max-width: 640px) {
+  .imp-steps li + li::before { width: 18px; margin: 0 8px 0 0 }
+  .imp-steps li:not(.on) b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+  .imp-steps li.on b { margin-right: 8px }
+  .imp-intro { flex-direction: column; padding: 16px 14px 0 }
+  .imp-up { padding: 14px }
+  .imp-tpl { padding: 16px }
+  .imp-scroll { margin: 14px 14px 16px }
+  .imp .inv-note.imp-note { margin: 14px 14px 0 }
+  .imp-file { flex-wrap: wrap }
+  .imp-file > div { flex: 1 1 60% }
+  .imp-map thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+  .imp-map tbody tr { display: grid; gap: 6px; padding: 12px 14px; border-bottom: 1px solid var(--rd-line-soft) }
+  .imp-map tbody tr:last-child { border-bottom: 0 }
+  .imp-map td, .imp-map tbody th, .imp-map td:nth-child(2) { width: auto; height: auto; padding: 0; border: 0 }
+  .imp-map select { max-width: none; height: 42px }
+  .imp-map td:last-child::before { content: "First row: "; color: var(--rd-muted) }
+  .imp-foot { flex-wrap: wrap; padding: 12px 14px }
+  .imp-foot > span { flex: 1 1 100%; order: -1 }
+  .imp-foot > span:empty { display: none }
+  .imp-foot .bbtn { flex: 1; min-height: 42px }
+  .imp-done { min-height: 0; padding: 40px 14px 44px }
+  .imp-done h3 { font-size: 23px }
+  .imp-todo { grid-template-columns: minmax(0,1fr) }
+  .imp-done-foot { width: 100% }
+  .imp-done-foot .bbtn { flex: 1 1 100%; min-height: 42px }
 }

@@ -3,6 +3,9 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // The SMTP client (server/mail/mail.ts) is loaded by Node as it is, not bundled: it reaches for Node's own
+  // modules at run time. Accountant Genie's config does the same.
+  serverExternalPackages: ["nodemailer"],
   // Addresses from before single sign-on with Accountant Genie (M3): sign-in pages go to the Accountant
   // Genie sign-in, the old per-role pages to Payroll's start (which opens the last business) or the admin view.
   async redirects() {

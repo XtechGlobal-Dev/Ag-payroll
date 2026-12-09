@@ -6,20 +6,30 @@ import { Duo, type DuoName } from "@/components/ui/duo-icons";
 import { BellIcon } from "@/components/ui/icons";
 import { LAST_ORG_COOKIE, SIDE_COOKIE, type ShellNav } from "./nav-types";
 import { SessionWatch } from "./SessionWatch";
+import { SideGlide, sideMemo } from "./SideGlide";
 import { UserMenu, type MenuUser } from "./UserMenu";
 
 /** Accountant Genie's address, for the link back (public: it's only a link). Unset = no link. */
 const AG_URL = (process.env.NEXT_PUBLIC_AG_URL ?? "").replace(/\/$/, "");
 
-interface Item {
+export interface SideItem {
   href: string;
   label: string;
   icon: DuoName;
   tag?: string;
 }
 
+/** The staff row, and a business's pages. The loading outline (`ShellSkeleton`) draws the same rows. */
+export const SIDE_ADMIN: SideItem = { href: "/admin", label: "Admin", icon: "sliders", tag: "staff" };
+export const sidePages = (base: string): SideItem[] => [
+  { href: base, label: "Overview", icon: "grid" },
+  { href: `${base}/employees`, label: "Employees", icon: "users" },
+  { href: `${base}/pay-runs`, label: "Payroll", icon: "note" },
+];
+export const SIDE_SOON = { label: "Reporting", icon: "draft" as DuoName };
+
 /** A link's icon: a plain line drawing in the text's colour, no tile (user request 2026-12-08). */
-function Icon({ name }: { name: DuoName }) {
+export function SideIcon({ name }: { name: DuoName }) {
   return (
     <span className="side-ic" aria-hidden="true">
       <Duo name={name} size={18} stroke={1.8} line />
@@ -27,11 +37,20 @@ function Icon({ name }: { name: DuoName }) {
   );
 }
 
-function NavLink({ item, active }: { item: Item; active: string }) {
+function NavLink({ item, active, onPick }: { item: SideItem; active: string; onPick: (href: string) => void }) {
   const on = item.href === active;
   return (
-    <Link href={item.href} className={`side-link${on ? " active" : ""}`} aria-current={on ? "page" : undefined} title={item.label}>
-      <Icon name={item.icon} />
+    <Link
+      href={item.href}
+      className={`side-link${on ? " active" : ""}`}
+      aria-current={on ? "page" : undefined}
+      title={item.label}
+      onClick={(e) => {
+        // a plain click opens it here: the highlight goes there at once, without waiting for the page
+        if (!e.defaultPrevented && e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) onPick(item.href);
+      }}
+    >
+      <SideIcon name={item.icon} />
       <span className="side-text">{item.label}</span>
       {item.tag && <em>{item.tag}</em>}
     </Link>
@@ -57,28 +76,31 @@ function Bell({ alerts, label }: { alerts: number; label: string }) {
  * (`BusinessSwitcher`). It folds to a rail of icons (the choice is kept in a cookie, so the server draws it right
  * the first time); folded, the bell and user menu move to the menu card's foot. Under 1000px it is a drawer opened
  * from a slim bar at the top. Every signed-in page uses it; it also watches the sign-in (SessionWatch).
+ * Its motion (user request 2026-12-09): the open page's highlight slides from row to row (`SideGlide`), a clicked
+ * row is highlighted at once, and the fold animates.
  */
 export function SideNav({ nav, user, alerts, alertsLabel = "Items that need attention" }: { nav: ShellNav; user: MenuUser; alerts?: number; alertsLabel?: string }) {
   const [rail, setRail] = useState(nav.rail);
   const [open, setOpen] = useState(false);
+  // The fold button was used on this page: from then on what comes into view fades in (not on the first paint).
+  const [moved, setMoved] = useState(false);
+  // The row just clicked, shown as the open one while its page loads. It counts only for the page it was clicked on.
+  const [picked, setPicked] = useState<{ href: string; from: string } | null>(null);
+  const shown = picked && picked.from === nav.active ? picked.href : nav.active;
+  const pick = (href: string) => setPicked(href === nav.active ? null : { href, from: nav.active });
   const opener = useRef<HTMLButtonElement>(null);
   const closer = useRef<HTMLButtonElement>(null);
 
   const base = nav.org ? `/o/${nav.org.id}` : null;
-  const top: Item[] = nav.staff ? [{ href: "/admin", label: "Admin", icon: "sliders", tag: "staff" }] : [];
-  const pages: Item[] = base
-    ? [
-        { href: base, label: "Overview", icon: "grid" },
-        { href: `${base}/employees`, label: "Employees", icon: "users" },
-        { href: `${base}/pay-runs`, label: "Payroll", icon: "note" },
-      ]
-    : [];
+  const top: SideItem[] = nav.staff ? [SIDE_ADMIN] : [];
+  const pages: SideItem[] = base ? sidePages(base) : [];
   const back = AG_URL ? (nav.org ? `${AG_URL}/clients/${encodeURIComponent(nav.org.id)}` : AG_URL) : null;
   const attention = alerts ? `${alerts} ${alertsLabel.charAt(0).toLowerCase()}${alertsLabel.slice(1)}` : "Nothing needs attention";
 
   const fold = () => {
     const next = !rail;
     setRail(next);
+    setMoved(true);
     document.cookie = `${SIDE_COOKIE}=${next ? "rail" : "wide"}; path=/; max-age=31536000; samesite=lax`;
   };
 
@@ -87,6 +109,18 @@ export function SideNav({ nav, user, alerts, alertsLabel = "Items that need atte
   useEffect(() => {
     if (orgId) document.cookie = `${LAST_ORG_COOKIE}=${encodeURIComponent(orgId)}; path=/; max-age=31536000; samesite=lax`;
   }, [orgId]);
+
+  // The loading outline keeps the Admin row for staff, so the rows under it don't move while a page loads.
+  useEffect(() => {
+    sideMemo.staff = nav.staff;
+  }, [nav.staff]);
+
+  // A page that never arrived (the network dropped, the visit was stopped): the highlight goes back.
+  useEffect(() => {
+    if (!picked) return;
+    const t = setTimeout(() => setPicked(null), 8000);
+    return () => clearTimeout(t);
+  }, [picked]);
 
   // The drawer (small screens): Escape closes it; focus goes into it when it opens and back to the menu button after.
   useEffect(() => {
@@ -129,7 +163,7 @@ export function SideNav({ nav, user, alerts, alertsLabel = "Items that need atte
 
       <aside
         id="sidenav"
-        className={`sidenav${rail ? " rail" : ""}${open ? " open" : ""}`}
+        className={`sidenav${rail ? " rail" : ""}${open ? " open" : ""}${moved ? " moved" : ""}`}
         aria-label="Main"
         onClick={(e) => {
           // a link was followed: the drawer has done its job
@@ -159,7 +193,7 @@ export function SideNav({ nav, user, alerts, alertsLabel = "Items that need atte
         {/* the round fold button sits on the menu card's right edge */}
         <button type="button" className="side-fold" aria-label={rail ? "Widen the side bar" : "Fold the side bar to icons"} aria-pressed={rail} title={rail ? "Widen" : "Fold to icons"} onClick={fold}>
           <svg width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d={rail ? "M7 4.5 11.5 9 7 13.5" : "M11 4.5 6.5 9l4.5 4.5"} />
+            <path d="M11 4.5 6.5 9l4.5 4.5" />
           </svg>
         </button>
 
@@ -172,7 +206,7 @@ export function SideNav({ nav, user, alerts, alertsLabel = "Items that need atte
             </p>
             <nav className="side-nav" aria-labelledby="side-overview">
               {top.map((item) => (
-                <NavLink key={item.href} item={item} active={nav.active} />
+                <NavLink key={item.href} item={item} active={shown} onPick={pick} />
               ))}
             </nav>
           </>
@@ -184,11 +218,11 @@ export function SideNav({ nav, user, alerts, alertsLabel = "Items that need atte
         {base ? (
           <nav className="side-nav" aria-labelledby="side-business">
             {pages.map((item) => (
-              <NavLink key={item.href} item={item} active={nav.active} />
+              <NavLink key={item.href} item={item} active={shown} onPick={pick} />
             ))}
             <span className="side-link soon" aria-disabled="true" title="Reporting: coming soon">
-              <Icon name="draft" />
-              <span className="side-text">Reporting</span>
+              <SideIcon name={SIDE_SOON.icon} />
+              <span className="side-text">{SIDE_SOON.label}</span>
               <em>Soon</em>
             </span>
           </nav>
@@ -211,6 +245,8 @@ export function SideNav({ nav, user, alerts, alertsLabel = "Items that need atte
             <span className="side-text">Accountant Genie</span>
           </a>
         )}
+        {/* the moving highlights behind the rows */}
+        <SideGlide at={shown} rail={rail} />
         </div>
       </aside>
       <SessionWatch userId={user.id} />

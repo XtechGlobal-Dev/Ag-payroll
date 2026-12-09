@@ -8,6 +8,7 @@
  * same ones the Add / Edit dialog saves.
  */
 import { EMPLOYMENT_TYPE_NAME } from "./award";
+import { bankOf } from "./bank";
 import { compute } from "./engine";
 import { fyStartOf } from "./overview";
 import { taxScaleFor } from "./payg";
@@ -106,7 +107,7 @@ export function checkPersonal(raw: Record<string, unknown>, today: string): Pers
   if (!last) errors.last = ["Enter their last name."];
   if (dob) {
     const age = ageOn(dob, today);
-    if (!isDay(dob)) errors.dob = ["Enter a date, day first, like 24-03-1990."];
+    if (!isDay(dob)) errors.dob = ["Enter a date, day first, like 24/03/1990."];
     else if (age === null) errors.dob = ["A date of birth can't be in the future."];
     else if (age > 120) errors.dob = ["Check the year of birth."];
   }
@@ -325,6 +326,8 @@ export interface EmployeeFile {
   history: HistoryEntry[];
   /** Employment tab. */
   typeLabel: string;
+  /** The day they started work, yyyy-mm-dd; "" when it was never given. */
+  started: string;
   /** Taxes tab: the TFN declaration as the pay run's step 2 holds it. */
   tax: { scale: string; why: string; resident: boolean; tft: boolean; help: boolean; medicare: "none" | "full" | "half"; member: string };
   /**
@@ -332,6 +335,8 @@ export interface EmployeeFile {
    * confirmed and its pay date falls in this financial year, else 0.
    */
   ytd: { from: string; amount: number };
+  /** Bank accounts tab: the account they are paid into, its number masked; null when none is on file. */
+  bank: { name: string; bsb: string; account: string } | null;
   /** Everyone else on file, for the name's chooser. */
   others: { id: string; name: string; active: boolean }[];
 }
@@ -351,8 +356,10 @@ export function employeeFileOf(state: AppState, id: string, today: string): Empl
     personal: personalFormOf(e),
     history: historyOf(e),
     typeLabel: EMPLOYMENT_TYPE_NAME[e.type],
+    started: e.started ?? "",
     tax: { scale: scale.name, why: scale.why, resident: e.resident, tft: e.tft, help: e.help, medicare: e.medicare || "none", member: e.member },
     ytd: { from, amount: counted ? compute(e, state.settings).gross : 0 },
+    bank: bankOf(e),
     others: roster.all.filter((x) => x.id !== id).map((x) => ({ id: x.id, name: x.name, active: x.active })),
   };
 }

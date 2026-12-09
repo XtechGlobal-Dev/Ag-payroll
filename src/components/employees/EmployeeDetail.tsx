@@ -7,6 +7,8 @@ import { createPortal } from "react-dom";
 import { dayMonthYear, initials, money, PHOTO_MAX_CHARS, TODO_FIELD, TODO_LABEL, type EmployeeFile, type PayCycle } from "@server/payroll";
 import { deleteEmployeeAction, setEmployeeActiveAction, setPhotoAction, updatePersonalAction } from "@/app/employee-actions";
 import { EditEmployeeDialog } from "@/components/employees/AddEmployeeDialog";
+import { BankTab } from "@/components/employees/BankTab";
+import { TodoPill } from "@/components/employees/EmployeesPage";
 import { useMenu } from "@/components/employees/NewEmployeeButton";
 import { ARROW_LEFT, CHEVRON, PersonalFields, Svg, UPLOAD } from "@/components/employees/PersonalFields";
 import { Duo, type DuoName } from "@/components/ui/duo-icons";
@@ -43,7 +45,6 @@ const TITLE: Record<Tab, string> = {
 /** The tabs Payroll has nothing behind yet: what each says instead of pretending. */
 const NOT_YET: Partial<Record<Tab, [string, string]>> = {
   leave: ["Leave isn't kept here yet", "Leave taken is entered in a pay run's hours. Balances and leave requests aren't available yet."],
-  bank: ["Bank accounts aren't available yet", "Payroll doesn't pay employees or keep their bank details yet."],
   payslips: ["Payslips aren't available yet", "They arrive with Reporting."],
   template: ["Pay templates aren't available yet", "Their pay is set on the Employment tab and in each pay run."],
   opening: ["Opening balances aren't available yet", "Earnings this year count only pay runs confirmed in Payroll."],
@@ -135,7 +136,8 @@ async function squarePhoto(file: File): Promise<string> {
  * (`updatePersonalAction`), Upload photo keeps a 192px picture, Address search reads an address typed on one line
  * into the fields, Delete asks and then takes them off file, and History lists the changes made since 2026-12-09.
  * The staff portal doesn't exist, so its box only says so. Employment and Taxes show what is on file with Update
- * opening the Edit dialog; the other seven tabs have nothing behind them yet and say so. View-only people see
+ * opening the Edit dialog; Bank accounts is the account they are paid into (`BankTab`); the other six tabs have
+ * nothing behind them yet and say so. View-only people see
  * everything and can change nothing.
  */
 export function EmployeeDetail({
@@ -147,6 +149,7 @@ export function EmployeeDetail({
   listHref,
   payrollHref,
   save = updatePersonalAction,
+  saveBank,
 }: {
   /** The business (Accountant Genie client id). */
   companyId: string;
@@ -160,6 +163,8 @@ export function EmployeeDetail({
   payrollHref: string;
   /** The Personal details form's action (a prop so a preview page can pass one without the sign-in). */
   save?: (prev: FormState, formData: FormData) => Promise<FormState>;
+  /** The Bank accounts tab's action (a prop for the same reason). */
+  saveBank?: (prev: FormState, formData: FormData) => Promise<FormState>;
 }) {
   const e = file.entry;
   const params = useSearchParams();
@@ -268,77 +273,85 @@ export function EmployeeDetail({
 
   return (
     <div className="edt" aria-busy={busy || saving || removing}>
-      <header className="edt-top">
-        <Link href={listHref} className="edt-back" aria-label="Back to employees">
-          <Svg d={ARROW_LEFT} size={18} />
-        </Link>
-        <div className="edt-top-text">
-          <nav className="edt-crumbs" aria-label="Breadcrumb">
-            <Link href={listHref}>Employees</Link>
-            <span aria-hidden="true">›</span>
-            <b aria-current="page">{e.name}</b>
-          </nav>
-          <h2>{TITLE[tab]}</h2>
-        </div>
-      </header>
+      {/* one card for the page's head: where you are, the summary and the tabs */}
+      <div className="edt-hero">
+        <header className="edt-top">
+          <Link href={listHref} className="edt-back" aria-label="Back to employees">
+            <Svg d={ARROW_LEFT} size={18} />
+          </Link>
+          <div className="edt-top-text">
+            <nav className="edt-crumbs" aria-label="Breadcrumb">
+              <Link href={listHref}>Employees</Link>
+              <span aria-hidden="true">›</span>
+              <b aria-current="page">{e.name}</b>
+            </nav>
+            <h2>{TITLE[tab]}</h2>
+          </div>
+          {/* the row's right side: how they are employed, and what the Employees list says under "Action required" */}
+          <div className="edt-status" role="group" aria-label="Status">
+            <span className="emp-pill off">{file.typeLabel}</span>
+            <TodoPill active={e.active} todo={e.todo} onOpen={canEdit ? openEdit : undefined} />
+          </div>
+        </header>
 
-      <section className="edt-strip" aria-label="Summary">
-        <div className="edt-who" ref={who.wrap}>
-          {file.others.length ? (
-            <button ref={who.button} type="button" className="edt-pick" aria-haspopup="menu" aria-expanded={who.open} onClick={() => who.setOpen(!who.open)}>
-              <Face photo={e.photo} name={e.name} className="edt-av" />
-              <span className="edt-pick-text">
-                <small>Employee name</small>
-                <b>{e.name}</b>
-              </span>
-              <Svg d={CHEVRON} size={15} stroke={2.2} />
+        <section className="edt-strip" aria-label="Summary">
+          <div className="edt-who" ref={who.wrap}>
+            {file.others.length ? (
+              <button ref={who.button} type="button" className="edt-pick" aria-haspopup="menu" aria-expanded={who.open} onClick={() => who.setOpen(!who.open)}>
+                <Face photo={e.photo} name={e.name} className="edt-av" />
+                <span className="edt-pick-text">
+                  <small>Employee name</small>
+                  <b>{e.name}</b>
+                </span>
+                <Svg d={CHEVRON} size={15} stroke={2.2} />
+              </button>
+            ) : (
+              <div className="edt-pick">
+                <Face photo={e.photo} name={e.name} className="edt-av" />
+                <span className="edt-pick-text">
+                  <small>Employee name</small>
+                  <b>{e.name}</b>
+                </span>
+              </div>
+            )}
+            {who.open && (
+              <div ref={who.list} className="ov-menu emp-opts edt-others" role="menu" aria-label="Other employees">
+                {file.others.map((o) => (
+                  <Link key={o.id} role="menuitem" className="emp-opt" href={`${listHref}/${encodeURIComponent(o.id)}`} onClick={() => who.setOpen(false)}>
+                    <b>{o.name}</b>
+                    {!o.active && <small>Left out of pay runs</small>}
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+          <Hidden icon="card" label={e.basis === "salary" ? "Annual salary" : "Hourly rate"} value={money(e.rate)} />
+          <Hidden icon="trend" label="Earnings YTD" value={money(file.ytd.amount)} />
+          <div className="edt-fig">
+            <span className="edt-ic">
+              <Duo name="cal" size={18} line />
+            </span>
+            <span className="edt-fig-text">
+              <small>Next pay day</small>
+              <b className={e.nextPay ? "num" : undefined}>
+                {e.nextPay ? dayMonthYear(e.nextPay) : "Not set"}
+                {e.nextPay && cycle.daysLate > 0 && (
+                  <em className="late">
+                    {cycle.daysLate} {cycle.daysLate === 1 ? "day" : "days"} late
+                  </em>
+                )}
+              </b>
+            </span>
+          </div>
+        </section>
+
+        <div className="edt-tabs" role="tablist" aria-label="Employee" onKeyDown={onTabKey}>
+          {TABS.map(([key, label]) => (
+            <button key={key} type="button" role="tab" id={`${ids}-t-${key}`} aria-selected={tab === key} aria-controls={`${ids}-p`} tabIndex={tab === key ? 0 : -1} onClick={() => openTab(key)}>
+              {label}
             </button>
-          ) : (
-            <div className="edt-pick">
-              <Face photo={e.photo} name={e.name} className="edt-av" />
-              <span className="edt-pick-text">
-                <small>Employee name</small>
-                <b>{e.name}</b>
-              </span>
-            </div>
-          )}
-          {who.open && (
-            <div ref={who.list} className="ov-menu emp-opts edt-others" role="menu" aria-label="Other employees">
-              {file.others.map((o) => (
-                <Link key={o.id} role="menuitem" className="emp-opt" href={`${listHref}/${encodeURIComponent(o.id)}`} onClick={() => who.setOpen(false)}>
-                  <b>{o.name}</b>
-                  {!o.active && <small>Left out of pay runs</small>}
-                </Link>
-              ))}
-            </div>
-          )}
+          ))}
         </div>
-        <Hidden icon="card" label={e.basis === "salary" ? "Annual salary" : "Hourly rate"} value={money(e.rate)} />
-        <Hidden icon="trend" label="Earnings YTD" value={money(file.ytd.amount)} />
-        <div className="edt-fig">
-          <span className="edt-ic">
-            <Duo name="cal" size={18} line />
-          </span>
-          <span className="edt-fig-text">
-            <small>Next pay day</small>
-            <b className={e.nextPay ? "num" : undefined}>
-              {e.nextPay ? dayMonthYear(e.nextPay) : "Not set"}
-              {e.nextPay && cycle.daysLate > 0 && (
-                <em className="late">
-                  {cycle.daysLate} {cycle.daysLate === 1 ? "day" : "days"} late
-                </em>
-              )}
-            </b>
-          </span>
-        </div>
-      </section>
-
-      <div className="edt-tabs" role="tablist" aria-label="Employee" onKeyDown={onTabKey}>
-        {TABS.map(([key, label]) => (
-          <button key={key} type="button" role="tab" id={`${ids}-t-${key}`} aria-selected={tab === key} aria-controls={`${ids}-p`} tabIndex={tab === key ? 0 : -1} onClick={() => openTab(key)}>
-            {label}
-          </button>
-        ))}
       </div>
 
       <div className="edt-panel" role="tabpanel" id={`${ids}-p`} aria-labelledby={`${ids}-t-${tab}`}>
@@ -422,6 +435,7 @@ export function EmployeeDetail({
             <div className="edt-list">
               <dl>
                 <Row label="Employment type">{file.typeLabel}</Row>
+                <Row label="Start date">{file.started ? dayMonthYear(file.started) : <None>Not recorded</None>}</Row>
                 <Row label="Classification" note="General Retail Industry Award 2020">
                   {e.cls || <None>Not set</None>}
                 </Row>
@@ -499,6 +513,8 @@ export function EmployeeDetail({
             </div>
           </div>
         )}
+
+        {tab === "bank" && <BankTab companyId={companyId} employeeId={e.id} name={e.name} bank={file.bank} canEdit={canEdit} say={say} save={saveBank} />}
 
         {notYet && (
           <div className="edt-card">

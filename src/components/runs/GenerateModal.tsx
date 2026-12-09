@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { cap, EMPLOYMENT_TYPE_NAME, formatDate, money, PAY_FREQUENCIES, periodEnd } from "@server/payroll";
 import { Avatar, TfnPill } from "@/components/ui/badges";
+import { DatePicker } from "@/components/ui/DatePicker";
 import { CalendarIcon } from "@/components/ui/icons";
 import { scrollToTop, usePayroll } from "@/state/PayrollProvider";
 import { generateRun, includedIds, setIncluded, setSetting } from "@/state/transitions";
@@ -78,16 +79,21 @@ export function GenerateModal() {
                 </select>
                 <span className="field-hint">52 · 26 · 12 pays a year</span>
               </label>
-              <label className="field" htmlFor="s-start">
-                <span className="field-label">Period start</span>
-                <input className="input" type="date" id="s-start" value={s.start} onChange={(ev) => update((d) => setSetting(d, "start", ev.target.value))} />
+              {/* not a <label> around the field: a press on the calendar would count as a press on the label */}
+              <div className="field">
+                <label className="field-label" htmlFor="s-start">
+                  Period start
+                </label>
+                <DatePicker className="input" id="s-start" value={s.start} onChange={(day) => update((d) => setSetting(d, "start", day))} />
                 <span className="field-hint">Ends {formatDate(periodEnd(s), true)}</span>
-              </label>
-              <label className="field" htmlFor="s-pay">
-                <span className="field-label">Payment date</span>
-                <input className="input" type="date" id="s-pay" value={s.pay} onChange={(ev) => update((d) => setSetting(d, "pay", ev.target.value))} />
+              </div>
+              <div className="field">
+                <label className="field-label" htmlFor="s-pay">
+                  Payment date
+                </label>
+                <DatePicker className="input" id="s-pay" value={s.pay} onChange={(day) => update((d) => setSetting(d, "pay", day))} />
                 <span className="field-hint">Payslips within 1 working day</span>
-              </label>
+              </div>
             </div>
           </div>
           <div className="table-wrap">

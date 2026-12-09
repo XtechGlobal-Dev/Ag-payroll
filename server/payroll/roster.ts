@@ -18,6 +18,16 @@ export const TODO_LABEL: Record<EmployeeTodo, string> = { pay: "Add pay rate", t
 /** The Edit details field each one is fixed in. */
 export const TODO_FIELD: Record<EmployeeTodo, string> = { pay: "pay", tfn: "tfn", "tfn-check": "tfn", fund: "fund" };
 
+/** The one "Action required" pill of an employee whose file is missing something (user request 2026-12-09: one pill a row, not one per missing thing). */
+export const TODO_PILL = "Update details";
+const TODO_WHAT: Record<EmployeeTodo, string> = { pay: "a pay rate", tfn: "a TFN", "tfn-check": "a TFN that passes the check", fund: "a super fund" };
+/** What the pill stands for, for its hover note and for screen readers ("Needs a pay rate, a TFN and a super fund"); "" when nothing is missing. */
+export function todoNote(todo: readonly EmployeeTodo[]): string {
+  const parts = todo.map((t) => TODO_WHAT[t]);
+  if (!parts.length) return "";
+  return `Needs ${parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}` : parts[0]}`;
+}
+
 export interface RosterEntry {
   id: string;
   name: string;

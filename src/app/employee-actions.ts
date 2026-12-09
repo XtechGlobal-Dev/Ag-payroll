@@ -1,23 +1,39 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { orgAccess } from "@server/auth/access";
 import { requireUser, getSession } from "@server/auth/dal";
+import { inviteEmail } from "@server/mail/invite-email";
+import { deliver } from "@server/mail/mail";
+import { inviteLink, newInviteKey } from "@server/onboard/link";
 import {
   addEmployeeToState,
+  addInviteToState,
   addPersonToState,
+  applyOnboardToEmployee,
   applyPayRates,
+  checkBank,
+  checkImportRows,
   checkInvite,
   checkNewEmployee,
   checkPayRates,
   checkPersonal,
   checkPhoto,
+  findInvite,
+  IMPORT_MAX_ROWS,
+  importPeopleToState,
   logChange,
+  markInviteEmailed,
   money,
+  onFileKeys,
   PERSONAL_FIELDS,
   removeEmployeeFromState,
+  removeInviteFromState,
+  setBankInState,
   setEmployeesActive,
+  setInviteKey,
   setPhotoInState,
   todayIso,
   updateEmployeeInState,
@@ -44,6 +60,8 @@ function revalidateEmployees(orgId: string) {
   revalidatePath(`/o/${orgId}/employees`);
   // each employee's own page
   revalidatePath("/o/[clientId]/employees/[employeeId]", "page");
+  // each invite's review page
+  revalidatePath("/o/[clientId]/employees/onboarding/[inviteId]", "page");
   revalidatePath(`/o/${orgId}/pay-runs`);
   revalidatePath("/");
 }
@@ -133,6 +151,38 @@ export async function createEmployeeAction(_prev: FormState, formData: FormData)
 }
 
 /**
+ * Bulk import's "Create N employees" (`/o/[clientId]/employees/import`): `rows` is the Review step's table as
+ * JSON, one object of field values per employee. Every row is checked again here, against who is on file now; one
+ * wrong row refuses the whole import, with what is wrong in each cell, so nobody is left half imported. Each
+ * person lands as "Add manually" leaves one (no pay rate, TFN or super fund), with their start date and
+ * classification. Rules in server/payroll/import.ts.
+ */
+export async function importEmployeesAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const { userId, who, access } = await editableBusiness(formData);
+  if (!access) return { error: "Your account can't add employees to this business." };
+
+  let sent: unknown = null;
+  try {
+    sent = JSON.parse(String(formData.get("rows") ?? ""));
+  } catch {
+    // not JSON: treated as nothing sent
+  }
+  if (!Array.isArray(sent) || !sent.length) return { error: "There are no employees to import. Upload your file again." };
+  if (sent.length > IMPORT_MAX_ROWS) return { error: `Import up to ${IMPORT_MAX_ROWS} employees at a time.` };
+  const rows = sent.map((r): Record<string, unknown> => (r && typeof r === "object" && !Array.isArray(r) ? (r as Record<string, unknown>) : {}));
+
+  const today = todayIso();
+  const state = await loadState(access.id);
+  const checked = checkImportRows(rows, today, onFileKeys(state));
+  if (!checked.ok) return { error: "Nothing was imported. Fix the cells marked in red, then create the employees again.", rowErrors: checked.errors };
+
+  const added = importPeopleToState(state, checked.people, { today, who });
+  await saveState(access.id, state, userId);
+  revalidateEmployees(access.id);
+  return { imported: added.length, people: added.slice(0, 8).map((e) => ({ id: e.id, name: e.name })) };
+}
+
+/**
  * The employee's own page, "Upload photo": `photo` is a small data URL the browser made (192px), or "" to take
  * the photo off. It is kept on the employee in the pay run document.
  */
@@ -214,18 +264,135 @@ export async function updatePayRatesAction(_prev: FormState, formData: FormData)
 const INVITE_FIELDS = ["payee", "income", "first", "last", "email", "due", "cfirst", "clast", "cemail", "cphone"] as const;
 
 /**
- * "Send invite" on the self-onboarding invite page (/o/[id]/employees/invite). The form is checked
- * (server/payroll/invite.ts), but nothing is sent or saved: Payroll has no self-onboarding portal and no email
- * provider yet, so the answer says so instead of pretending. What was typed comes back to the form.
+ * "Send invite" on the self-onboarding invite page (/o/[id]/employees/invite). The form is checked and the invite
+ * is kept on the business's document (server/payroll/invite.ts), with a new secret link to the invited person's
+ * own page (server/onboard/link.ts). The answer carries that link, once: Payroll has no email provider yet, so
+ * the firm sends it itself, and the page says so. A contractor's invite is not kept, because contractors can't be
+ * added to Payroll; the form says so and keeps what was typed.
  */
 export async function sendInviteAction(_prev: FormState, formData: FormData): Promise<FormState> {
-  const { access } = await editableBusiness(formData);
+  const { userId, who, access } = await editableBusiness(formData);
   if (!access) return { error: "Your account can't invite people to this business." };
 
   const values = Object.fromEntries(INVITE_FIELDS.map((f) => [f, String(formData.get(f) ?? "")]));
-  const checked = checkInvite(values, todayIso());
+  const today = todayIso();
+  const checked = checkInvite(values, today);
   if (!checked.ok) return { fieldErrors: checked.fieldErrors, values };
-  const { payee, first, email } = checked.input;
-  const next = payee === "contractor" ? "Contractors can't be added to Payroll yet." : `For now, add ${first} yourself with Add manually.`;
-  return { notice: `Self-onboarding isn't available yet, so no invite was sent to ${email}. ${next}`, values };
+  if (checked.input.payee === "contractor") return { notice: "Contractors can't be added to Payroll yet, so this invite was not saved or sent.", values };
+
+  const state = await loadState(access.id);
+  const { key, keyHash } = newInviteKey();
+  const added = addInviteToState(state, checked.input, { id: randomUUID(), today, who, business: access.name, keyHash });
+  if (!added.ok) return { fieldErrors: added.fieldErrors, values };
+  // saved before the email goes, so the link already works when it arrives
+  await saveState(access.id, state, userId);
+  const { id, first, last, email } = added.invite;
+  const url = inviteLink(access.id, id, key);
+  const mail = await emailInvite(access.id, state, added.invite, url, userId);
+  revalidateEmployees(access.id);
+  return { notice: `${first} ${last}`.trim(), link: { url, email, name: first }, mail };
+}
+
+/**
+ * Email an invited person their link (server/mail). The outcome goes back to the page, which says whether an email
+ * went out; when one did, the day is kept on the invite (`emailedOn`). Never throws: the invite is already saved.
+ */
+async function emailInvite(orgId: string, state: Awaited<ReturnType<typeof loadState>>, invite: NonNullable<ReturnType<typeof findInvite>>, url: string, userId: string) {
+  const c = invite.contact;
+  const contact = c.first || c.last || c.email || c.phone ? { name: `${c.first} ${c.last}`.trim(), email: c.email, phone: c.phone } : null;
+  const mail = await deliver(inviteEmail({ to: invite.email, first: invite.first, business: invite.business, due: invite.due, url, contact }));
+  if (mail === "sent" && markInviteEmailed(state, invite.id, todayIso())) await saveState(orgId, state, userId);
+  return mail;
+}
+
+/**
+ * "Resend invite" (or "New link", while email isn't set up) on an invite's Review page: a fresh secret link for
+ * someone who hasn't sent their details yet. The link made before stops working. As with Send invite, the new
+ * link is emailed to them when email is set up, and shown once either way.
+ */
+export async function newInviteLinkAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const { userId, access } = await editableBusiness(formData);
+  if (!access) return { error: "Your account can't change invites for this business." };
+  const state = await loadState(access.id);
+  const { key, keyHash } = newInviteKey();
+  const invite = setInviteKey(state, String(formData.get("invite") ?? ""), keyHash);
+  if (!invite) return { error: "This invite can't have a new link: it is gone, or their details have already arrived. Reload the page." };
+  if (!invite.business) invite.business = access.name;
+  await saveState(access.id, state, userId);
+  const url = inviteLink(access.id, invite.id, key);
+  const mail = await emailInvite(access.id, state, invite, url, userId);
+  revalidateEmployees(access.id);
+  return { link: { url, email: invite.email, name: invite.first }, mail };
+}
+
+/**
+ * "Review" on an invite (/o/[id]/employees/onboarding/[inviteId]): the New employee form, started from the invite,
+ * puts the person on file and takes the invite off the Onboarding list. Then, as with Add manually, the person
+ * lands on the employee's own page, on Employment. The hidden `invite` names the invite.
+ */
+export async function reviewInviteAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const { userId, who, access } = await editableBusiness(formData);
+  if (!access) return { error: "Your account can't add employees to this business." };
+
+  const values = Object.fromEntries(PERSONAL_FIELDS.map((f) => [f, String(formData.get(f) ?? "")]));
+  const checked = checkPersonal(values, todayIso());
+  if (!checked.ok) return { error: "Nothing was saved. Fix the fields marked below.", fieldErrors: checked.fieldErrors, values };
+
+  const state = await loadState(access.id);
+  const inviteId = String(formData.get("invite") ?? "");
+  const invite = findInvite(state, inviteId);
+  if (!invite) return { error: "This invite is no longer under Onboarding. Go back to the list.", values };
+  const e = addPersonToState(state, checked.input);
+  // what they sent from their own page: the TFN declaration, the super fund and the bank account. It goes
+  // straight from the invite onto their file: this form never carries the TFN or the account number.
+  if (invite.answers) applyOnboardToEmployee(e, invite.answers);
+  logChange(e, todayIso(), who, invite.answers ? "Added to Payroll from their self-onboarding" : "Added to Payroll from their onboarding invite");
+  removeInviteFromState(state, inviteId);
+  await saveState(access.id, state, userId);
+  revalidateEmployees(access.id);
+  redirect(`/o/${access.id}/employees/${encodeURIComponent(e.id)}?tab=employment&added=1`);
+}
+
+/** "Delete invite" on the review page: takes the invite off the Onboarding list. Nobody is added. */
+export async function deleteInviteAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const { userId, access } = await editableBusiness(formData);
+  if (!access) return { error: "Your account can't change invites for this business." };
+  const state = await loadState(access.id);
+  if (removeInviteFromState(state, String(formData.get("invite") ?? ""))) {
+    await saveState(access.id, state, userId);
+    revalidateEmployees(access.id);
+  }
+  // back to the list, which says so (an invite already gone ends the same way)
+  redirect(`/o/${access.id}/employees?tab=onboarding&removed=1`);
+}
+
+/**
+ * The employee's own page, Bank accounts: the account they are paid into. `bname`, `bsb` and `bacc`; a blank
+ * account number keeps the one on file (the form never receives it, only its last three digits). `remove` = "on"
+ * takes the account off their file.
+ */
+export async function setBankAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const { userId, who, access } = await editableBusiness(formData);
+  if (!access) return { error: "Your account can't change employees for this business." };
+  const id = String(formData.get("id") ?? "");
+  const values = { bname: String(formData.get("bname") ?? ""), bsb: String(formData.get("bsb") ?? "") };
+  const state = await loadState(access.id);
+  const on = state.emps.find((x) => x.id === id);
+  if (!on) return { error: "Employee not found. Reload the page.", values };
+
+  if (formData.get("remove") === "on") {
+    setBankInState(state, id, null);
+    logChange(on, todayIso(), who, "Bank account removed");
+    await saveState(access.id, state, userId);
+    revalidateEmployees(access.id);
+    return { notice: `${on.name}'s bank account is removed.` };
+  }
+  const typed = String(formData.get("bacc") ?? "").trim();
+  const checked = checkBank({ name: values.bname, bsb: values.bsb, account: typed || on.bank?.account || "" });
+  if (!checked.ok) return { fieldErrors: checked.fieldErrors, values };
+  setBankInState(state, id, checked.bank);
+  logChange(on, todayIso(), who, "Bank account saved");
+  await saveState(access.id, state, userId);
+  revalidateEmployees(access.id);
+  return { notice: `${on.name}'s bank account is saved.` };
 }
