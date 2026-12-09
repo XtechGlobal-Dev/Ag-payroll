@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Duo } from "@/components/ui/duo-icons";
 import type { ShellNav } from "./nav-types";
@@ -33,16 +34,20 @@ function useDismiss(ref: React.RefObject<HTMLDetailsElement | null>) {
 
 /**
  * The business block on the left of a business page's header card (user request 2026-12-08, from a reference
- * image): a back button to all businesses, the business's initials in its colour and its name (this is the
+ * image): a back button (the previous page in this tab, user request 2026-12-08), the business's initials in its colour and its name (this is the
  * chooser: a click opens the list), then its ABN and tags (entity type, state). The chooser's menu lists the firm's
  * businesses as plain text rows (name and a small line with its entity type and state, no icons), five at a time
  * (more scroll), with the search box always at its foot (user request 2026-12-08, replacing the "All businesses"
- * link; the back button still goes there). Picking one opens it.
+ * link; the list of all businesses itself was removed 2026-12-09). Picking one opens it.
  */
 export function BusinessSwitcher({ nav }: { nav: ShellNav }) {
   const ref = useRef<HTMLDetailsElement>(null);
   const search = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
+  const router = useRouter();
+  // read after the first draw (the server can't know the tab's history), so the button starts enabled
+  const [canBack, setCanBack] = useState(true);
+  useEffect(() => setCanBack(window.history.length > 1), []);
   useDismiss(ref);
   const close = () => {
     if (ref.current) ref.current.open = false;
@@ -54,11 +59,13 @@ export function BusinessSwitcher({ nav }: { nav: ShellNav }) {
   const shown = q ? nav.businesses.filter((b) => b.name.toLowerCase().includes(q)) : nav.businesses;
   return (
     <div className="bh">
-      <Link href="/" className="bh-back" aria-label="All businesses" title="All businesses">
+      {/* Back to wherever the person came from, like the browser's back button; not a link to all businesses
+          (user request 2026-12-08). A tab opened straight on this page has nowhere to go back to, so it is off. */}
+      <button type="button" className="bh-back" aria-label="Go back" title={canBack ? "Go back" : "Nothing to go back to"} disabled={!canBack} onClick={() => router.back()}>
         <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M10 3.5 5.5 8l4.5 4.5" />
         </svg>
-      </Link>
+      </button>
       {/* The page's heading for the document outline; the visible one is the chooser below. */}
       <h1 className="sr">{name}</h1>
       <details

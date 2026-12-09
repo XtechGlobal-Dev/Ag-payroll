@@ -4,7 +4,7 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   // Addresses from before single sign-on with Accountant Genie (M3): sign-in pages go to the Accountant
-  // Genie sign-in, the old per-role pages to the firm's businesses or the admin view.
+  // Genie sign-in, the old per-role pages to Payroll's start (which opens the last business) or the admin view.
   async redirects() {
     const toLogin = ["/login", "/signup", "/verify-email", "/forgot-password", "/forgot-password/verify", "/reset-password", "/change-password"];
     return [

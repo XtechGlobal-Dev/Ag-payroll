@@ -1,10 +1,10 @@
-import { DirectorySkeleton, ShellSkeleton } from "@/components/shell/Skeletons";
+import { PageSkeleton, ShellSkeleton } from "@/components/shell/Skeletons";
 
-/** While the businesses page or the staff view loads: its outline (side bar, masthead, tabs, table). */
+/** While Payroll opens (`/` goes on to the last business): a business page's outline, since that is where it lands. */
 export default function Loading() {
   return (
-    <ShellSkeleton>
-      <DirectorySkeleton />
+    <ShellSkeleton pages>
+      <PageSkeleton />
     </ShellSkeleton>
   );
 }

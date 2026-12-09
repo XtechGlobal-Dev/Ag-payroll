@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Duo, type DuoName } from "@/components/ui/duo-icons";
 import { BellIcon } from "@/components/ui/icons";
-import { SIDE_COOKIE, type ShellNav } from "./nav-types";
+import { LAST_ORG_COOKIE, SIDE_COOKIE, type ShellNav } from "./nav-types";
 import { SessionWatch } from "./SessionWatch";
 import { UserMenu, type MenuUser } from "./UserMenu";
 
@@ -82,6 +82,12 @@ export function SideNav({ nav, user, alerts, alertsLabel = "Items that need atte
     document.cookie = `${SIDE_COOKIE}=${next ? "rail" : "wide"}; path=/; max-age=31536000; samesite=lax`;
   };
 
+  // Remember the open business, so opening Payroll (`/`) comes back to it next time.
+  const orgId = nav.org?.id;
+  useEffect(() => {
+    if (orgId) document.cookie = `${LAST_ORG_COOKIE}=${encodeURIComponent(orgId)}; path=/; max-age=31536000; samesite=lax`;
+  }, [orgId]);
+
   // The drawer (small screens): Escape closes it; focus goes into it when it opens and back to the menu button after.
   useEffect(() => {
     if (!open) return;
@@ -105,7 +111,7 @@ export function SideNav({ nav, user, alerts, alertsLabel = "Items that need atte
             <path d="M3 5.5h14M3 10h14M3 14.5h14" />
           </svg>
         </button>
-        <Link href="/" className="brand" aria-label="Accountant Genie Payroll: all businesses">
+        <Link href="/" className="brand" aria-label="Accountant Genie Payroll: home">
           {/* eslint-disable-next-line @next/next/no-img-element -- static brand file, already the right size */}
           <img src="/images/logo-full.png" alt="Accountant Genie" width={83} height={32} />
         </Link>
@@ -132,7 +138,7 @@ export function SideNav({ nav, user, alerts, alertsLabel = "Items that need atte
       >
         {/* top card: logo, "Payroll", what needs attention and the user menu (as tall as the page header card) */}
         <div className="side-top">
-          <Link href="/" className="brand" aria-label="Accountant Genie Payroll: all businesses">
+          <Link href="/" className="brand" aria-label="Accountant Genie Payroll: home">
             {/* eslint-disable-next-line @next/next/no-img-element -- static brand files, already the right size */}
             <img className="brand-full" src="/images/logo-full.png" alt="Accountant Genie" width={94} height={36} />
             {/* eslint-disable-next-line @next/next/no-img-element */}
