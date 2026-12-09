@@ -33,3 +33,10 @@ export interface ShellNav {
 
 /** Cookie that remembers the side bar folded ("rail") or wide. Only a display preference. */
 export const SIDE_COOKIE = "agp_side";
+
+/**
+ * Cookie that remembers the business last opened in this browser (its Accountant Genie client id), so opening
+ * Payroll goes straight back to it, as Vercel or Render reopen the last project. Only a preference: `/` checks it
+ * against the person's own businesses before using it.
+ */
+export const LAST_ORG_COOKIE = "agp_last_org";

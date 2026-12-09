@@ -111,7 +111,9 @@ a.side-link:hover > svg, a.side-link:hover .side-ic { color: var(--rd-accent) }
 .ph-title { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-width: 0 }
 .bh { display: flex; align-items: center; gap: 10px; min-width: 0; flex-wrap: wrap }
 .bh-back { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid var(--rd-line); border-radius: 50%; background: #fff; color: var(--rd-text) }
-.bh-back:hover { border-color: #a9bceb; background: var(--rd-wash); color: var(--rd-accent) }
+.bh-back { padding: 0; cursor: pointer }
+.bh-back:hover:not(:disabled) { border-color: #a9bceb; background: var(--rd-wash); color: var(--rd-accent) }
+.bh-back:disabled { cursor: default; opacity: .45 }
 .bh-details { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0 }
 .bh-abn { font-size: 13px; color: var(--rd-muted); white-space: nowrap }
 .bh-tag { padding: 3px 9px; border-radius: 7px; background: #eef1f8; color: var(--rd-text); font-size: 12px; font-weight: 600; white-space: nowrap }
