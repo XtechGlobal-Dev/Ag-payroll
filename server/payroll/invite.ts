@@ -1,8 +1,14 @@
+import { cleanAnswers, type OnboardAnswers } from "./onboard";
+import type { AppState } from "./types";
+
 /**
- * "Invite to self-onboard" (Employees page, Onboarding tab): the invite form's lists and checks. Pure.
+ * "Invite to self-onboard" (Employees page, Onboarding tab): the invite form's lists and checks, and the invites
+ * kept on the business's document (user request 2026-12-09, from a design image of the Onboarding list). Pure.
  *
- * Nothing here sends or stores an invite: Payroll has no self-onboarding portal and no email provider yet, so the
- * form is checked and the person is told the invite was not sent (`sendInviteAction`).
+ * An invite is saved and listed under Onboarding. It has a secret link (only its hash is kept, `keyHash`) to the
+ * invited person's own page, where they fill in their details (`onboard.ts`); "Review" then opens the invite as a
+ * New employee form to finish and save. Nothing is emailed: Payroll has no email provider yet, so the firm sends
+ * the link itself, and the screens say so (`sendInviteAction`).
  */
 
 /** Who is being invited: someone on the payroll, or someone who runs their own business. */
@@ -79,7 +85,7 @@ export function checkInvite(raw: Record<string, unknown>, today: string): Invite
   if (!email) errors.email = [`Enter your ${who}'s email address.`];
   else if (!EMAIL.test(email)) errors.email = ["Enter an email address like name@example.com."];
   if (!due) errors.due = ["Choose the date they need to finish by."];
-  else if (!isDay(due)) errors.due = ["Enter a date, day first, like 24-12-2026."];
+  else if (!isDay(due)) errors.due = ["Enter a date, day first, like 24/12/2026."];
   else if (due < today) errors.due = ["Choose today or a later date."];
   if (contact.email && !EMAIL.test(contact.email)) errors.cemail = ["Enter an email address like name@example.com, or leave it blank."];
   if (contact.phone && (!/^\+?[\d\s()-]+$/.test(contact.phone) || contact.phone.replace(/\D/g, "").length < 6 || contact.phone.replace(/\D/g, "").length > 15))
@@ -87,4 +93,137 @@ export function checkInvite(raw: Record<string, unknown>, today: string): Invite
 
   if (Object.keys(errors).length) return { ok: false, fieldErrors: errors };
   return { ok: true, input: { payee, income, first, last, email, due, contact } };
+}
+
+/** An invite kept on the business's document until it is reviewed (and the person added) or deleted. */
+export interface Invite extends InviteInput {
+  id: string;
+  /** The day it was saved, YYYY-MM-DD. The list calls it "Invite sent". */
+  sentOn: string;
+  /** The last day a mail server took their invite email, YYYY-MM-DD; absent when none has gone out. */
+  emailedOn?: string;
+  /** Who saved it (their name, as in an employee's history). */
+  by: string;
+  /** The business's name, for the invited person's page (they have no sign-in to look it up with). */
+  business: string;
+  /**
+   * SHA-256 of the secret in the invited person's link, in hex. The secret itself is shown once and never kept, so
+   * nobody who can read the document can open the link. "" = no link works (an invite saved before links existed).
+   */
+  keyHash: string;
+  /** What the invited person sent from their page; absent until they do. */
+  answers?: OnboardAnswers;
+}
+
+/**
+ * Where an invite stands: waiting for the invited person's details (overdue once the due date has passed), or
+ * ready to review once they have sent them.
+ */
+export type InviteStatus = "waiting" | "overdue" | "ready";
+export const INVITE_STATUS_LABEL: Record<InviteStatus, string> = { waiting: "Waiting for details", overdue: "Overdue", ready: "Ready to review" };
+
+export const inviteStatus = (v: Pick<Invite, "answers" | "due">, today: string): InviteStatus => (v.answers ? "ready" : v.due < today ? "overdue" : "waiting");
+
+/** One line of the Onboarding list. */
+export interface InviteRow {
+  id: string;
+  first: string;
+  last: string;
+  name: string;
+  email: string;
+  sentOn: string;
+  due: string;
+  status: InviteStatus;
+}
+
+const str = (v: unknown): string => (typeof v === "string" ? v : "");
+
+/** The invites in a saved document, with anything that isn't an invite dropped (the document comes from a browser). */
+export function cleanInvites(v: unknown): Invite[] {
+  if (!Array.isArray(v)) return [];
+  const out: Invite[] = [];
+  for (const x of v as Partial<Invite>[]) {
+    if (!x || typeof x !== "object" || !str(x.id) || !str(x.first) || !isDay(str(x.due)) || !isDay(str(x.sentOn))) continue;
+    if (out.some((o) => o.id === x.id)) continue;
+    const c = (x.contact ?? {}) as Partial<InviteInput["contact"]>;
+    out.push({
+      id: str(x.id),
+      payee: x.payee === "contractor" ? "contractor" : "employee",
+      income: str(x.income),
+      first: text(x.first, 60),
+      last: text(x.last, 60),
+      email: text(x.email, 120),
+      due: str(x.due),
+      contact: { first: text(c.first, 60), last: text(c.last, 60), email: text(c.email, 120), phone: text(c.phone, 30) },
+      sentOn: str(x.sentOn),
+      ...(isDay(str(x.emailedOn)) ? { emailedOn: str(x.emailedOn) } : {}),
+      by: text(x.by, 120),
+      business: text(x.business, 160),
+      keyHash: /^[0-9a-f]{64}$/.test(str(x.keyHash)) ? str(x.keyHash) : "",
+      ...(cleanAnswers(x.answers) ? { answers: cleanAnswers(x.answers)! } : {}),
+    });
+  }
+  return out;
+}
+
+/** The Onboarding list: every invite on file, first name A to Z. `today` is YYYY-MM-DD. */
+export function invitesOf(state: AppState, today: string): InviteRow[] {
+  return (state.invites ?? [])
+    .map((v) => ({ id: v.id, first: v.first, last: v.last, name: `${v.first} ${v.last}`.trim(), email: v.email, sentOn: v.sentOn, due: v.due, status: inviteStatus(v, today) }))
+    .sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }));
+}
+
+export const findInvite = (state: AppState, id: string): Invite | null => state.invites?.find((v) => v.id === id) ?? null;
+
+export type AddInvite = { ok: true; invite: Invite } | { ok: false; fieldErrors: Record<string, string[]> };
+
+/**
+ * Keep a checked invite on the business's document. One invite per email address: a second one for the same
+ * address is refused, so the list never shows the same person twice. `id` is made by the caller (it must be new).
+ */
+export function addInviteToState(state: AppState, input: InviteInput, by: { id: string; today: string; who: string; business: string; keyHash: string }): AddInvite {
+  const list = (state.invites ??= []);
+  const email = input.email.toLowerCase();
+  if (list.some((v) => v.email.toLowerCase() === email)) return { ok: false, fieldErrors: { email: ["This email address already has an invite. It is under Onboarding."] } };
+  const invite: Invite = { ...input, contact: { ...input.contact }, id: by.id, sentOn: by.today, by: by.who, business: by.business, keyHash: by.keyHash };
+  list.push(invite);
+  return { ok: true, invite };
+}
+
+/** Take an invite off the document (reviewed and added, or deleted). Returns it, or null when the id isn't there. */
+export function removeInviteFromState(state: AppState, id: string): Invite | null {
+  const i = state.invites?.findIndex((v) => v.id === id) ?? -1;
+  if (i < 0 || !state.invites) return null;
+  const [gone] = state.invites.splice(i, 1);
+  if (!state.invites.length) delete state.invites;
+  return gone;
+}
+
+/**
+ * The New employee form's starting values for "Review": the personal details the person sent, or, until they
+ * have, the names and email the invite was made with.
+ */
+export function inviteFormOf(v: Invite): Record<string, string> {
+  return v.answers ? { ...v.answers.personal } : { first: v.first, last: v.last, email: v.email };
+}
+
+/** Note that a mail server took an invite's email today. Null when the invite is gone. */
+export function markInviteEmailed(state: AppState, id: string, today: string): Invite | null {
+  const invite = findInvite(state, id);
+  if (!invite) return null;
+  invite.emailedOn = today;
+  return invite;
+}
+
+/** Give an invite a new link (the hash of a new secret): the old link stops working. Null when it can't have one. */
+export function setInviteKey(state: AppState, id: string, keyHash: string): Invite | null {
+  const invite = findInvite(state, id);
+  if (!invite || invite.answers) return null;
+  invite.keyHash = keyHash;
+  return invite;
+}
+
+/** An income type's name, for the review page ("Salary and wages"); the code itself when it isn't a known one. */
+export function incomeLabel(v: Pick<Invite, "payee" | "income">): string {
+  return INCOME_TYPES[v.payee].find((t) => t.code === v.income)?.label ?? v.income;
 }

@@ -1,3 +1,4 @@
+import { cleanInvites } from "./invite";
 import type { AppState, Bonus, Employee } from "./types";
 
 /** Shape check for a saved pay run document (same guard the prototype used on load). */
@@ -35,5 +36,45 @@ export function upgradeState(s: AppState): AppState {
     delete e.bonus;
     if (e.medicare !== "full" && e.medicare !== "half") e.medicare = "none";
   }
+  // the Onboarding tab's invites: anything in the list that isn't one is dropped (the pay run screen saves the
+  // whole document from the browser)
+  if (s.invites !== undefined) {
+    const invites = cleanInvites(s.invites);
+    if (invites.length) s.invites = invites;
+    else delete s.invites;
+  }
   return s;
+}
+
+/**
+ * What only the server keeps (2026-12-09, with self-onboarding): the Onboarding invites, which hold each private
+ * link's hash and what the invited person sent (their TFN and bank account), and every employee's bank account.
+ * The pay run screen loads and saves the whole document from the browser, so it gets the document without them
+ * (`stateForBrowser`), and what it saves has them put back from the saved document (`keepServerOwned`). That
+ * way a pay run tab left open can't wipe details that arrived after it loaded.
+ */
+export function stateForBrowser(s: AppState): AppState {
+  const out: AppState = {
+    ...s,
+    emps: s.emps.map((e) => {
+      const copy = { ...e };
+      delete copy.bank;
+      return copy;
+    }),
+  };
+  delete out.invites;
+  return out;
+}
+
+/** `body` came from the browser; `saved` is the document on file. Returns `body`. */
+export function keepServerOwned(body: AppState, saved: AppState): AppState {
+  if (saved.invites?.length) body.invites = saved.invites;
+  else delete body.invites;
+  const banks = new Map(saved.emps.map((e) => [e.id, e.bank]));
+  for (const e of body.emps) {
+    const bank = banks.get(e.id);
+    if (bank) e.bank = bank;
+    else delete e.bank;
+  }
+  return body;
 }

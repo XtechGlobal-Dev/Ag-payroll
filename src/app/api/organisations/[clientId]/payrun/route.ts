@@ -1,6 +1,6 @@
 import { orgAccess, type OrgAccess } from "@server/auth/access";
 import { sessionForApi, type ActiveSession } from "@server/auth/dal";
-import { isAppState, upgradeState } from "@server/payroll";
+import { isAppState, keepServerOwned, stateForBrowser, upgradeState } from "@server/payroll";
 import { loadState, resetState, saveState } from "@server/store/payrun-store";
 
 type Ctx = { params: Promise<{ clientId: string }> };
@@ -19,14 +19,14 @@ async function authorise(ctx: Ctx, write: boolean): Promise<Allowed | Response> 
   return { session, access };
 }
 
-/** GET: the business's saved pay run (no employees on first open). */
+/** GET: the business's saved pay run (no employees on first open), without what only the server keeps. */
 export async function GET(_req: Request, ctx: Ctx) {
   const auth = await authorise(ctx, false);
   if (auth instanceof Response) return auth;
-  return Response.json(await loadState(auth.access.id));
+  return Response.json(stateForBrowser(await loadState(auth.access.id)));
 }
 
-/** PUT: save the whole pay run document. */
+/** PUT: save the whole pay run document. The invites and bank accounts stay as they are on file. */
 export async function PUT(request: Request, ctx: Ctx) {
   const auth = await authorise(ctx, true);
   if (auth instanceof Response) return auth;
@@ -39,7 +39,7 @@ export async function PUT(request: Request, ctx: Ctx) {
   if (!isAppState(body)) {
     return Response.json({ error: "Body is not a pay run document (needs settings, emps, pane, view and step)." }, { status: 422 });
   }
-  await saveState(auth.access.id, upgradeState(body), auth.session.user.id);
+  await saveState(auth.access.id, keepServerOwned(upgradeState(body), await loadState(auth.access.id)), auth.session.user.id);
   return Response.json({ ok: true });
 }
 

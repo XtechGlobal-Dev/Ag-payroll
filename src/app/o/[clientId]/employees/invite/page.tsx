@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { requireOrg } from "@server/auth/dal";
+import { mailOn } from "@server/mail/mail";
 import { todayIso } from "@server/payroll";
 import { InvitePage } from "@/components/employees/InvitePage";
 
@@ -17,5 +18,5 @@ export default async function InviteRoute({ params, searchParams }: { params: Pr
   const { user, access } = await requireOrg(clientId, `/o/${clientId}/employees/invite`);
   const back = `/o/${access.id}/employees?tab=onboarding`;
   if (!access.canEdit) redirect(back);
-  return <InvitePage companyId={access.id} businessName={access.name} backHref={back} today={todayIso()} payee={type === "contractor" ? "contractor" : "employee"} userId={user.id} />;
+  return <InvitePage companyId={access.id} businessName={access.name} backHref={back} today={todayIso()} payee={type === "contractor" ? "contractor" : "employee"} userId={user.id} mailOn={mailOn()} />;
 }
