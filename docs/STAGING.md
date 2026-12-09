@@ -39,6 +39,7 @@ Fill in `<payroll-staging-url>` (for example `https://payroll-dev.accountantgeni
    - `AG_CLIENT_SECRET`: from step 1.4.
    - `AG_API_BASE_URL`: leave blank, unless `/api/v1/clients` only answers on a separate API host. In that case put that host here.
    - `NEXT_PUBLIC_SAVE_DEBOUNCE_MS=400`
+   - Email, for the self-onboarding invite: `MAIL_FROM` and one of `SMTP_HOST` (with `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`), `SENDGRID_API_KEY` or `RESEND_API_KEY`. The names are Accountant Genie's, so staging's own mail values work here. Left blank, no email goes out: Send invite still works and shows the link to pass on by hand.
 
 ## 3. Check on staging (the same checks as on localhost)
 

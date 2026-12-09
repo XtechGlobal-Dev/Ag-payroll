@@ -2,7 +2,9 @@
 
 import { useId, useRef, useState, type ReactNode } from "react";
 import { ageOn, AU_STATES, GENDERS, parseAddress, SALUTATIONS, STATE_NAME, type AddressParts } from "@server/payroll";
+import { DatePicker } from "@/components/ui/DatePicker";
 import { Duo } from "@/components/ui/duo-icons";
+import { InfoMark, Tip } from "@/components/ui/Tip";
 import type { FormState } from "@/lib/form-state";
 
 /**
@@ -19,19 +21,6 @@ export const Svg = ({ d, size = 16, stroke = 2 }: { d: string; size?: number; st
 export const CHEVRON = "M6 9l6 6 6-6";
 export const ARROW_LEFT = "M19 12H5M11 6l-6 6 6 6";
 export const UPLOAD = "M12 15V4M7.5 8.5 12 4l4.5 4.5M5 15v3.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V15";
-
-/** The round "i" beside a label: what the field is for, shown on hover and on focus. */
-function Tip({ text }: { text: string }) {
-  return (
-    <span className="edt-tip" tabIndex={0} role="note" aria-label={text}>
-      <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
-        <circle cx="12" cy="12" r="10" fill="currentColor" />
-        <path d="M12 11v6M12 7.2v.1" stroke="#fff" strokeWidth="2.3" strokeLinecap="round" fill="none" />
-      </svg>
-      <span className="edt-tip-pop">{text}</span>
-    </span>
-  );
-}
 
 /** A label with "(optional)" in grey and an "i" where the design has one. */
 function Label({ id, label, optional, tip }: { id: string; label: string; optional?: boolean; tip?: string }) {
@@ -71,6 +60,29 @@ function Text({
         autoComplete="off"
         {...rest}
       />
+      {errors ? (
+        <span className="inv-err" id={`${id}-err`}>
+          {errors[0]}
+        </span>
+      ) : (
+        hint && (
+          <span className="inv-hint" id={`${id}-hint`}>
+            {hint}
+          </span>
+        )
+      )}
+    </div>
+  );
+}
+
+/** One labelled date of the form, with the app's own calendar (`DatePicker`). */
+function Day({ name, label, hint, state, ...rest }: { name: string; label: string; hint?: string; state: FormState; value: string; onChange: (day: string) => void; min?: string; max?: string; today: string }) {
+  const id = useId();
+  const errors = state.fieldErrors?.[name];
+  return (
+    <div className="inv-field">
+      <Label id={id} label={label} />
+      <DatePicker id={id} name={name} invalid={!!errors} describedBy={errors ? `${id}-err` : hint ? `${id}-hint` : undefined} {...rest} />
       {errors ? (
         <span className="inv-err" id={`${id}-err`}>
           {errors[0]}
@@ -235,7 +247,7 @@ export function PersonalFields({
           <Text name="first" label="First name" state={state} />
           <Text name="middle" label="Middle name" optional state={state} />
           <Text name="last" label="Last name" state={state} />
-          <Text name="dob" label="Date of birth" type="date" max={today} value={dob} onChange={(ev) => setDob(ev.target.value)} hint={age === null ? undefined : `${firstName ? `${firstName} is` : "They are"} ${age} ${age === 1 ? "year" : "years"} old`} state={state} />
+          <Day name="dob" label="Date of birth" max={today} today={today} value={dob} onChange={setDob} hint={age === null ? undefined : `${firstName ? `${firstName} is` : "They are"} ${age} ${age === 1 ? "year" : "years"} old`} state={state} />
           <Text name="title" label="Job title" optional state={state} />
           <Pick name="gender" label="Gender" tip="Kept on their file only. It doesn't change their pay." none="Select gender" options={GENDERS.map((g) => [g.code, g.label] as const)} state={state} />
         </fieldset>
@@ -272,7 +284,9 @@ export function PersonalFields({
             Invite employee to staff portal
           </label>
           <p className="edt-info edt-full">
-            <Tip text="Not available yet" />
+            <span className="edt-info-mark">
+              <InfoMark />
+            </span>
             <span>
               The staff portal isn&apos;t available yet, so no invitation can be sent. It is where employees would see their payslips, send timesheets and leave requests, and claim expenses, without seeing sensitive data.{" "}
               <button type="button" onClick={() => say("There is no staff portal yet, so there is no guide to read.")}>

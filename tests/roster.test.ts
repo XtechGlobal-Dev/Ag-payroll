@@ -293,3 +293,14 @@ describe("Update pay rates", () => {
     assert.equal(rosterOf(s).all[1].base, compute(s.emps[1], s.settings).base);
   });
 });
+
+describe("the Action required pill", async () => {
+  const { TODO_PILL, todoNote } = await import("../server/payroll");
+  it("is one pill, whose note says everything the file is missing", () => {
+    assert.equal(TODO_PILL, "Update details");
+    assert.equal(todoNote([]), "");
+    assert.equal(todoNote(["pay"]), "Needs a pay rate");
+    assert.equal(todoNote(["tfn", "fund"]), "Needs a TFN and a super fund");
+    assert.equal(todoNote(["pay", "tfn-check", "fund"]), "Needs a pay rate, a TFN that passes the check and a super fund");
+  });
+});

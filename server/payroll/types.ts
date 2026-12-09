@@ -1,5 +1,7 @@
 /** Domain types for the gross pay run (General Retail Industry Award 2020). */
 
+import type { Invite } from "./invite";
+
 export type EmploymentType = "ft" | "pt" | "cas";
 export type PayBasis = "salary" | "hourly";
 export type PayFrequency = "weekly" | "fortnightly" | "monthly";
@@ -101,6 +103,13 @@ export interface PersonalDetails {
   eemail: string;
 }
 
+/** A bank account: the name it is in, the BSB (6 digits) and the account number (digits only). */
+export interface BankDetails {
+  name: string;
+  bsb: string;
+  account: string;
+}
+
 /** One line of an employee's history: a change made on the Employees pages, the day it was made and who made it. */
 export interface HistoryEntry {
   /** yyyy-mm-dd. */
@@ -145,6 +154,10 @@ export interface Employee {
   leftOn?: string;
   /** Personal details from the employee's own page; absent until they are saved there. */
   personal?: PersonalDetails;
+  /** The day they started work, yyyy-mm-dd (from the bulk import's "Start date"); absent when it was never given. */
+  started?: string;
+  /** The bank account they are paid into (from their self-onboarding, or their Bank accounts tab); absent until one is given. */
+  bank?: BankDetails;
   /** Their photo as a small data URL (the browser shrinks it to 192px before it is sent); absent until one is uploaded. */
   photo?: string;
   /** Changes made on the Employees pages, newest first (recorded from 2026-12-09; nothing earlier). */
@@ -182,6 +195,8 @@ export type View = "runs" | "wizard";
 export interface AppState {
   settings: Settings;
   emps: Employee[];
+  /** People invited from the Employees page who are not on file yet (the Onboarding tab). Absent when there are none. */
+  invites?: Invite[];
   sel: string;
   view: View;
   run: PayRun | null;

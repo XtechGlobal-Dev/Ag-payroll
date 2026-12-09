@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { requireOrg } from "@server/auth/dal";
+import { stateForBrowser } from "@server/payroll";
 import { loadState } from "@server/store/payrun-store";
 import { PayrollApp } from "@/components/PayrollApp";
 import { orgNote } from "@/components/shell/AppShell";
@@ -21,7 +22,7 @@ export default async function PayRunsPage({ params }: { params: Promise<{ client
   const [initialState, nav] = await Promise.all([loadState(access.id), shellNav(user, active, { id: access.id, name: access.name })]);
   return (
     <PayrollApp
-      initialState={initialState}
+      initialState={stateForBrowser(initialState)}
       companyId={access.id}
       readOnly={!access.canEdit}
       nav={nav}

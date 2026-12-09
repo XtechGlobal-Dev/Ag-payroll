@@ -77,8 +77,8 @@ const Chevron = () => (
  *
  * With `menu` it is the header's button with a menu, as the user's reference image (2026-12-09): three ways to add
  * someone, each with a line about it and no icons. They are the Onboarding tab's three cards: Invite to
- * self-onboard opens the invite page, Add manually opens the New employee page, and Bulk import only says it isn't
- * available yet (there is no import).
+ * self-onboard opens the invite page, Add manually opens the New employee page, and Bulk import opens the Import
+ * employees page.
  */
 export function NewEmployeeButton({
   companyId,
@@ -95,7 +95,6 @@ export function NewEmployeeButton({
   plain?: boolean;
 }) {
   const pop = useMenu();
-  const { say, node } = useToast();
   const newHref = `/o/${companyId}/employees/new`;
 
   if (!menu)
@@ -123,21 +122,12 @@ export function NewEmployeeButton({
             <b>Add manually</b>
             <small>Fill in your employee&apos;s details manually</small>
           </Link>
-          <button
-            type="button"
-            className="emp-opt"
-            role="menuitem"
-            onClick={() => {
-              pop.setOpen(false);
-              say("Bulk import isn't available yet. Add employees one at a time with Add manually.");
-            }}
-          >
+          <Link className="emp-opt" role="menuitem" href={`/o/${companyId}/employees/import`} onClick={() => pop.setOpen(false)}>
             <b>Bulk import</b>
             <small>Import multiple employees at once</small>
-          </button>
+          </Link>
         </div>
       )}
-      {node}
     </div>
   );
 }

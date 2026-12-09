@@ -24,8 +24,11 @@ export const COOKIE = {
   oidc: "agp_oidc",
 } as const;
 
-/** Paths anyone can open without a session: the sign-in round trip with Accountant Genie. */
-export const PUBLIC_PATHS = ["/auth"];
+/**
+ * Paths anyone can open without a session: the sign-in round trip with Accountant Genie, and an invited person's
+ * self-onboarding page, whose link carries its own secret (server/onboard/link.ts).
+ */
+export const PUBLIC_PATHS = ["/auth", "/onboard"];
 
 export const LIMITS = {
   /** Payroll's own session. When it ends, /auth/login brings the person back silently if Accountant Genie still has them. */
