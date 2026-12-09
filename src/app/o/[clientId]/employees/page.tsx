@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { requireOrg } from "@server/auth/dal";
-import { rosterOf } from "@server/payroll";
+import { payCycleOf, rosterOf, todayIso } from "@server/payroll";
 import { loadState } from "@server/store/payrun-store";
 import { EmployeesPage } from "@/components/employees/EmployeesPage";
+import { EndOfYearReports, NewEmployeeButton } from "@/components/employees/NewEmployeeButton";
 import { AppShell } from "@/components/shell/AppShell";
 
 export const metadata: Metadata = { title: "Employees" };
@@ -18,9 +19,19 @@ export default async function BusinessEmployeesPage({ params }: { params: Promis
       user={user}
       org={{ id: access.id, name: access.name }}
       active={`/o/${access.id}/employees`}
-      actions={access.canEdit ? undefined : <span className="badge badge-amber">View only</span>}
+      actions={
+        <>
+          <EndOfYearReports />
+          {access.canEdit ? <NewEmployeeButton companyId={access.id} menu /> : <span className="badge badge-amber">View only</span>}
+        </>
+      }
     >
-      <EmployeesPage companyId={access.id} roster={rosterOf(state)} hasRun={!!state.run} canEdit={access.canEdit} payrollHref={`/o/${access.id}/pay-runs`} />
+      <EmployeesPage
+        companyId={access.id}
+        roster={rosterOf(state)}
+        cycle={payCycleOf(state, todayIso())}
+        canEdit={access.canEdit}
+      />
     </AppShell>
   );
 }

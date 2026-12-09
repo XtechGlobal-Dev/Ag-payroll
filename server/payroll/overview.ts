@@ -76,6 +76,12 @@ export function payEvents(s: PaySchedule, from: string, to: string): PayEvent[] 
   return out.sort((a, b) => (a.date === b.date ? (a.kind === "start" ? -1 : 1) : a.date < b.date ? -1 : 1));
 }
 
+/** The first day (1 July) of the financial year `today` is in. */
+export const fyStartOf = (today: string): string => {
+  const y = +today.slice(0, 4);
+  return iso(Date.UTC(+today.slice(5, 7) >= 7 ? y : y - 1, 6, 1));
+};
+
 export type RunStage = "none" | "draft" | "gross";
 
 export interface Overview {
@@ -105,7 +111,7 @@ export function overviewOf(s: PaySchedule, run: RunSummary, today: string): Over
   const m = +today.slice(5, 7) - 1;
   const lmStart = iso(Date.UTC(y, m - 1, 1));
   const lmEnd = iso(Date.UTC(y, m, 0));
-  const fyStart = iso(Date.UTC(m >= 6 ? y : y - 1, 6, 1));
+  const fyStart = fyStartOf(today);
   // only a confirmed run counts as payroll; there is one saved run, so these are that run or nothing
   const counted = stage === "gross" ? run.totals.gross : 0;
   const within = (a: string, b: string) => payDate >= a && payDate <= b;

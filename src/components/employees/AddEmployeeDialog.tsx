@@ -1,7 +1,8 @@
 "use client";
 
 import { useActionState, useEffect, useId, useState } from "react";
-import { addEmployeeAction } from "@/app/employee-actions";
+import type { RosterEntry } from "@server/payroll";
+import { addEmployeeAction, updateEmployeeAction } from "@/app/employee-actions";
 import { Field, FormMessage, SubmitButton } from "@/components/ui/fields";
 import { PeopleIcon } from "@/components/ui/icons";
 import { EMPTY_FORM, type FormState } from "@/lib/form-state";
@@ -19,29 +20,64 @@ export function useAddEmployeeForm() {
   return { open, setOpen, state, action };
 }
 
+/**
+ * "Edit details" for one employee on file (Employees page): the Add employee form with their details in it. Mount
+ * it afresh for each employee (it keeps its own form state); `onSaved` gets the server's notice once it is saved.
+ */
+export function EditEmployeeDialog({
+  companyId,
+  employee,
+  focus,
+  onClose,
+  onSaved,
+}: {
+  companyId: string;
+  employee: RosterEntry;
+  /** The field to start in (an "Action required" pill opens the dialog on what is missing). */
+  focus?: string;
+  onClose: () => void;
+  onSaved: (notice: string) => void;
+}) {
+  const [state, action] = useActionState(updateEmployeeAction, EMPTY_FORM);
+  useEffect(() => {
+    if (state.notice) onSaved(state.notice);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new answer from the server matters
+  }, [state]);
+  return <AddEmployeeDialog companyId={companyId} state={state} action={action} hasRun={employee.inRun} employee={employee} focus={focus} onClose={onClose} />;
+}
+
 export function AddEmployeeDialog({
   companyId,
-  state,
+  state: sent,
   action,
   hasRun,
+  employee,
+  focus = "name",
   onClose,
 }: {
   /** The company the employee is added to (access is checked again on the server). */
   companyId: string;
   state: FormState;
   action: (fd: FormData) => void;
+  /** Adding: a pay run is open. Editing: this employee is in the open pay run. */
   hasRun: boolean;
+  /** Editing this employee instead of adding one: the fields start with their details. */
+  employee?: RosterEntry;
+  /** The field that has the focus when the dialog opens. */
+  focus?: string;
   onClose: () => void;
 }) {
   const titleId = useId();
-  const v = state.values ?? {};
+  // what was typed comes back after a refused submit; before that, an employee being edited shows their details
+  const v = sent.values ?? employee?.form ?? {};
+  const state: FormState = { ...sent, values: v };
   const [type, setType] = useState(v.type || "ft");
   const [basis, setBasis] = useState(v.basis || "hourly");
   // After a failed submit, show what was sent (the inputs are filled from state.values too).
   useEffect(() => {
-    if (state.values?.type) setType(state.values.type);
-    if (state.values?.basis) setBasis(state.values.basis);
-  }, [state]);
+    if (sent.values?.type) setType(sent.values.type);
+    if (sent.values?.basis) setBasis(sent.values.basis);
+  }, [sent]);
   useEffect(() => {
     const onKey = (ev: KeyboardEvent) => ev.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
@@ -58,7 +94,7 @@ export function AddEmployeeDialog({
         <div className="cardhead">
           <h3 id={titleId}>
             <PeopleIcon />
-            Add employee
+            {employee ? `Edit ${employee.name}` : "Add employee"}
           </h3>
           <button className="icon-btn" type="button" aria-label="Close" onClick={onClose}>
             ✕
@@ -66,10 +102,14 @@ export function AddEmployeeDialog({
         </div>
         <form action={action} className="gen-body emp-form" noValidate>
           <input type="hidden" name="companyId" value={companyId} />
+          {employee && <input type="hidden" name="id" value={employee.id} />}
           <FormMessage state={{ error: state.error }} />
           <div className="form-grid two">
-            <Field name="name" label="Full name" required autoFocus autoComplete="off" state={state} />
+            <Field name="name" label="Full name" required autoFocus={focus === "name"} autoComplete="off" state={state} />
             <Field name="title" label="Job title (optional)" autoComplete="off" state={state} />
+            <div className="emp-wide">
+              <Field name="email" label="Email (optional)" type="email" inputMode="email" autoComplete="off" autoFocus={focus === "email"} state={state} />
+            </div>
 
             <div className="field">
               <label className="field-label" htmlFor="ae-type">
@@ -95,9 +135,9 @@ export function AddEmployeeDialog({
               {casual && <span className="field-hint">Casuals are paid by the hour.</span>}
             </div>
             {payBasis === "salary" ? (
-              <Field key="salary" name="salary" label="Annual salary ($)" inputMode="decimal" required className="num" state={state} />
+              <Field key="salary" name="salary" label="Annual salary ($)" inputMode="decimal" required className="num" autoFocus={focus === "pay"} state={state} />
             ) : (
-              <Field key="hourly" name="hourly" label={casual ? "Base hourly rate ($, before casual loading)" : "Hourly rate ($)"} inputMode="decimal" required className="num" state={state} />
+              <Field key="hourly" name="hourly" label={casual ? "Base hourly rate ($, before casual loading)" : "Hourly rate ($)"} inputMode="decimal" required className="num" autoFocus={focus === "pay"} state={state} />
             )}
 
             {!casual && (
@@ -113,22 +153,34 @@ export function AddEmployeeDialog({
                 state={{ ...state, values: undefined }}
               />
             )}
-            <Field name="tfn" label="TFN (optional)" inputMode="numeric" autoComplete="off" hint="9 digits. Blank means no TFN quoted yet." state={state} />
+            <Field
+              name="tfn"
+              label={employee && employee.tfn !== "none" ? "New TFN (optional)" : "TFN (optional)"}
+              inputMode="numeric"
+              autoComplete="off"
+              autoFocus={focus === "tfn"}
+              hint={employee && employee.tfn !== "none" ? `On file: ${employee.tfnMask}. Leave blank to keep it.` : "9 digits. Blank means no TFN quoted yet."}
+              state={state}
+            />
 
-            <Field name="fund" label="Super fund (optional)" autoComplete="off" state={state} />
+            <Field name="fund" label="Super fund (optional)" autoComplete="off" autoFocus={focus === "fund"} state={state} />
             <Field name="member" label="Member number (optional)" autoComplete="off" state={state} />
           </div>
           <p className="muted small emp-foot-note">
-            {hasRun
-              ? "They join the current pay run, which goes back to draft. Enter their hours there."
-              : "They are included when you generate the next pay run."}
+            {employee
+              ? hasRun
+                ? "They are in the open pay run: a change to their pay or TFN puts it back to draft."
+                : "Changes apply from the next pay run."
+              : hasRun
+                ? "They join the current pay run, which goes back to draft. Enter their hours there."
+                : "They are included when you generate the next pay run."}
           </p>
           <div className="emp-actions">
             <button type="button" className="btn" onClick={onClose}>
               Cancel
             </button>
-            <SubmitButton className="btn btn-primary" pendingText="Adding…">
-              Add employee
+            <SubmitButton className="btn btn-primary" pendingText={employee ? "Saving…" : "Adding…"}>
+              {employee ? "Save changes" : "Add employee"}
             </SubmitButton>
           </div>
         </form>

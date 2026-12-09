@@ -2,19 +2,15 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
-import { AddEmployeeDialog, useAddEmployeeForm } from "@/components/employees/AddEmployeeDialog";
 import { Duo } from "@/components/ui/duo-icons";
 
 /**
  * The Overview masthead's "New task" button and menu (the design's task menu). Only the tasks the app can do are
- * listed: the pay run (new, or the open one) and Add employee, which opens the same dialog as the Employees page.
+ * listed: the pay run (new, or the open one) and Add employee, which opens the New employee page.
  * The design's leave request and timesheet tasks wait for those features.
  */
 export function OverviewTasks({ companyId, payRunsHref, hasRun }: { companyId: string; payRunsHref: string; hasRun: boolean }) {
   const [menu, setMenu] = useState(false);
-  const [toast, setToast] = useState("");
-  const { open, setOpen, state, action } = useAddEmployeeForm();
   const wrap = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
 
@@ -38,14 +34,6 @@ export function OverviewTasks({ companyId, payRunsHref, hasRun }: { companyId: s
     };
   }, [menu]);
 
-  // the dialog closes itself on success; say so for a few seconds
-  useEffect(() => {
-    if (!state.notice) return;
-    setToast(state.notice);
-    const t = setTimeout(() => setToast(""), 3500);
-    return () => clearTimeout(t);
-  }, [state]);
-
   return (
     <div className="ov-tasks" ref={wrap}>
       <button ref={button} type="button" className="ov-task-btn" aria-expanded={menu} aria-haspopup="true" onClick={() => setMenu((v) => !v)}>
@@ -58,24 +46,12 @@ export function OverviewTasks({ companyId, payRunsHref, hasRun }: { companyId: s
             <Duo name="note" size={19} />
             {hasRun ? "Open the pay run" : "New pay run"}
           </Link>
-          <button
-            type="button"
-            className="ov-menu-item"
-            onClick={() => {
-              setMenu(false);
-              setOpen(true);
-            }}
-          >
+          <Link href={`/o/${companyId}/employees/new`} className="ov-menu-item" onClick={() => setMenu(false)}>
             <Duo name="useradd" size={19} />
             Add employee
-          </button>
+          </Link>
         </div>
       )}
-      {/* on the page's top layer: inside the masthead's layer the side bar would sit over the dialog's backdrop */}
-      {open && createPortal(<AddEmployeeDialog companyId={companyId} state={state} action={action} hasRun={hasRun} onClose={() => setOpen(false)} />, document.body)}
-      <div role="status" className="ov-toast-wrap">
-        {toast && <div className="ov-toast">{toast}</div>}
-      </div>
     </div>
   );
 }

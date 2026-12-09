@@ -224,7 +224,9 @@ export function removeBonus(s: AppState, i: number): void {
 
 export function setIncluded(s: AppState, id: string, on: boolean): void {
   const e = s.emps.find((z) => z.id === id);
-  if (e) e.inc = on;
+  if (!e) return;
+  e.inc = on;
+  delete e.leftOn; // the Employees page's "left on" day no longer describes them
 }
 
 export function addLine(s: AppState, k: LineKey): void {
