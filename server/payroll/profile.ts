@@ -11,6 +11,7 @@ import { EMPLOYMENT_TYPE_NAME } from "./award";
 import { bankOf } from "./bank";
 import { compute } from "./engine";
 import { fyStartOf } from "./overview";
+import { extraLines } from "./onboard";
 import { taxScaleFor } from "./payg";
 import { addEmployeeToState, DEFAULT_CLASSIFICATION, FULL_TIME_HOURS, nameParts, rosterOf, type RosterEntry } from "./roster";
 import type { AppState, Employee, HistoryEntry, PersonalDetails } from "./types";
@@ -337,6 +338,8 @@ export interface EmployeeFile {
   ytd: { from: string; amount: number };
   /** Bank accounts tab: the account they are paid into, its number masked; null when none is on file. */
   bank: { name: string; bsb: string; account: string } | null;
+  /** What they answered when onboarding themselves that the tax figures don't use yet, as label and value. */
+  onboarded: [string, string][];
   /** Everyone else on file, for the name's chooser. */
   others: { id: string; name: string; active: boolean }[];
 }
@@ -360,6 +363,7 @@ export function employeeFileOf(state: AppState, id: string, today: string): Empl
     tax: { scale: scale.name, why: scale.why, resident: e.resident, tft: e.tft, help: e.help, medicare: e.medicare || "none", member: e.member },
     ytd: { from, amount: counted ? compute(e, state.settings).gross : 0 },
     bank: bankOf(e),
+    onboarded: e.onboarded ? extraLines(e.onboarded) : [],
     others: roster.all.filter((x) => x.id !== id).map((x) => ({ id: x.id, name: x.name, active: x.active })),
   };
 }

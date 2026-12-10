@@ -110,6 +110,24 @@ export interface BankDetails {
   account: string;
 }
 
+/**
+ * What an employee answered when onboarding themselves that Payroll's tax figures don't use yet (the ATO's
+ * schedules for shearing and crops and for performers, additional withholding) and their super fund's identifiers.
+ * Kept on file for the firm to see and act on.
+ */
+export interface OnboardExtras {
+  noTfnReason?: string;
+  work?: string;
+  actorPay?: string;
+  performances?: string;
+  /** Dollars to withhold from each pay on top of the tax. */
+  extraTax?: number;
+  fundAbn?: string;
+  fundUsi?: string;
+  /** A self-managed fund's electronic service address and bank account. */
+  smsf?: { esa: string; bank: BankDetails };
+}
+
 /** One line of an employee's history: a change made on the Employees pages, the day it was made and who made it. */
 export interface HistoryEntry {
   /** yyyy-mm-dd. */
@@ -158,6 +176,8 @@ export interface Employee {
   started?: string;
   /** The bank account they are paid into (from their self-onboarding, or their Bank accounts tab); absent until one is given. */
   bank?: BankDetails;
+  /** What they answered when onboarding themselves that the tax figures don't use yet; absent otherwise. */
+  onboarded?: OnboardExtras;
   /** Their photo as a small data URL (the browser shrinks it to 192px before it is sent); absent until one is uploaded. */
   photo?: string;
   /** Changes made on the Employees pages, newest first (recorded from 2026-12-09; nothing earlier). */

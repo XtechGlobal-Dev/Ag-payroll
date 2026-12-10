@@ -1,16 +1,18 @@
 import type { Metadata } from "next";
 import { inviteForLink } from "@server/onboard/link";
-import { todayIso } from "@server/payroll";
+import { onboardSignedIn } from "@server/onboard/session";
+import { EMPTY_DRAFT, publicValues, todayIso } from "@server/payroll";
 import { OnboardDone, OnboardGone, SelfOnboardPage } from "@/components/onboard/SelfOnboardPage";
 
 // never listed by a search engine, and the address (which holds the secret) is never passed on to a site it links to
-export const metadata: Metadata = { title: "Your payroll details", robots: { index: false, follow: false }, referrer: "no-referrer" };
+export const metadata: Metadata = { title: "Employee onboarding", robots: { index: false, follow: false }, referrer: "no-referrer" };
 export const dynamic = "force-dynamic";
 
 /**
- * An invited person's own page (self-onboarding, user request 2026-12-09). There is no sign-in: the link's secret
- * lets them in. A link that opens nothing (wrong, replaced, or its invite already reviewed or deleted) gets one
- * plain answer; one whose details have been sent only says thanks, so it never shows them to anyone again.
+ * An invited person's own page (self-onboarding, Xero's flow). The link's secret finds the invite; the first visit
+ * is "Activate your account" (a password and phone number), and another browser asks for that password. Their
+ * answers are sent to a browser only once it is signed in. A link that opens nothing gets one plain answer; one
+ * whose details have been sent only says they are done.
  */
 export default async function OnboardRoute({ params }: { params: Promise<{ clientId: string; inviteId: string; secret: string }> }) {
   const { clientId, inviteId, secret } = await params;
@@ -19,16 +21,19 @@ export default async function OnboardRoute({ params }: { params: Promise<{ clien
   const { invite } = found;
   const business = invite.business || "your employer";
   if (invite.answers) return <OnboardDone first={invite.first} business={business} />;
+  const open = !!invite.account && (await onboardSignedIn(invite.id));
   const c = invite.contact;
   return (
     <SelfOnboardPage
+      gate={open ? null : invite.account ? "signin" : "activate"}
       org={clientId}
       invite={inviteId}
       secret={secret}
       business={business}
+      first={invite.first}
       today={todayIso()}
-      due={invite.due}
-      start={{ first: invite.first, last: invite.last, email: invite.email }}
+      values={open ? { first: invite.first, last: invite.last, email: invite.email, mobile: invite.account?.phone ?? "", ...publicValues((invite.draft ?? EMPTY_DRAFT).values) } : {}}
+      done={open ? (invite.draft?.done ?? []) : []}
       contact={c.first || c.last || c.email || c.phone ? { name: `${c.first} ${c.last}`.trim(), email: c.email, phone: c.phone } : null}
     />
   );

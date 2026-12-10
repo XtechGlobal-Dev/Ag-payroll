@@ -57,12 +57,15 @@ const ICONS = {
 
 export type DuoName = keyof typeof ICONS;
 
-/** `line`: the line drawing only, without the 30% fill (the side bar's plain one-colour icons). */
-export function Duo({ name, size = 20, stroke = 1.9, line = false }: { name: DuoName; size?: number; stroke?: number; line?: boolean }) {
+/**
+ * Every icon is drawn light: the line drawing only, no fill (user request 2026-12-09: "gray and light icons with
+ * thin strokes"). Its colour (gray) and its thin stroke come from the "Icons" block at the end of globals.css, which
+ * overrides `stroke`; `line` and the `f` fills are kept so a two-tone look can come back from this one place.
+ */
+export function Duo({ name, size = 20, stroke = 1.9 }: { name: DuoName; size?: number; stroke?: number; line?: boolean }) {
   const icon: { l: string; f?: string } = ICONS[name];
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      {icon.f && !line && <path d={icon.f} fill="currentColor" fillOpacity={0.3} stroke="none" />}
+    <svg className={`ico ico-${name}`} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d={icon.l} />
     </svg>
   );
