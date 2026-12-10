@@ -1,5 +1,5 @@
 import "server-only";
-import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { authEnv } from "@server/config/env";
 
 /** 256-bit random token for cookies. */
@@ -65,4 +65,20 @@ export function openToken(sealed: string): string | null {
   } catch {
     return null;
   }
+}
+
+/* ---------- A self-onboarding link's password ---------- */
+
+/** What is kept for a password an invited person chose: scrypt with its own salt, as "salt.hash". */
+export function hashPassword(password: string): string {
+  const salt = randomBytes(16);
+  return `${salt.toString("base64url")}.${scryptSync(password, salt, 32).toString("base64url")}`;
+}
+
+export function passwordMatches(password: string, stored: string): boolean {
+  const [salt, hash] = stored.split(".");
+  if (!salt || !hash) return false;
+  const want = Buffer.from(hash, "base64url");
+  const got = scryptSync(password, Buffer.from(salt, "base64url"), 32);
+  return want.length === got.length && timingSafeEqual(want, got);
 }

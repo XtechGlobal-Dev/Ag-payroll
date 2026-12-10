@@ -4,9 +4,9 @@ import Link from "next/link";
 import { startTransition, useActionState, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { dayMonthYear, INCOME_TYPES, type PayeeType } from "@server/payroll";
 import { sendInviteAction } from "@/app/employee-actions";
-import { SessionWatch } from "@/components/shell/SessionWatch";
 import { DatePicker } from "@/components/ui/DatePicker";
 import { InviteLink } from "@/components/employees/InviteLink";
+import { ARROW_LEFT, Svg } from "@/components/employees/PersonalFields";
 import { Duo, type DuoName } from "@/components/ui/duo-icons";
 import { EMPTY_FORM, type FormState } from "@/lib/form-state";
 
@@ -35,10 +35,12 @@ function Text({ name, label, optional, hint, state, ...rest }: { name: string; l
   const errors = state.fieldErrors?.[name];
   return (
     <div className="inv-field">
-      <label htmlFor={id}>
-        {label}
-        {optional && <span> (optional)</span>}
-      </label>
+      <div className="edt-lab">
+        <label htmlFor={id}>
+          {label}
+          {optional && <span> (optional)</span>}
+        </label>
+      </div>
       <input
         id={id}
         name={name}
@@ -70,7 +72,9 @@ function Day({ name, label, hint, state, min, today }: { name: string; label: st
   const errors = state.fieldErrors?.[name];
   return (
     <div className="inv-field">
-      <label htmlFor={id}>{label}</label>
+      <div className="edt-lab">
+        <label htmlFor={id}>{label}</label>
+      </div>
       <DatePicker id={id} name={name} defaultValue={state.values?.[name] ?? ""} min={min} today={today} invalid={!!errors} describedBy={errors ? `${id}-err` : hint ? `${id}-hint` : undefined} />
       {errors ? (
         <span className="inv-err" id={`${id}-err`}>
@@ -138,10 +142,11 @@ function ExperienceNote({ payee, children }: { payee: PayeeType; children: React
 }
 
 /**
- * The self-onboarding invite (/o/[id]/employees/invite), laid out as the user's two design images (2026-12-09): a
- * page of its own with no side bar: a top bar (close, what this is, the business, the logo), the form in a centred
- * column (the payee's details, the onboarding contact person, how self-onboarding works) and a bar at the foot
- * with "Send invite". Choosing Employee or Contractor changes the words and the income types.
+ * The self-onboarding invite (/o/[id]/employees/invite), in the app's own frame like the New employee page (user
+ * request 2026-12-10, "match our project"; before that a page of its own with no side bar): one card whose first
+ * row is the back button, the crumbs and the title, then a section each for the payee's details, the onboarding
+ * contact person and how self-onboarding works (its name on the left, its fields on the right), then Cancel and
+ * "Send invite". Choosing Employee or Contractor changes the words and the income types.
  *
  * "Send invite" saves an employee's invite, makes their private self-onboarding link and emails it to them
  * (`sendInviteAction`; the mail settings are in `.env`, see server/mail). The page then says what happened to the
@@ -164,8 +169,6 @@ interface InviteProps {
   backHref: string;
   today: string;
   payee: PayeeType;
-  /** The signed-in person, for the sign-in watch (this page has no side bar to carry it). */
-  userId: string;
   /** Email is set up (`.env`): "Send invite" emails the link. Otherwise the firm passes it on itself. */
   mailOn: boolean;
   /** What "Send invite" calls (the server action). */
@@ -178,7 +181,6 @@ function InviteForm({
   backHref,
   today,
   payee: startPayee,
-  userId,
   mailOn,
   send = sendInviteAction,
   again,
@@ -217,45 +219,52 @@ function InviteForm({
   const Who = payee === "employee" ? "Employee" : "Contractor";
   const incomeErr = state.fieldErrors?.income;
 
-  return (
-    <div className="inv">
-      <header className="inv-top">
-        <Link className="inv-close" href={backHref} aria-label="Close and go back to Employees" title="Close">
-          <Duo name="x" size={17} stroke={2.2} />
-        </Link>
-        <p className="inv-what">
-          <b>{Who} self-onboarding</b>
-          <span>{businessName}</span>
-        </p>
-        {/* eslint-disable-next-line @next/next/no-img-element -- static brand file, already the right size */}
-        <img className="inv-logo" src="/images/logo-full.png" alt="Accountant Genie" width={84} height={32} />
-      </header>
+  const head = (
+    <header className="edt-top">
+      <Link href={backHref} className="edt-back" aria-label="Back to Onboarding">
+        <Svg d={ARROW_LEFT} size={18} />
+      </Link>
+      <div className="edt-top-text">
+        <nav className="edt-crumbs" aria-label="Breadcrumb">
+          <Link href={backHref.split("?")[0]}>Employees</Link>
+          <span aria-hidden="true">›</span>
+          <Link href={backHref}>Onboarding</Link>
+        </nav>
+        <h2>Invite {an} to self-onboard</h2>
+        {!state.link && <p className="inv-lead">Add your {who}&apos;s details, then invite them to self-onboard.</p>}
+      </div>
+    </header>
+  );
 
+  return (
+    <div className="edt inv-page" aria-busy={sending}>
       {state.link && (
-        <main className="inv-main inv-done">
-          <span className={`inv-done-mark${state.mail === "failed" ? " warn" : ""}`}>
-            <Duo name={state.mail === "failed" ? "alert" : "check"} size={26} stroke={state.mail === "failed" ? 1.9 : 2.4} line />
-          </span>
-          <h1 ref={done} tabIndex={-1}>
-            {state.mail === "sent" ? `Invite sent to ${state.notice}` : `${state.notice}’s invite is ready`}
-          </h1>
-          <p className="inv-lead">
-            {state.mail === "sent" ? (
-              <>
-                <b>An email with their private link went to {state.link.email}.</b> They open it, fill in their details and send them back;
-              </>
-            ) : (
-              <>
-                <b>{state.mail === "failed" ? "The email could not be sent: the mail server refused it." : "No email was sent: email isn't set up for Payroll yet."}</b> Pass this link on to {state.link.name} yourself.
-                They open it, fill in their details and send them back;
-              </>
-            )}{" "}
-            you&apos;ll find them under Onboarding as &quot;Ready to review&quot;.
-          </p>
-          <section className="inv-card">
+        <section className="edt-card">
+          {head}
+          <div className="inv-done">
+            <span className={`inv-done-mark${state.mail === "failed" ? " warn" : ""}`}>
+              <Duo name={state.mail === "failed" ? "alert" : "check"} size={26} stroke={state.mail === "failed" ? 1.9 : 2.4} line />
+            </span>
+            <h3 ref={done} tabIndex={-1}>
+              {state.mail === "sent" ? `Invite sent to ${state.notice}` : `${state.notice}’s invite is ready`}
+            </h3>
+            <p>
+              {state.mail === "sent" ? (
+                <>
+                  <b>An email with their private link went to {state.link.email}.</b> They open it, fill in their details and send them back;
+                </>
+              ) : (
+                <>
+                  <b>{state.mail === "failed" ? "The email could not be sent: the mail server refused it." : "No email was sent: email isn't set up for Payroll yet."}</b> Pass this link on to {state.link.name} yourself.
+                  They open it, fill in their details and send them back;
+                </>
+              )}{" "}
+              you&apos;ll find them under Onboarding as &quot;Ready to review&quot;.
+            </p>
             <InviteLink {...state.link} business={businessName} due={due ? `by ${dayMonthYear(due)}` : ""} emailed={state.mail === "sent"} />
-          </section>
-          <div className="inv-done-foot">
+          </div>
+          <div className="edt-actions">
+            <span />
             <button type="button" className="bbtn" onClick={again}>
               Invite another
             </button>
@@ -263,14 +272,14 @@ function InviteForm({
               Go to Onboarding
             </Link>
           </div>
-        </main>
+        </section>
       )}
 
       {/* sent from here, not as the form's action: that would clear the form after every Send invite */}
       <form
         hidden={!!state.link}
         ref={form}
-        className="inv-form"
+        className="edt-card"
         noValidate
         onSubmit={(e) => {
           e.preventDefault();
@@ -281,33 +290,32 @@ function InviteForm({
         }}
       >
         <input type="hidden" name="companyId" value={companyId} />
-        <main className="inv-main">
-          <h1>Invite {an} to self-onboard</h1>
-          <p className="inv-lead">Add your {who}&apos;s details, then invite them to self-onboard.</p>
+        {head}
+        {!state.link && (state.notice || state.error) && (
+          <div ref={note} className={`inv-note${state.error ? " bad" : ""}`} role={state.error ? "alert" : "status"} tabIndex={-1}>
+            <Duo name="alert" size={19} />
+            <p>
+              {state.error ?? state.notice}{" "}
+              {state.notice && (
+                <Link className="inv-link" href={backHref}>
+                  Back to Add employees
+                </Link>
+              )}
+            </p>
+          </div>
+        )}
 
-          {!state.link && (state.notice || state.error) && (
-            <div ref={note} className={`inv-note${state.error ? " bad" : ""}`} role={state.error ? "alert" : "status"} tabIndex={-1}>
-              <Duo name="alert" size={19} />
-              <p>
-                {state.error ?? state.notice}{" "}
-                {state.notice && (
-                  <Link className="inv-link" href={backHref}>
-                    Back to Add employees
-                  </Link>
-                )}
-              </p>
-            </div>
-          )}
-
-          <section className="inv-card" aria-labelledby="inv-details">
-            <h2 id="inv-details">{Who} details</h2>
+        <section className="edt-sec" aria-labelledby="inv-details">
+          <div className="edt-side">
+            <h4 id="inv-details">{Who} details</h4>
             <a className="inv-link" href={ATO_EMPLOYEE_OR_CONTRACTOR} target="_blank" rel="noreferrer">
               Check if your payee is an employee or contractor
               <Ext />
               <span className="sr"> (opens the ATO website in a new tab)</span>
             </a>
-
-            <fieldset className="inv-set">
+          </div>
+          <div className="edt-fields">
+            <fieldset className="inv-set edt-full">
               <legend>Employee type</legend>
               <div className="inv-choices">
                 {CHOICES.map(([value, label, sub]) => (
@@ -322,8 +330,10 @@ function InviteForm({
               </div>
             </fieldset>
 
-            <div className="inv-field">
-              <label htmlFor={incomeId}>Income type</label>
+            <div className="inv-field edt-full">
+              <div className="edt-lab">
+                <label htmlFor={incomeId}>Income type</label>
+              </div>
               <select
                 id={incomeId}
                 name="income"
@@ -331,7 +341,7 @@ function InviteForm({
                 value={income}
                 onChange={(e) => setIncome(e.target.value)}
                 aria-invalid={incomeErr ? true : undefined}
-                aria-describedby={`${incomeId}-hint`}
+                aria-describedby={`${incomeErr ? `${incomeId}-err ` : ""}${incomeId}-hint`}
               >
                 <option value="">Select income type</option>
                 {INCOME_TYPES[payee].map((t) => (
@@ -340,7 +350,11 @@ function InviteForm({
                   </option>
                 ))}
               </select>
-              {incomeErr && <span className="inv-err">{incomeErr[0]}</span>}
+              {incomeErr && (
+                <span className="inv-err" id={`${incomeId}-err`}>
+                  {incomeErr[0]}
+                </span>
+              )}
               <span className="inv-hint" id={`${incomeId}-hint`}>
                 This sets which pay items they can have and which tax details you need.{" "}
                 <a className="inv-link" href={ATO_INCOME_TYPES} target="_blank" rel="noreferrer">
@@ -351,27 +365,31 @@ function InviteForm({
               </span>
             </div>
 
-            <div className="inv-two">
-              <Text name="first" label="First name" state={state} />
-              <Text name="last" label="Last name" state={state} />
-              <Text name="email" label="Email" type="email" inputMode="email" hint="Use their personal email, as the invite goes here" state={state} />
-              <Day name="due" label="Due date for self-onboarding" min={today} today={today} hint="They need to finish by this date" state={state} />
-            </div>
-          </section>
+            <Text name="first" label="First name" state={state} />
+            <Text name="last" label="Last name" state={state} />
+            <Text name="email" label="Email" type="email" inputMode="email" hint="Use their personal email, as the invite goes here" state={state} />
+            <Day name="due" label="Due date for self-onboarding" min={today} today={today} hint="They need to finish by this date" state={state} />
+          </div>
+        </section>
 
-          <section className="inv-card" aria-labelledby="inv-contact">
-            <h2 id="inv-contact">Onboarding contact person</h2>
-            <p className="inv-sub">Give your {who} someone to contact if they have questions.</p>
-            <div className="inv-two">
-              <Text name="cfirst" label="First name" optional state={state} />
-              <Text name="clast" label="Last name" optional state={state} />
-              <Text name="cemail" label="Email" optional type="email" inputMode="email" state={state} />
-              <Text name="cphone" label="Phone number" optional type="tel" inputMode="tel" state={state} />
-            </div>
-          </section>
+        <section className="edt-sec" aria-labelledby="inv-contact">
+          <div className="edt-side">
+            <h4 id="inv-contact">Onboarding contact person</h4>
+            <p>Give your {who} someone to contact if they have questions.</p>
+          </div>
+          <div className="edt-fields">
+            <Text name="cfirst" label="First name" optional state={state} />
+            <Text name="clast" label="Last name" optional state={state} />
+            <Text name="cemail" label="Email" optional type="email" inputMode="email" state={state} />
+            <Text name="cphone" label="Phone number" optional type="tel" inputMode="tel" state={state} />
+          </div>
+        </section>
 
-          <section className="inv-how" aria-labelledby="inv-how">
-            <h2 id="inv-how">How your {who} will self-onboard</h2>
+        <section className="edt-sec" aria-labelledby="inv-how">
+          <div className="edt-side">
+            <h4 id="inv-how">How your {who} will self-onboard</h4>
+          </div>
+          <div className="inv-how">
             <p>
               {payee === "employee"
                 ? mailOn
@@ -380,7 +398,7 @@ function InviteForm({
                 : "Contractors can't be added to Payroll yet, so no link is made for them."}{" "}
               <ExperienceNote payee={payee}>Learn about the {who} experience</ExperienceNote>
             </p>
-            <h3>Information they&apos;ll provide</h3>
+            <h5>Information they&apos;ll provide</h5>
             <ul className="inv-gives">
               {provides(payee).map(([icon, label, sub]) => (
                 <li key={label}>
@@ -394,16 +412,19 @@ function InviteForm({
                 </li>
               ))}
             </ul>
-          </section>
-        </main>
+          </div>
+        </section>
 
-        <div className="inv-foot">
-          <button type="submit" className="bbtn primary inv-send" disabled={sending} aria-disabled={sending}>
+        <div className="edt-actions">
+          <span />
+          <Link href={backHref} className="bbtn">
+            Cancel
+          </Link>
+          <button type="submit" className="bbtn primary" disabled={sending} aria-disabled={sending}>
             {sending ? "Sending…" : "Send invite"}
           </button>
         </div>
       </form>
-      <SessionWatch userId={userId} />
     </div>
   );
 }

@@ -155,10 +155,10 @@ export function NewEmployeePage({
               <p>Sent {dayMonthYear(invite.sent.on)} from their private link. Add employee puts all of it on their file.</p>
             </div>
             <dl>
-              <Fact label="Tax file number">{invite.sent.tfnMask ? <span className="num">{invite.sent.tfnMask}</span> : <i>They don&apos;t have one yet</i>}</Fact>
+              <Fact label="Tax file number">{invite.sent.tfnMask ? <span className="num">{invite.sent.tfnMask}</span> : <i>Not provided</i>}</Fact>
               <Fact label="Australian resident for tax">{invite.sent.resident ? "Yes" : "No"}</Fact>
               <Fact label="Tax-free threshold">{invite.sent.tft ? "Claimed" : "Not claimed"}</Fact>
-              <Fact label="Super fund">{invite.sent.fund || <i>They don&apos;t have one yet</i>}</Fact>
+              <Fact label="Super fund">{invite.sent.fund || <i>Your default fund (they didn&apos;t nominate one)</i>}</Fact>
               <Fact label="Member number">{invite.sent.member || <i>None given</i>}</Fact>
               <Fact label="Bank account name">{invite.sent.bank.name}</Fact>
               <Fact label="BSB">
@@ -167,6 +167,11 @@ export function NewEmployeePage({
               <Fact label="Account number">
                 <span className="num">{invite.sent.bank.account}</span>
               </Fact>
+              {invite.sent.more.map(([label, value]) => (
+                <Fact key={label} label={label}>
+                  {value}
+                </Fact>
+              ))}
             </dl>
           </div>
         )}

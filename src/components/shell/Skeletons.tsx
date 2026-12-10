@@ -364,46 +364,49 @@ export function ImportSkeleton() {
   );
 }
 
-/** The self-onboarding invite: a page of its own (no side bar): top bar, the form's panels in a column, the bar at the foot. */
+/** The self-onboarding invite: the business header, then one card with the title and the form's sections. */
 export function InviteSkeleton() {
-  const fields = (n: number) => (
-    <div className="inv-two">
-      {Array.from({ length: n }, (_, i) => (
-        <span className="sk-stack" key={i}>
-          <Bar w={90} h={12} />
-          <Bar w="100%" h={40} r={10} />
-        </span>
-      ))}
-    </div>
-  );
+  const fields = (n: number) =>
+    Array.from({ length: n }, (_, i) => (
+      <span className="sk-stack" key={i}>
+        <Bar w={90} h={12} />
+        <Bar w="100%" h={40} r={10} />
+      </span>
+    ));
   return (
-    <div className="inv" aria-busy="true">
-      <div className="inv-top" aria-hidden="true">
-        <Bar w={38} h={38} r={10} />
-        <span className="sk-stack inv-what">
-          <Bar w={190} h={15} />
-          <Bar w={130} h={11} />
-        </span>
-        <Bar w={84} h={30} />
-      </div>
-      <div className="inv-form" aria-hidden="true">
-        <div className="inv-main">
-          <span className="sk-stack">
-            <Bar w="min(360px,80%)" h={24} />
-            <Bar w="min(420px,95%)" h={13} />
+    <div aria-hidden="true">
+      <div className="page-header biz">
+        <div className="page-header-inner px">
+          <span className="bh">
+            <Bar w={32} h={32} r={16} />
+            <Bar w={32} h={32} r={16} />
+            <Bar w="min(420px,60vw)" h={16} />
           </span>
-          <div className="inv-card">
-            <Bar w={170} h={17} />
-            <Bar w="100%" h={74} r={10} />
-            {fields(4)}
-          </div>
-          <div className="inv-card">
-            <Bar w={220} h={17} />
-            {fields(4)}
-          </div>
         </div>
-        <div className="inv-foot">
-          <Bar w={116} h={40} r={10} />
+      </div>
+      <div className="container px flush">
+        <div className="edt">
+          <div className="edt-card">
+            <div className="edt-top">
+              <Bar w={40} h={40} r={10} />
+              <span className="sk-stack">
+                <Bar w={150} h={12} />
+                <Bar w="min(330px,50vw)" h={22} />
+              </span>
+            </div>
+            <div className="edt-sec">
+              <Bar w={140} h={15} />
+              <div className="edt-fields">
+                <Bar w="100%" h={74} r={10} />
+                <Bar w="100%" h={74} r={10} />
+                {fields(4)}
+              </div>
+            </div>
+            <div className="edt-sec">
+              <Bar w={180} h={15} />
+              <div className="edt-fields">{fields(4)}</div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -413,38 +416,35 @@ export function InviteSkeleton() {
 /** An invited person's own page (`/onboard/…`): the top bar, the greeting, the steps and the first step's fields. */
 export function OnboardSkeleton() {
   return (
-    <div className="inv onb" aria-busy="true">
-      <div className="inv-top" aria-hidden="true">
-        <span className="sk-stack inv-what">
+    <div className="ob" aria-busy="true">
+      <div className="ob-top" aria-hidden="true">
+        <Bar w={84} h={30} />
+        <span className="sk-stack ob-what">
           <Bar w={170} h={15} />
           <Bar w={120} h={11} />
         </span>
-        <Bar w={84} h={30} />
       </div>
       <p className="sr" role="status">
         Loading…
       </p>
-      <div className="inv-form" aria-hidden="true">
-        <div className="inv-main">
+      <div className="ob-main" aria-hidden="true">
+        <div className="ob-col">
           <span className="sk-stack">
-            <Bar w="min(180px,60%)" h={24} />
+            <Bar w="min(260px,70%)" h={24} />
             <Bar w="min(460px,95%)" h={13} />
           </span>
-          <Bar w="100%" h={44} r={10} />
-          <div className="inv-card">
-            <Bar w={170} h={17} />
-            <div className="inv-two">
-              {Array.from({ length: 6 }, (_, i) => (
-                <span className="sk-stack" key={i}>
-                  <Bar w={90} h={12} />
-                  <Bar w="100%" h={40} r={10} />
-                </span>
-              ))}
-            </div>
+          <div className="ob-card ob-overview" style={{ marginTop: 24 }}>
+            <span className="sk-stack">
+              <Bar w={110} h={16} />
+              <Bar w={90} h={12} />
+            </span>
+            {Array.from({ length: 5 }, (_, i) => (
+              <span className="sk-row" key={i} style={{ padding: "14px 10px" }}>
+                <Bar w={22} h={22} r={11} />
+                <Bar w="min(220px,60%)" h={14} />
+              </span>
+            ))}
           </div>
-        </div>
-        <div className="inv-foot">
-          <Bar w={96} h={40} r={10} />
         </div>
       </div>
     </div>
