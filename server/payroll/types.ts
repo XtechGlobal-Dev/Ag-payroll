@@ -178,6 +178,14 @@ export interface Employee {
   bank?: BankDetails;
   /** What they answered when onboarding themselves that the tax figures don't use yet; absent otherwise. */
   onboarded?: OnboardExtras;
+  /**
+   * "contractor" when the Update page's employment type says so; absent for an employee (user request 2026-12-10:
+   * nothing on Update is switched off). Kept on the file only: pay runs, tax and super still treat everyone as an
+   * employee, because Payroll has no contractor payments.
+   */
+  payee?: "contractor";
+  /** Their STP Phase 2 income type code ("SAW"…, or a contractor's "VOL"…), set on the Update page; absent until then. Nothing uses it yet. */
+  income?: string;
   /** Their photo as a small data URL (the browser shrinks it to 192px before it is sent); absent until one is uploaded. */
   photo?: string;
   /** Changes made on the Employees pages, newest first (recorded from 2026-12-09; nothing earlier). */

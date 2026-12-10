@@ -6,9 +6,12 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { dayMonthYear, initials, INVITE_STATUS_LABEL, TODO_FIELD, TODO_PILL, todoNote, type EmployeeTodo, type InviteRow, type PayCycle, type Roster } from "@server/payroll";
 import { EditEmployeeDialog } from "@/components/employees/AddEmployeeDialog";
+import { InviteAsk, type InviteAskKind } from "@/components/employees/InviteAsk";
 import { NewEmployeeButton } from "@/components/employees/NewEmployeeButton";
-import { PayRatesDialog } from "@/components/employees/PayRatesDialog";
 import { Duo } from "@/components/ui/duo-icons";
+import { Pager } from "@/components/ui/Pager";
+import { cutPage, PAGE_SIZES, readPageSize, type PageSize } from "@/lib/paging";
+import type { FormState } from "@/lib/form-state";
 import { announceToast, onOtherToast } from "@/lib/one-toast";
 
 type Tab = "current" | "onboarding" | "past";
@@ -35,7 +38,7 @@ function sorted<T extends { first: string; last: string }>(rows: T[], sort: Sort
 
 /**
  * "Action required" for one employee: a single pill, as in the user's reference image (2026-12-09: "sab m sirf ye
- * aana chaiye", after a pill per missing thing put up to three in a row). Left out of pay runs; or "Update details"
+ * aana chaiye", after a pill per missing thing put up to three in a row). Left out of pay runs; or "Update details for STP2"
  * when their file is missing something (it opens Update on the first missing field, and its note says what is
  * missing); or Ready. Shared by the list and the employee's own page.
  */
@@ -224,11 +227,15 @@ function AddEmployeesWays({ companyId }: { companyId: string }) {
  * list there instead.
  *
  * Once someone has been invited, the Onboarding tab is the list of invites instead (a fourth design image,
- * 2026-12-09): the search, then First name, Last name, Email, Invite sent, Due date and Status, and a row menu
- * with Review alone, which opens the invite as a New employee form (a click on the row does the same). No tick
- * boxes and no avatars. The three ways stay in the header's New employee menu. Status follows their
- * self-onboarding: "Waiting for details" until they send them from their private link, "Overdue" once the due
- * date has passed without them, then "Ready to review".
+ * 2026-12-09): the search, then First name, Last name, Email, Invite sent, Due date and Status, and a row menu.
+ * No tick boxes and no avatars. The three ways stay in the header's New employee menu.
+ *
+ * The list's process follows Xero's (user request 2026-12-10, from captures of its Onboarding list: "ours was
+ * wrong"). Status is "Invite sent" (grey) until the person opens their link, "In progress" (outlined) while they
+ * fill in their details, then "Ready to review" (green). An "In progress" row's menu has Delete employee and
+ * Switch to manual, as in the capture; an "Invite sent" row also has Resend invite (not in the captures), and a
+ * "Ready to review" row has Review alone (user request 2026-12-10: no Delete there; "Reject and discard" is on the Review). Only a "Ready to review" row opens the
+ * Review (`InviteReviewPage`): there is nothing to review before that. The questions are `InviteAsk`.
  */
 export function EmployeesPage({
   companyId,
@@ -236,6 +243,9 @@ export function EmployeesPage({
   invites = [],
   cycle,
   canEdit = true,
+  business = "",
+  mailOn = false,
+  inviteActions,
 }: {
   companyId: string;
   roster: Roster;
@@ -243,6 +253,12 @@ export function EmployeesPage({
   invites?: InviteRow[];
   cycle: PayCycle;
   canEdit?: boolean;
+  /** The business's name, for a new invite link's message. */
+  business?: string;
+  /** Email is set up (`.env`): "Resend invite" emails the new link. */
+  mailOn?: boolean;
+  /** The invite questions' actions (a prop so a preview page can pass its own without the sign-in). */
+  inviteActions?: Partial<Record<"manual" | "remove" | "relink", (prev: FormState, formData: FormData) => Promise<FormState>>>;
 }) {
   const router = useRouter();
   // The tab, the search and the sort live in the address, so they survive a reload and Back.
@@ -250,12 +266,16 @@ export function EmployeesPage({
   const tabParam = params.get("tab");
   const tab: Tab = tabParam === "onboarding" || tabParam === "past" ? tabParam : "current";
   const sort = readSort(params.get("sort"));
+  // Each list is shown a page at a time (user request 2026-12-10); the page and the rows per page are in the address too.
+  const per = readPageSize(params.get("per"));
   const [query, setQuery] = useState(() => params.get("q") ?? "");
   /** The row whose menu is open, and whether it opens upwards (near the foot of the window). */
   const [menu, setMenu] = useState<{ id: string; up: boolean } | null>(null);
   const [picked, setPicked] = useState<ReadonlySet<string>>(() => new Set());
   /** The dialog that is open; `n` makes each opening a fresh form. */
-  const [dialog, setDialog] = useState<{ kind: "edit"; id: string; focus?: string; n: number } | { kind: "rates"; ids: string[]; n: number } | null>(null);
+  const [dialog, setDialog] = useState<{ kind: "edit"; id: string; focus?: string; n: number } | null>(null);
+  /** The question open for an invite (Switch to manual, Delete employee, Resend invite); the row as it was when asked. */
+  const [ask, setAsk] = useState<{ kind: InviteAskKind; invite: InviteRow; n: number } | null>(null);
   const [toast, setToast] = useState("");
   const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const search = useRef<HTMLInputElement>(null);
@@ -278,12 +298,12 @@ export function EmployeesPage({
   useEffect(() => () => clearTimeout(toastTimer.current), []);
   // a header button's note (End of year reports) takes this one's place, so the two never overlap
   useEffect(() => onOtherToast(toastOwner.current, () => setToast("")), []);
-  // back from an employee's own page after Delete (`?deleted=1`) or from a deleted invite (`?removed=1`): say
-  // so once, and tidy the address
+  // back from an employee's own page after Delete (`?deleted=1`) or from a deleted invite (`?removed=1`): say so
+  // once, and tidy the address. (The Update pay rates page says what it saved on its own closing screen.)
   useEffect(() => {
     const at = new URLSearchParams(window.location.search);
     if (at.get("deleted") === "1") say("The employee is deleted.");
-    else if (at.get("removed") === "1") say("The invite is deleted.");
+    else if (at.get("removed") === "1") say("Onboarding request deleted successfully");
     else return;
     writeParams({ deleted: "", removed: "" });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the page opens
@@ -325,7 +345,7 @@ export function EmployeesPage({
   useEffect(() => {
     const text = query.trim();
     const t = setTimeout(() => {
-      if ((new URLSearchParams(window.location.search).get("q") ?? "") !== text) writeParams({ q: text });
+      if ((new URLSearchParams(window.location.search).get("q") ?? "") !== text) writeParams({ q: text, page: "" });
     }, 300);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- writeParams only reads the address
@@ -340,18 +360,36 @@ export function EmployeesPage({
   /** The Onboarding tab's list: the invites, searched and sorted like the employees. */
   const invited = sorted(q ? invites.filter((v) => `${v.name} ${v.email}`.toLowerCase().includes(q)) : invites, sort);
 
+  /** The page of the open list: the Onboarding tab pages its invites, the other two their employees. */
+  const cut = cutPage(tab === "onboarding" ? invited.length : rows.length, params.get("page"), per);
+  const pageRows = rows.slice(cut.from, cut.to);
+  const pageInvited = invited.slice(cut.from, cut.to);
+  /** The header's tick box is about the page in view; the ticks themselves are kept from page to page. */
+  const pageChosen = pageRows.filter((e) => picked.has(e.id));
+
   useEffect(() => {
-    if (pickAll.current) pickAll.current.indeterminate = chosen.length > 0 && chosen.length < rows.length;
-  }, [chosen.length, rows.length]);
+    if (pickAll.current) pickAll.current.indeterminate = pageChosen.length > 0 && pageChosen.length < pageRows.length;
+  }, [pageChosen.length, pageRows.length]);
 
   const openTab = (v: Tab) => {
     setPicked(new Set());
-    writeParams({ tab: v === "current" ? "" : v });
+    writeParams({ tab: v === "current" ? "" : v, page: "" });
   };
-  const sortBy = (key: SortKey) => writeParams({ sort: sort.key === key ? (sort.down ? (key === "first" ? "" : key) : `-${key}`) : key === "first" ? "" : key });
+  const sortBy = (key: SortKey) => writeParams({ page: "", sort: sort.key === key ? (sort.down ? (key === "first" ? "" : key) : `-${key}`) : key === "first" ? "" : key });
   const reset = () => {
     setQuery("");
-    writeParams({ q: "" });
+    writeParams({ q: "", page: "" });
+  };
+  const panel = useRef<HTMLElement>(null);
+  /** Another page of the list: its first rows come into view when the list's head has scrolled away. */
+  const goPage = (n: number) => {
+    setMenu(null);
+    writeParams({ page: n > 1 ? String(n) : "" });
+    if ((panel.current?.getBoundingClientRect().top ?? 0) < 0) panel.current?.scrollIntoView({ block: "start" });
+  };
+  const setPer = (n: PageSize) => {
+    setMenu(null);
+    writeParams({ per: n === PAGE_SIZES[0] ? "" : String(n), page: "" });
   };
   const pick = (id: string, on: boolean) =>
     setPicked((cur) => {
@@ -375,14 +413,29 @@ export function EmployeesPage({
     if (ev.ctrlKey || ev.metaKey) window.open(href, "_blank", "noopener");
     else router.push(href);
   };
+  /**
+   * Update: the Update page while their income type or TFN is still to come (user request 2026-12-10, from Xero's
+   * page), and from then on the Edit dialog, opened on what is missing (their pay rate or super fund).
+   */
   const openEdit = (id: string, focus?: string) => {
     setMenu(null);
+    if (roster.all.find((e) => e.id === id)?.stp) {
+      router.push(`${pageOf(id)}/update`);
+      return;
+    }
     setDialog({ kind: "edit", id, focus, n: ++opened.current });
   };
-  /** The employees ticked, or everyone listed when none is. */
+  /**
+   * "Update pay rates" opens its own page for the employees ticked. With nobody ticked it opens nothing and says
+   * what to do first (user request 2026-12-10: it used to open for everyone listed).
+   */
   const openRates = () => {
-    const list = chosen.length ? chosen : rows;
-    if (list.length) setDialog({ kind: "rates", ids: list.map((e) => e.id), n: ++opened.current });
+    if (!chosen.length) return say("Tick the employees whose pay rates you want to update first.");
+    router.push(`/o/${companyId}/employees/pay-rates?ids=${chosen.map((e) => encodeURIComponent(e.id)).join(",")}`);
+  };
+  const openAsk = (kind: InviteAskKind, invite: InviteRow) => {
+    setMenu(null);
+    setAsk({ kind, invite, n: ++opened.current });
   };
   const saved = (notice: string) => {
     setDialog(null);
@@ -393,7 +446,6 @@ export function EmployeesPage({
 
   const editing = dialog?.kind === "edit" ? roster.all.find((e) => e.id === dialog.id) : undefined;
   const editFocus = dialog?.kind === "edit" ? dialog.focus : undefined;
-  const rating = dialog?.kind === "rates" ? roster.all.filter((e) => dialog.ids.includes(e.id)) : [];
   const pastTab = tab === "past";
   /** Tick boxes are for Update pay rates, which the Past tab doesn't have. */
   const ticks = canEdit && !pastTab;
@@ -424,7 +476,7 @@ export function EmployeesPage({
 
   return (
     <div className="emps">
-      <section className="emp-panel" aria-labelledby="emp-title">
+      <section className="emp-panel" aria-labelledby="emp-title" ref={panel}>
         <div className="emp-bar">
           <h2 id="emp-title">{adding ? "Add employees" : listing ? "Onboarding employees" : pastTab ? "Past employees" : "All employees"}</h2>
           <div className="seg" role="group" aria-label="Employees">
@@ -445,7 +497,8 @@ export function EmployeesPage({
               <button type="button" className="bbtn" onClick={() => say("The staff portal isn't available yet, so no invitation was sent.")}>
                 Invite to staff portal
               </button>
-              <button type="button" className="bbtn" disabled={!rows.length} onClick={openRates}>
+              {/* switched off until an employee is ticked; a press then only says to tick one */}
+              <button type="button" className="bbtn" aria-disabled={!chosen.length || undefined} title={chosen.length ? undefined : "Tick an employee first"} onClick={openRates}>
                 Update pay rates
               </button>
             </>
@@ -470,13 +523,15 @@ export function EmployeesPage({
               </tr>
             </thead>
             <tbody>
-              {invited.map((v) => {
+              {pageInvited.map((v) => {
                 const open = menu?.id === v.id;
+                // only details that have arrived can be reviewed
+                const review = canEdit && v.status === "ready";
                 return (
-                  <tr key={v.id} className={canEdit ? undefined : "still"} onClick={canEdit ? (ev) => openRow(ev, reviewOf(v.id)) : undefined}>
+                  <tr key={v.id} className={review ? undefined : "still"} onClick={review ? (ev) => openRow(ev, reviewOf(v.id)) : undefined}>
                     <td className="c-first">
                       <span className="emp-first">
-                        {canEdit ? (
+                        {review ? (
                           <Link href={reviewOf(v.id)} className="emp-open" aria-label={`Review ${v.name}`}>
                             {v.first}
                             {v.last && <span className="emp-last-in"> {v.last}</span>}
@@ -496,7 +551,7 @@ export function EmployeesPage({
                     <td data-label="Invite sent">{dayMonthYear(v.sentOn)}</td>
                     <td data-label="Due date">{dayMonthYear(v.due)}</td>
                     <td className="c-todo" data-label="Status">
-                      <span className={`emp-pill plain ${v.status === "ready" ? "ok" : v.status === "overdue" ? "todo" : "off"}`}>{INVITE_STATUS_LABEL[v.status]}</span>
+                      <span className={`emp-pill plain ${v.status === "ready" ? "ok" : v.status === "progress" ? "line" : "off"}`}>{INVITE_STATUS_LABEL[v.status]}</span>
                     </td>
                     <td className="c-more" data-emp-menu={canEdit ? "" : undefined}>
                       {canEdit && (
@@ -507,7 +562,23 @@ export function EmployeesPage({
                       {open && (
                         <div className={`emp-menu${menu?.up ? " up" : ""}`}>
                           {/* plain words, as the design image */}
-                          <Link href={reviewOf(v.id)}>Review</Link>
+                          {v.status === "ready" && <Link href={reviewOf(v.id)}>Review</Link>}
+                          {v.status === "sent" && (
+                            <button type="button" onClick={() => openAsk("link", v)}>
+                              Resend invite
+                            </button>
+                          )}
+                          {/* a Ready to review row has Review alone (user request 2026-12-10): it is discarded from the Review */}
+                          {v.status !== "ready" && (
+                            <>
+                              <button type="button" onClick={() => openAsk("delete", v)}>
+                                Delete employee
+                              </button>
+                              <button type="button" onClick={() => openAsk("manual", v)}>
+                                Switch to manual
+                              </button>
+                            </>
+                          )}
                         </div>
                       )}
                     </td>
@@ -526,10 +597,17 @@ export function EmployeesPage({
                   <input
                     ref={pickAll}
                     type="checkbox"
-                    aria-label="Select everyone listed"
-                    disabled={!rows.length}
-                    checked={rows.length > 0 && chosen.length === rows.length}
-                    onChange={(e) => setPicked(e.target.checked ? new Set(rows.map((r) => r.id)) : new Set())}
+                    aria-label="Select everyone on this page"
+                    disabled={!pageRows.length}
+                    checked={pageRows.length > 0 && pageChosen.length === pageRows.length}
+                    onChange={(e) => {
+                      const on = e.target.checked;
+                      setPicked((cur) => {
+                        const next = new Set(cur);
+                        for (const r of pageRows) (on ? next.add(r.id) : next.delete(r.id));
+                        return next;
+                      });
+                    }}
                   />
                 </th>
               )}
@@ -552,7 +630,9 @@ export function EmployeesPage({
             </tr>
           </thead>
           <tbody>
-            {rows.map((e, i) => {
+            {pageRows.map((e, at) => {
+              // their place in the whole list, so an avatar keeps its colour from page to page
+              const i = cut.from + at;
               const on = picked.has(e.id);
               const open = menu?.id === e.id;
               // the menu is only for a file with something missing, and only updates it (user request 2026-12-09)
@@ -664,22 +744,34 @@ export function EmployeesPage({
           </div>
         )}
 
-        {pastTab || (listing && count > 0) ? (
-          <p className="emp-foot">
-            <b>Showing {plural(count, "employee", "employees")}.</b>
-          </p>
-        ) : (
-          rows.length > 0 &&
-          !onboard && (
-            <p className="emp-foot">
-              <b>Showing {plural(rows.length, "employee", "employees")}.</b> Employees without an email address can&apos;t be invited to the staff portal. Add it in their profile.
-            </p>
-          )
+        {/* the list's foot: what is showing, the rows per page and the pages (the Past tab's line shows even when it is empty) */}
+        {(pastTab || count > 0) && !adding && (
+          <Pager total={count} cut={cut} per={per} nouns={["employee", "employees"]} onPage={goPage} onPer={setPer}>
+            {chosen.length > 0 && <> {chosen.length} selected.</>}
+            {!onboard && !pastTab && <> Employees without an email address can&apos;t be invited to the staff portal. Add it in their profile.</>}
+          </Pager>
         )}
       </section>
 
       {editing && createPortal(<EditEmployeeDialog key={dialog?.n} companyId={companyId} employee={editing} focus={editFocus} onClose={() => setDialog(null)} onSaved={saved} />, document.body)}
-      {rating.length > 0 && createPortal(<PayRatesDialog key={dialog?.n} companyId={companyId} employees={rating} onClose={() => setDialog(null)} onSaved={saved} />, document.body)}
+      {ask &&
+        createPortal(
+          <InviteAsk
+            key={ask.n}
+            kind={ask.kind}
+            companyId={companyId}
+            invite={ask.invite}
+            business={business}
+            mailOn={mailOn}
+            {...inviteActions}
+            onClose={() => setAsk(null)}
+            onDone={(notice) => {
+              setAsk(null);
+              say(notice);
+            }}
+          />,
+          document.body,
+        )}
       <div className="biz-toast-slot" role="status">
         {toast && <div className="biz-toast">{toast}</div>}
       </div>

@@ -23,8 +23,12 @@ import {
   employeeFileOf,
   findFund,
   findInvite,
+  approveInvite,
+  firmReviewOf,
   inviteFormOf,
   invitesOf,
+  rejectInvite,
+  switchInviteToManual,
   isAbn,
   keepServerOwned,
   maskAccount,
@@ -119,6 +123,21 @@ describe("personal details", () => {
     const e = errorsOf("personal", {});
     assert.deepEqual(Object.keys(e).sort(), ["addr1", "dob", "email", "first", "gender", "last", "mobile", "postcode", "state", "suburb"]);
     assert.deepEqual(e.first, ["First name is required"]);
+  });
+  it("keep the optional title, a mobile typed after +61, and name the address and postcode as the form does", () => {
+    const c = checkOnboardStep("personal", { ...personal, salutation: "Ms", mobile: "+61 412 345 678" }, TODAY);
+    assert.ok(c.ok);
+    assert.equal(c.values.salutation, "Ms");
+    assert.equal(c.values.mobile, "+61 412 345 678");
+    const none = checkOnboardStep("personal", personal, TODAY);
+    assert.ok(none.ok && none.values.salutation === "");
+    assert.deepEqual(errorsOf("personal", { ...personal, salutation: "Sir" }).salutation, ["Choose a title from the list"]);
+    const e = errorsOf("personal", { ...personal, addr1: "", postcode: "" });
+    assert.deepEqual(e.addr1, ["Address is required"]);
+    assert.deepEqual(e.postcode, ["Postcode is required"]);
+    const rows = reviewSections({ ...personal, first: "Odette", salutation: "Ms" });
+    assert.equal(rows[0].rows[0][1], "Ms Odette Garrison");
+    assert.deepEqual(rows[2].rows.map((r) => r[0]), ["Mobile number", "Email"]);
   });
   it("word a wrong mobile or email as needed, not optional, and refuse a birthday in the future", () => {
     const e = errorsOf("personal", { ...personal, mobile: "12", email: "nope", dob: "2027-01-01" });
@@ -240,23 +259,26 @@ describe("bank details", () => {
     assert.ok(ok.ok);
     assert.deepEqual(ok.values, { bankName: "Odette Garrison", bsb: "062000", account: "12345678" });
   });
-  it("a blank account number keeps the saved one", () => {
+  it("a blank account number is refused even when one is saved (the saved one is shown in its box)", () => {
     const c = checkOnboardStep("bank", { ...bank, account: "" }, TODAY, { account: "999888" });
-    assert.ok(c.ok);
-    assert.equal(c.values.account, "999888");
+    assert.ok(!c.ok);
+    assert.deepEqual(c.fieldErrors.account, ["Bank account number is required"]);
   });
 });
 
 describe("saving and sending", () => {
-  it("lists saved steps in order and never sends the TFN or account numbers back", () => {
+  it("lists saved steps in order, never sends the TFN back, and sends their own account number whole", () => {
     let d = withStep(EMPTY_DRAFT, "tax", { hasTfn: "no" });
     d = withStep(d, "personal", { first: "Odette" });
     assert.deepEqual(d.done, ["personal", "tax"]);
     const v = publicValues(draftOf().values);
     assert.equal(v.tfn, undefined);
-    assert.equal(v.account, undefined);
     assert.equal(v.tfnEnd, "782");
-    assert.equal(v.accountEnd, "678");
+    assert.equal(v.account, "12345678");
+    assert.equal(v.accountEnd, undefined);
+    const fund = publicValues({ smsfAccount: "55501234" });
+    assert.equal(fund.smsfAccount, undefined);
+    assert.equal(fund.smsfAccountEnd, "234");
   });
   it("Submit needs every step saved and checks each again", () => {
     const all = checkOnboardAll(draftOf(), TODAY);
@@ -291,14 +313,14 @@ describe("saving and sending", () => {
     assert.equal(noTfn.noTfnReason, "waiting");
     assert.equal(noTfn.fund, "");
   });
-  it("the Review lists only the questions asked, with numbers masked", () => {
+  it("the Review lists only the questions asked, with the TFN masked and their own account number whole", () => {
     const v = publicValues(draftOf().values);
     const s = reviewSections(v);
     assert.deepEqual(s.map((x) => x.title), ["Basic information", "Address", "Contact information", "Tax details", "Superannuation details", "Bank details"]);
     const tax = s.find((x) => x.title === "Tax details")!.rows.map((r) => r[0]);
     assert.deepEqual(tax, ["Tax file number", "Australian resident for tax purposes", "Horticulture or arts and entertainment", "Student loan", "Claim the tax free threshold", "Additional tax withheld"]);
     assert.ok(!JSON.stringify(s).includes("123456782"));
-    assert.ok(!JSON.stringify(s).includes("12345678"));
+    assert.deepEqual(s.find((x) => x.title === "Bank details")!.rows.at(-1), ["Bank account number", "12345678"]);
   });
   it("a draft is kept on the invite until they send, then goes", () => {
     const state = invited();
@@ -338,11 +360,10 @@ describe("checkBank", () => {
 describe("an invite's answers", () => {
   it("are kept on the invite once, and turn its status to ready", () => {
     const state = invited();
-    assert.equal(invitesOf(state, TODAY)[0].status, "waiting");
-    assert.equal(invitesOf(state, "2026-12-21")[0].status, "overdue");
+    assert.equal(invitesOf(state)[0].status, "sent");
     const c = { answers: answersOf() };
     assert.ok(submitOnboardInState(state, "inv1", c.answers));
-    assert.equal(invitesOf(state, "2026-12-21")[0].status, "ready");
+    assert.equal(invitesOf(state)[0].status, "ready");
     // a second send changes nothing
     const again = { answers: answersOf({ super: { hasFund: "no" } }) };
     assert.equal(submitOnboardInState(state, "inv1", again.answers), null);
@@ -399,6 +420,84 @@ describe("an invite's answers", () => {
     const c = { answers: answersOf({ tax: { hasTfn: "no", noTfnReason: "declined", resident: "yes" } }) };
     submitOnboardInState(state, "inv1", c.answers);
     assert.equal(onboardSummaryOf(findInvite(state, "inv1")!)?.tfnMask, "");
+  });
+
+  it("the firm's Review lists them in Xero's groups, with the TFN and the account number masked", () => {
+    const state = invited();
+    const invite = findInvite(state, "inv1")!;
+    assert.equal(firmReviewOf(invite), null);
+    submitOnboardInState(state, "inv1", answersOf());
+    const r = firmReviewOf(invite);
+    assert.ok(r);
+    assert.equal(r.first, "Odette");
+    assert.equal(r.super, "existing");
+    assert.equal(r.hasTfn, true);
+    assert.deepEqual(r.groups.map((g) => [g.title, g.cards.map((c) => c.title)]), [
+      ["Personal information", ["Basic information", "Address", "Contact details", "Emergency contact"]],
+      ["Tax information", ["Tax details"]],
+      ["Superannuation", ["Superannuation details"]],
+      ["Bank information", ["Bank details"]],
+    ]);
+    const rows = Object.fromEntries(r.groups.flatMap((g) => g.cards.filter((c) => c.title !== "Emergency contact").flatMap((c) => c.rows)));
+    assert.equal(rows["Tax file number"], "••• ••• 782");
+    assert.equal(rows["Tax scale type"], "Regular");
+    assert.equal(rows["Fund name"], "Aware Super");
+    assert.equal(rows["Bank account number"], "••••678");
+    assert.equal(rows["BSB number"], "062-000");
+    assert.equal(rows["Address line 1"], "12 Harbour St");
+    assert.ok(!JSON.stringify(r).includes("123456782"));
+    assert.ok(!JSON.stringify(r).includes("12345678"));
+    // their own page doesn't ask for an emergency contact
+    assert.ok(r.groups[0].cards[3].rows.every(([, v]) => v === ""));
+  });
+
+  it("the firm's Review says when there is no TFN and no fund of their own", () => {
+    const state = invited();
+    submitOnboardInState(state, "inv1", answersOf({ tax: { hasTfn: "no", noTfnReason: "declined", resident: "yes" }, super: { hasFund: "no" } }));
+    const r = firmReviewOf(findInvite(state, "inv1")!);
+    assert.ok(r);
+    assert.equal(r.hasTfn, false);
+    assert.equal(r.super, "default");
+    const tax = Object.fromEntries(r.groups[1].cards[0].rows);
+    assert.equal(tax["Tax file number"], "Not provided");
+    assert.ok(tax["TFN exemption"]);
+  });
+
+  it("save and continue puts them on file with all of it; before their details arrive it is refused", () => {
+    const state = invited();
+    const early = approveInvite(state, "inv1", TODAY);
+    assert.ok(!early.ok);
+    assert.equal(state.emps.length, 0);
+    submitOnboardInState(state, "inv1", answersOf());
+    // details that have arrived are reviewed, not switched to manual
+    assert.ok(!switchInviteToManual(state, "inv1", TODAY).ok);
+    const moved = approveInvite(state, "inv1", TODAY);
+    assert.ok(moved.ok);
+    assert.equal(moved.employee.tfn, "123456782");
+    assert.equal(moved.employee.fund, "Aware Super");
+    assert.equal(moved.employee.personal?.addr1, "12 Harbour St");
+    assert.deepEqual(moved.employee.bank, { name: "Odette Garrison", bsb: "062000", account: "12345678" });
+    assert.equal(state.invites, undefined);
+    assert.ok(!approveInvite(state, "inv1", TODAY).ok);
+    assert.equal(state.emps.length, 1);
+  });
+
+  it("reject and discard deletes what they sent and puts them on file from the invite's name and email alone", () => {
+    const state = invited();
+    assert.ok(!rejectInvite(state, "inv1", TODAY).ok);
+    submitOnboardInState(state, "inv1", answersOf());
+    const moved = rejectInvite(state, "inv1", TODAY);
+    assert.ok(moved.ok);
+    assert.equal(moved.employee.name, "Odette Garrison");
+    assert.equal(moved.employee.email, "og@example.com");
+    assert.equal(moved.employee.tfn, "");
+    assert.equal(moved.employee.fund, "");
+    assert.equal(moved.employee.bank, undefined);
+    assert.equal(moved.employee.personal?.addr1, "");
+    assert.equal(state.invites, undefined);
+    assert.ok(!JSON.stringify(state).includes("123456782"));
+    assert.ok(!rejectInvite(state, "inv1", TODAY).ok);
+    assert.equal(state.emps.length, 1);
   });
 
   it("land on the new employee's file", () => {

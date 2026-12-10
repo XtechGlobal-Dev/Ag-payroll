@@ -24,10 +24,10 @@ export const isOnboardStep = (v: unknown): v is OnboardStep => (ONBOARD_STEPS as
 
 /** Each step's heading, the line under it, what the overview says they'll need, and the note shown once it is saved. */
 export const ONBOARD_STEP_INFO: Record<OnboardStep, { title: string; item: string; lead: string; need: string; saved: string }> = {
-  personal: { title: "Personal details", item: "Personal details", lead: "Tell us a little about yourself and how we can contact you", need: "", saved: "Personal details saved" },
-  tax: { title: "Tax details", item: "Tax details", lead: "To ensure your pay is calculated correctly, we need to ask a few tax related questions", need: "You'll need your Tax File Number", saved: "Tax details saved" },
-  super: { title: "Superannuation details", item: "Superannuation", lead: "This section helps us make sure your super contributions are going where you want them to", need: "You'll need your fund details and member number", saved: "Superannuation details saved" },
-  bank: { title: "Bank details", item: "Bank details", lead: "Add your bank details for getting paid", need: "You'll need your bank account details and BSB number", saved: "Bank details saved" },
+  personal: { title: "Personal details", item: "Personal details", lead: "Check your name and add your address and contact details.", need: "Your name, address and contact details", saved: "Personal details saved" },
+  tax: { title: "Tax details", item: "Tax details", lead: "To ensure your pay is calculated correctly, we need to ask a few tax related questions.", need: "You'll need your Tax File Number", saved: "Tax details saved" },
+  super: { title: "Superannuation details", item: "Superannuation", lead: "This section helps us make sure your super contributions are going where you want them to.", need: "You'll need your fund details and member number", saved: "Superannuation details saved" },
+  bank: { title: "Bank details", item: "Bank details", lead: "Add your bank details for getting paid.", need: "You'll need your bank account details and BSB number", saved: "Bank details saved" },
 };
 
 /** The answers so far, kept on the invite as they go: every field as text, and the steps saved. */
@@ -56,34 +56,39 @@ const answer = (v: unknown): string => String(v ?? "").trim();
 
 /* ---------- Personal details ---------- */
 
-/** The personal details they give (the Personal details form's names; no title, salutation or emergency contact, as in Xero). */
-export const ONBOARD_PERSONAL = ["first", "middle", "last", "dob", "gender", "addr1", "addr2", "suburb", "state", "postcode", "mobile", "phone", "email"] as const;
+/**
+ * The personal details they give (the Personal details form's names; no job title or emergency contact, as in Xero).
+ * `salutation` is the design's "Title" (Mr, Mrs…; optional). `phone` is no longer asked (the design has the mobile
+ * only) but is kept for answers saved before 2026-12-10.
+ */
+export const ONBOARD_PERSONAL = ["salutation", "first", "middle", "last", "dob", "gender", "addr1", "addr2", "suburb", "state", "postcode", "mobile", "phone", "email"] as const;
 
 /** The firm's form says "their"; here it is the person themselves. */
 const toYou = (msg: string): string => msg.replace(/\btheir\b/g, "your");
 
 function checkPersonalStep(raw: Record<string, unknown>, today: string): StepCheck {
-  const checked = checkPersonal({ ...raw, title: "", salutation: "" }, today);
+  const checked = checkPersonal({ ...raw, title: "" }, today);
   const errors: Errors = checked.ok ? {} : Object.fromEntries(Object.entries(checked.fieldErrors).map(([k, v]) => [k, v.map(toYou)]));
   if (errors.first) errors.first = ["First name is required"];
   if (errors.last) errors.last = ["Last name is required"];
+  if (errors.salutation) errors.salutation = ["Choose a title from the list"];
   for (const k of ["mobile", "email"]) if (errors[k]) errors[k] = errors[k].map((m) => m.replace(", or leave it blank.", "."));
   const need = (name: string, msg: string) => {
     if (!errors[name] && !text(raw[name])) errors[name] = [msg];
   };
   need("dob", "Date of birth is required");
   need("gender", "Gender is required");
-  need("addr1", "Address line 1 is required");
+  need("addr1", "Address is required");
   need("suburb", "Suburb is required");
   need("state", "State is required");
-  need("postcode", "Post code is required");
+  need("postcode", "Postcode is required");
   need("mobile", "Mobile number is required");
   need("email", "Email is required");
   if (!checked.ok || Object.keys(errors).length) return { ok: false, fieldErrors: errors };
   const p = checked.input.personal;
   return {
     ok: true,
-    values: { first: p.first, middle: p.middle, last: p.last, dob: p.dob, gender: p.gender, addr1: p.addr1, addr2: p.addr2, suburb: p.suburb, state: p.state, postcode: p.postcode, mobile: p.mobile, phone: p.phone, email: checked.input.email },
+    values: { salutation: p.salutation, first: p.first, middle: p.middle, last: p.last, dob: p.dob, gender: p.gender, addr1: p.addr1, addr2: p.addr2, suburb: p.suburb, state: p.state, postcode: p.postcode, mobile: p.mobile, phone: p.phone, email: checked.input.email },
   };
 }
 
@@ -319,11 +324,12 @@ function checkSuperStep(raw: Record<string, unknown>, kept: Record<string, strin
 
 export const BANK_FIELDS = ["bankName", "bsb", "account"] as const;
 
-function checkBankStep(raw: Record<string, unknown>, kept: Record<string, string>): StepCheck {
+function checkBankStep(raw: Record<string, unknown>): StepCheck {
   const v: Record<string, string> = Object.fromEntries(BANK_FIELDS.map((f) => [f, answer(raw[f])]));
   const errors: Errors = {};
   const out: Record<string, string> = {};
-  checkBankFields(v, { name: "bankName", bsb: "bsb", account: "account" }, kept, errors, out);
+  // their own account number is shown in its box (it goes back to the browser whole), so a cleared box is an empty one
+  checkBankFields(v, { name: "bankName", bsb: "bsb", account: "account" }, {}, errors, out);
   if (Object.keys(errors).length) return { ok: false, fieldErrors: errors };
   return { ok: true, values: out };
 }
@@ -337,7 +343,7 @@ export function checkOnboardStep(step: OnboardStep, raw: Record<string, unknown>
   if (step === "personal") return checkPersonalStep(raw, today);
   if (step === "tax") return checkTaxStep(raw, kept);
   if (step === "super") return checkSuperStep(raw, kept);
-  return checkBankStep(raw, kept);
+  return checkBankStep(raw);
 }
 
 /** A draft with one more step saved. */
@@ -345,8 +351,12 @@ export function withStep(draft: OnboardDraft, step: OnboardStep, values: Record<
   return { values: { ...draft.values, ...values }, done: ONBOARD_STEPS.filter((s) => s === step || draft.done.includes(s)) };
 }
 
-/** Values that may go back to the browser: the TFN and account numbers cut to their last three digits (`…End`). */
-const SECRET_FIELDS = ["tfn", "account", "smsfAccount"] as const;
+/**
+ * Values that may go back to the browser: the TFN and a self-managed fund's account number cut to their last three
+ * digits (`…End`). Their own bank account number goes back whole (user decision 2026-12-10: the Review shows it,
+ * "don't hide it"); it only ever goes to a browser that has their password session.
+ */
+const SECRET_FIELDS = ["tfn", "smsfAccount"] as const;
 export function publicValues(values: Record<string, string>): Record<string, string> {
   const out: Record<string, string> = { ...values };
   for (const f of SECRET_FIELDS) {
@@ -381,6 +391,11 @@ export interface OnboardAnswers {
   extraTax?: number;
   /** "" when they use the employer's default fund. */
   fund: string;
+  /**
+   * They said they have no existing super fund (the Review's "Next steps" then suggests a stapled fund check).
+   * Absent when they have one, whichever fund they chose, and on answers sent before 2026-12-10.
+   */
+  noFund?: true;
   member: string;
   /** A listed fund's ABN and USI, or a self-managed fund's ABN, electronic service address and bank account. */
   fundAbn?: string;
@@ -415,6 +430,7 @@ export function checkOnboardAll(draft: OnboardDraft, today: string): { ok: true;
     bank: { name: v.bankName, bsb: v.bsb, account: v.account },
   };
   if (v.hasTfn === "no") answers.noTfnReason = v.noTfnReason;
+  if (v.hasFund === "no") answers.noFund = true;
   if (shown.includes("help")) answers.help = v.help === "yes";
   if (shown.includes("workType")) answers.work = v.workType === "actor" ? "actor" : "shearing";
   else if (v.shearing === "yes") answers.work = "shearing";
@@ -448,7 +464,7 @@ const longDate = (s: string | undefined) =>
 /** "I'll be paid for each individual performance (…)" → "Each individual performance (…)". */
 const paidFor = (v: string | undefined) => labelOf(ACTOR_PAY, v).replace(/^I'll be paid (for |to )?/, "").replace(/^\w/, (c) => c.toUpperCase());
 
-/** The Review screen's parts, in Xero's order and groups, from the browser's values (secret numbers as `…End`). */
+/** The Review screen's parts, in Xero's order and groups, from the browser's values (the TFN and a fund's account number as `…End`; their own account number whole). */
 export function reviewSections(v: Record<string, string>): ReviewSection[] {
   const shown = taxQuestions(v);
   const tax: [string, string][] = [];
@@ -478,14 +494,14 @@ export function reviewSections(v: Record<string, string>): ReviewSection[] {
             ["Fund name", fund?.name ?? ""],
             ["Australian Business Number", formatAbnDigits(fund?.abn ?? "")],
             ["Unique Superannuation Identifier", fund?.usi ?? ""],
-            ["Member Number", v.member ?? ""],
+            ["Member number", v.member ?? ""],
           ]
         : [
             ["Self managed fund", "Yes"],
             ["Fund name", v.smsfName ?? ""],
             ["Fund ABN", formatAbnDigits(v.smsfAbn ?? "")],
             ["Electronic service address", v.smsfEsa ?? ""],
-            ["Member Number", v.smsfMember ?? ""],
+            ["Member number", v.smsfMember ?? ""],
             ["Fund account name", v.smsfAccName ?? ""],
             ["Fund BSB number", showBsb(v.smsfBsb ?? "")],
             ["Fund account number", v.smsfAccountEnd ? `••••• ${v.smsfAccountEnd}` : ""],
@@ -497,7 +513,7 @@ export function reviewSections(v: Record<string, string>): ReviewSection[] {
       title: "Basic information",
       step: "personal",
       rows: [
-        ["Name", [v.first, v.middle, v.last].filter(Boolean).join(" ")],
+        ["Name", [v.salutation, v.first, v.middle, v.last].filter(Boolean).join(" ")],
         ["Date of birth", longDate(v.dob)],
         ["Gender", GENDERS.find((g) => g.code === v.gender)?.label ?? ""],
       ],
@@ -507,11 +523,11 @@ export function reviewSections(v: Record<string, string>): ReviewSection[] {
       title: "Address",
       step: "personal",
       rows: [
-        ["Address line 1", v.addr1 ?? ""],
+        ["Address", v.addr1 ?? ""],
         ["Address line 2", v.addr2 ?? ""],
         ["Suburb", v.suburb ?? ""],
         ["State", (AU_STATES as readonly string[]).includes(v.state ?? "") ? v.state : ""],
-        ["Post code", v.postcode ?? ""],
+        ["Postcode", v.postcode ?? ""],
       ],
     },
     {
@@ -520,7 +536,7 @@ export function reviewSections(v: Record<string, string>): ReviewSection[] {
       step: "personal",
       rows: [
         ["Mobile number", v.mobile ?? ""],
-        ["Phone number", v.phone ?? ""],
+        ...(v.phone ? [["Phone number", v.phone] as [string, string]] : []),
         ["Email", v.email ?? ""],
       ],
     },
@@ -533,7 +549,7 @@ export function reviewSections(v: Record<string, string>): ReviewSection[] {
       rows: [
         ["Account name", v.bankName ?? ""],
         ["BSB number", showBsb(v.bsb ?? "")],
-        ["Bank account number", v.accountEnd ? `••••• ${v.accountEnd}` : ""],
+        ["Bank account number", v.account ?? ""],
       ],
     },
   ];
@@ -590,6 +606,7 @@ export function cleanAnswers(v: unknown): OnboardAnswers | null {
     bank: cleanBank(a.bank),
   };
   if (NO_TFN_REASONS.some((r) => r[0] === a.noTfnReason)) out.noTfnReason = a.noTfnReason;
+  if (a.noFund === true && !out.fund) out.noFund = true;
   if (typeof a.help === "boolean") out.help = a.help;
   if (a.work === "shearing" || a.work === "actor") out.work = a.work;
   if (ACTOR_PAY.some((r) => r[0] === a.actorPay)) out.actorPay = a.actorPay;
@@ -708,6 +725,144 @@ export function extraLines(x: OnboardExtras & { help?: boolean }): [string, stri
     out.push(["SMSF bank account", `${x.smsf.bank.name}, BSB ${showBsb(x.smsf.bank.bsb)}, ${maskAccount(x.smsf.bank.account)}`]);
   }
   return out;
+}
+
+/** One card of the firm's Review of what an invited person sent: its name and its rows (label, value; "" = not given). */
+export interface FirmReviewCard {
+  title: string;
+  rows: [string, string][];
+  /** Said in place of the rows when the invited person was never asked for them (the emergency contact). */
+  none?: string;
+}
+
+/**
+ * The firm's Review of what an invited person sent (user request 2026-12-10, from Xero's "Review employee
+ * onboarding details"): Personal, Tax, Superannuation and Bank information, each a list of cards, with Xero's
+ * labels. The TFN and the account numbers are masked, as everywhere on the firm's pages. `super` says which
+ * super choice they made, for the "Next steps" box. Null until their details have arrived.
+ */
+export interface FirmReview {
+  first: string;
+  name: string;
+  /** The day they sent it, yyyy-mm-dd. */
+  on: string;
+  groups: { kind: "personal" | "tax" | "super" | "bank"; title: string; cards: FirmReviewCard[] }[];
+  super: "existing" | "smsf" | "default";
+  /** With `super` "default": they said they have no existing fund (not that they chose the employer's default). */
+  noFund: boolean;
+  hasTfn: boolean;
+  /** Why there is no TFN, for "Next steps": "waiting", "pension" or "declined"; "" with a TFN (or no reason kept). */
+  noTfn: string;
+}
+
+export function firmReviewOf(invite: Invite): FirmReview | null {
+  const a = invite.answers;
+  if (!a) return null;
+  const p = a.personal;
+  const extras = extrasOf(a);
+
+  const tax: [string, string][] = [["Tax file number", a.tfn ? maskTfn(a.tfn) : "Not provided"]];
+  if (!a.tfn && extras.noTfnReason) tax.push(["TFN exemption", extras.noTfnReason]);
+  tax.push(["Residency status for tax purposes", a.resident ? "Australian resident" : "Foreign resident"]);
+  tax.push(["Tax scale type", extras.work ?? "Regular"]);
+  if (extras.actorPay) tax.push(["Paid for", extras.actorPay]);
+  if (extras.performances) tax.push(["Performances", extras.performances]);
+  if (typeof a.help === "boolean") tax.push(["Study training and support loans", a.help ? "Yes" : "No"]);
+  tax.push(["Tax-free threshold", a.resident && a.tft ? "Yes" : "No"]);
+  tax.push(["Increase amount of tax withheld each pay period", a.extraTax ? `$${a.extraTax.toFixed(2)}` : "No"]);
+
+  const kind = a.smsf ? "smsf" : a.fund ? "existing" : "default";
+  const sup: [string, string][] =
+    kind === "default"
+      ? [["Fund name", "Your default fund (they didn't nominate one)"]]
+      : kind === "existing"
+        ? [
+            ["Fund name", a.fund],
+            ["Australian Business Number", formatAbnDigits(a.fundAbn ?? "")],
+            ["Unique Superannuation Identifier", a.fundUsi ?? ""],
+            ["Member number", a.member],
+          ]
+        : [
+            ["Fund name", a.fund],
+            ["Australian Business Number", formatAbnDigits(a.fundAbn ?? "")],
+            ["Electronic service address", a.smsf?.esa ?? ""],
+            ["Member number", a.member],
+            ["Fund account name", a.smsf?.bank.name ?? ""],
+            ["Fund bank account number", a.smsf?.bank.account ? maskAccount(a.smsf.bank.account) : ""],
+            ["Fund BSB number", showBsb(a.smsf?.bank.bsb ?? "")],
+          ];
+
+  const first = p.first || invite.first;
+  return {
+    first,
+    name: [p.first, p.last].filter(Boolean).join(" ") || `${invite.first} ${invite.last}`.trim(),
+    on: a.on,
+    super: kind,
+    noFund: kind === "default" && a.noFund === true,
+    hasTfn: !!a.tfn,
+    noTfn: a.tfn ? "" : (NO_TFN_REASONS.find((r) => r[0] === a.noTfnReason)?.[0] ?? ""),
+    groups: [
+      {
+        kind: "personal",
+        title: "Personal information",
+        cards: [
+          {
+            title: "Basic information",
+            rows: [
+              ["Name", [p.salutation, p.first, p.middle, p.last].filter(Boolean).join(" ")],
+              ["Date of birth", longDate(p.dob)],
+              ["Gender", GENDERS.find((g) => g.code === p.gender)?.label ?? ""],
+            ],
+          },
+          {
+            title: "Address",
+            rows: [
+              ["Address line 1", p.addr1 ?? ""],
+              ["Address line 2", p.addr2 ?? ""],
+              ["Suburb", p.suburb ?? ""],
+              ["State", p.state ?? ""],
+              ["Postcode", p.postcode ?? ""],
+            ],
+          },
+          {
+            title: "Contact details",
+            rows: [
+              ["Mobile number", p.mobile ?? ""],
+              ["Phone number", p.phone ?? ""],
+              ["Email", p.email || invite.email],
+            ],
+          },
+          // their own page doesn't ask for one, so these stay empty until the firm adds it on their file
+          {
+            title: "Emergency contact",
+            none: `${first} didn't add an emergency contact.`,
+            rows: [
+              ["Name", ""],
+              ["Relationship", ""],
+              ["Phone number", ""],
+              ["Email", ""],
+            ],
+          },
+        ],
+      },
+      { kind: "tax", title: "Tax information", cards: [{ title: "Tax details", rows: tax }] },
+      { kind: "super", title: "Superannuation", cards: [{ title: "Superannuation details", rows: sup }] },
+      {
+        kind: "bank",
+        title: "Bank information",
+        cards: [
+          {
+            title: "Bank details",
+            rows: [
+              ["Account name", a.bank.name],
+              ["Bank account number", a.bank.account ? maskAccount(a.bank.account) : ""],
+              ["BSB number", showBsb(a.bank.bsb)],
+            ],
+          },
+        ],
+      },
+    ],
+  };
 }
 
 export function onboardSummaryOf(invite: Invite): OnboardSummary | null {

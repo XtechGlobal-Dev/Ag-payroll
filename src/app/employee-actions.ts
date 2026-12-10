@@ -12,8 +12,9 @@ import {
   addEmployeeToState,
   addInviteToState,
   addPersonToState,
-  applyOnboardToEmployee,
   applyPayRates,
+  applyStpDetails,
+  approveInvite,
   checkBank,
   checkImportRows,
   checkInvite,
@@ -21,6 +22,7 @@ import {
   checkPayRates,
   checkPersonal,
   checkPhoto,
+  checkStpDetails,
   findInvite,
   IMPORT_MAX_ROWS,
   importPeopleToState,
@@ -29,12 +31,15 @@ import {
   money,
   onFileKeys,
   PERSONAL_FIELDS,
+  rejectInvite,
   removeEmployeeFromState,
   removeInviteFromState,
   setBankInState,
   setEmployeesActive,
   setInviteKey,
   setPhotoInState,
+  STP_FIELDS,
+  switchInviteToManual,
   todayIso,
   updateEmployeeInState,
   updatePersonalInState,
@@ -106,6 +111,34 @@ export async function updateEmployeeAction(_prev: FormState, formData: FormData)
   revalidateEmployees(access.id);
   const name = done.employee.name;
   return { notice: done.reopened ? `${name} saved. The open pay run is back in draft: check their pay there.` : `${name} saved.` };
+}
+
+/**
+ * "Save & continue" on the Update page (/o/[id]/employees/[employeeId]/update, user request 2026-12-10, from Xero's
+ * "Update employee details for Single Touch Payroll Phase 2"): the income type and the TFN or TFN exemption, saved
+ * onto the employee named by the hidden `id` (rules in server/payroll/stp-details.ts). Then the person lands on
+ * the employee's own page, on Employment, which says what their file still needs (`?updated=1`; `run=1` when a
+ * new TFN put an open pay run back to draft).
+ */
+export async function updateStpAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const { userId, who, access } = await editableBusiness(formData);
+  if (!access) return { error: "Your account can't change employees for this business." };
+
+  const values = Object.fromEntries(STP_FIELDS.map((f) => [f, String(formData.get(f) ?? "")]));
+  // the TFN is never sent back to the page, even when it was refused
+  const back = { ...values, tfn: "" };
+  const state = await loadState(access.id);
+  const id = String(formData.get("id") ?? "");
+  const e = state.emps.find((x) => x.id === id);
+  if (!e) return { error: "Employee not found. Go back to the list.", values: back };
+  const checked = checkStpDetails(values, e);
+  if (!checked.ok) return { error: "Nothing was saved. Fix the fields marked below.", fieldErrors: checked.fieldErrors, values: back };
+  const done = applyStpDetails(state, id, checked.input);
+  if (!done) return { error: "Employee not found. Go back to the list.", values: back };
+  logChange(done.employee, todayIso(), who, "Employment and tax details updated (employment type, income type, TFN)");
+  await saveState(access.id, state, userId);
+  revalidateEmployees(access.id);
+  redirect(`/o/${access.id}/employees/${encodeURIComponent(id)}?tab=employment&updated=1${done.reopened ? "&run=1" : ""}`);
 }
 
 /**
@@ -251,8 +284,10 @@ export async function updatePayRatesAction(_prev: FormState, formData: FormData)
   const state = await loadState(access.id);
   const checked = checkPayRates(state, typed);
   if (!checked.ok) return { fieldErrors: checked.fieldErrors, values };
+  if (!Object.keys(checked.rates).length) return { error: "Type a new rate for at least one employee.", values };
   const changed = applyPayRates(state, checked.rates);
-  if (!changed.length) return { error: "Type a new rate for at least one employee.", values };
+  // every rate confirmed is the one already on file ("No change" on the Review step): nothing to save or to log
+  if (!changed.length) return { notice: "No pay rates changed." };
   for (const e of changed) logChange(e, todayIso(), who, e.basis === "salary" ? `Annual salary changed to ${money(e.salary)}` : `Hourly rate changed to ${money(e.hourly)}`);
   await saveState(access.id, state, userId);
   revalidateEmployees(access.id);
@@ -306,9 +341,9 @@ async function emailInvite(orgId: string, state: Awaited<ReturnType<typeof loadS
 }
 
 /**
- * "Resend invite" (or "New link", while email isn't set up) on an invite's Review page: a fresh secret link for
- * someone who hasn't sent their details yet. The link made before stops working. As with Send invite, the new
- * link is emailed to them when email is set up, and shown once either way.
+ * "Resend invite" in an "Invite sent" row's menu on the Onboarding list: a fresh secret link for someone who hasn't
+ * sent their details yet. The link made before stops working. As with Send invite, the new link is emailed to them
+ * when email is set up, and shown once either way.
  */
 export async function newInviteLinkAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const { userId, access } = await editableBusiness(formData);
@@ -326,34 +361,80 @@ export async function newInviteLinkAction(_prev: FormState, formData: FormData):
 }
 
 /**
- * "Review" on an invite (/o/[id]/employees/onboarding/[inviteId]): the New employee form, started from the invite,
- * puts the person on file and takes the invite off the Onboarding list. Then, as with Add manually, the person
- * lands on the employee's own page, on Employment. The hidden `invite` names the invite.
+ * "Save and continue" on the Review of what an invited person sent (/o/[id]/employees/onboarding/[inviteId], user
+ * request 2026-12-10, from Xero): the person goes on file with everything they sent, straight from the invite (the
+ * page never carries the TFN or the account number), and the invite comes off the Onboarding list. Then the person
+ * lands on the employee's own page, on Employment, to finish their setup. The hidden `invite` names the invite.
  */
-export async function reviewInviteAction(_prev: FormState, formData: FormData): Promise<FormState> {
+export async function approveInviteAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const { userId, who, access } = await editableBusiness(formData);
   if (!access) return { error: "Your account can't add employees to this business." };
 
-  const values = Object.fromEntries(PERSONAL_FIELDS.map((f) => [f, String(formData.get(f) ?? "")]));
-  const checked = checkPersonal(values, todayIso());
-  if (!checked.ok) return { error: "Nothing was saved. Fix the fields marked below.", fieldErrors: checked.fieldErrors, values };
-
   const state = await loadState(access.id);
-  const inviteId = String(formData.get("invite") ?? "");
-  const invite = findInvite(state, inviteId);
-  if (!invite) return { error: "This invite is no longer under Onboarding. Go back to the list.", values };
-  const e = addPersonToState(state, checked.input);
-  // what they sent from their own page: the TFN declaration, the super fund and the bank account. It goes
-  // straight from the invite onto their file: this form never carries the TFN or the account number.
-  if (invite.answers) applyOnboardToEmployee(e, invite.answers);
-  logChange(e, todayIso(), who, invite.answers ? "Added to Payroll from their self-onboarding" : "Added to Payroll from their onboarding invite");
-  removeInviteFromState(state, inviteId);
+  const today = todayIso();
+  const moved = approveInvite(state, String(formData.get("invite") ?? ""), today);
+  if (!moved.ok) return { error: moved.error };
+  logChange(moved.employee, today, who, "Added to Payroll from their self-onboarding");
   await saveState(access.id, state, userId);
   revalidateEmployees(access.id);
-  redirect(`/o/${access.id}/employees/${encodeURIComponent(e.id)}?tab=employment&added=1`);
+  redirect(`/o/${access.id}/employees/${encodeURIComponent(moved.employee.id)}?tab=employment&added=1`);
 }
 
-/** "Delete invite" on the review page: takes the invite off the Onboarding list. Nobody is added. */
+/**
+ * "Show" beside the bank account number on an invite's Review (user request 2026-12-10, from the Review's design
+ * image, which has the button): the number the invited person gave, whole. The Review page itself only ever
+ * carries it masked; it comes from here, on the press, and only for someone who may edit the business.
+ */
+export async function showInviteAccountAction(formData: FormData): Promise<{ account?: string; error?: string }> {
+  const { access } = await editableBusiness(formData);
+  if (!access) return { error: "Your account can't see this." };
+  const state = await loadState(access.id);
+  const account = findInvite(state, String(formData.get("invite") ?? ""))?.answers?.bank.account;
+  return account ? { account } : { error: "That number isn't there any more. Reload the page." };
+}
+
+/**
+ * "Switch to manual" in an invite's menu on the Onboarding list (user request 2026-12-10, from Xero): the invite is
+ * cancelled and the person goes on file from its name and email alone, so they show under Current with "Update
+ * details". The list stays open and says so with Xero's words.
+ */
+export async function switchToManualAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const { userId, who, access } = await editableBusiness(formData);
+  if (!access) return { error: "Your account can't change invites for this business." };
+
+  const state = await loadState(access.id);
+  const today = todayIso();
+  const moved = switchInviteToManual(state, String(formData.get("invite") ?? ""), today);
+  if (!moved.ok) return { error: moved.error };
+  logChange(moved.employee, today, who, "Added to Payroll from their onboarding invite (switched to manual setup)");
+  await saveState(access.id, state, userId);
+  revalidateEmployees(access.id);
+  return { notice: "Onboarding request deleted successfully" };
+}
+
+/**
+ * "Reject and discard" on the Review (user request 2026-12-10, from Xero's question): what the person sent is
+ * deleted for good and the invite is cancelled; the person goes on file from the invite's name and email alone, so
+ * they show under Current with "Update details". Then back to the Onboarding list, which says so.
+ */
+export async function rejectInviteAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const { userId, who, access } = await editableBusiness(formData);
+  if (!access) return { error: "Your account can't change invites for this business." };
+
+  const state = await loadState(access.id);
+  const today = todayIso();
+  const moved = rejectInvite(state, String(formData.get("invite") ?? ""), today);
+  if (!moved.ok) return { error: moved.error };
+  logChange(moved.employee, today, who, "Added to Payroll from their onboarding invite (their self-onboarding details were rejected and discarded)");
+  await saveState(access.id, state, userId);
+  revalidateEmployees(access.id);
+  redirect(`/o/${access.id}/employees?tab=onboarding&removed=1`);
+}
+
+/**
+ * "Delete employee" in an invite's menu on the Onboarding list: the invite, with anything the person typed on it,
+ * comes off the list. Nobody is added. The answer is a note for the list to show.
+ */
 export async function deleteInviteAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const { userId, access } = await editableBusiness(formData);
   if (!access) return { error: "Your account can't change invites for this business." };
@@ -362,8 +443,8 @@ export async function deleteInviteAction(_prev: FormState, formData: FormData): 
     await saveState(access.id, state, userId);
     revalidateEmployees(access.id);
   }
-  // back to the list, which says so (an invite already gone ends the same way)
-  redirect(`/o/${access.id}/employees?tab=onboarding&removed=1`);
+  // an invite already gone ends the same way
+  return { notice: "Onboarding request deleted successfully" };
 }
 
 /**

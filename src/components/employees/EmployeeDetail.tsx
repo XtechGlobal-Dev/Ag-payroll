@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { startTransition, useActionState, useEffect, useId, useRef, useState, useTransition, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { dayMonthYear, initials, money, PHOTO_MAX_CHARS, TODO_FIELD, TODO_LABEL, todoNote, type EmployeeFile, type PayCycle } from "@server/payroll";
@@ -194,10 +194,11 @@ export function EmployeeDetail({
     setDob(file.personal.dob);
   };
 
-  const say = (msg: string) => {
+  const router = useRouter();
+  const say = (msg: string, ms = 3500) => {
     setToast(msg);
     clearTimeout(toastTimer.current);
-    toastTimer.current = setTimeout(() => setToast(""), 3500);
+    toastTimer.current = setTimeout(() => setToast(""), ms);
   };
   useEffect(() => () => clearTimeout(toastTimer.current), []);
   useEffect(() => {
@@ -207,12 +208,19 @@ export function EmployeeDetail({
   // just added from the New employee page or from Review (`?added=1`): say what comes next, once, and tidy the
   // address. Only what their file really still needs is named: someone reviewed from self-onboarding has sent
   // their TFN and super fund already.
+  // back from the Update page's "Save & continue" (`?updated=1`, with `run=1` when a new TFN put the open pay
+  // run back to draft): the same, for what was saved.
   useEffect(() => {
     const next = new URLSearchParams(window.location.search);
-    if (next.get("added") !== "1") return;
+    const added = next.get("added") === "1";
+    if (!added && next.get("updated") !== "1") return;
     const needs = todoNote(e.todo).replace(/^Needs /, "");
-    say(`${e.name} is added${e.inRun ? " and joined the open pay run, which is back to draft" : ""}.${needs ? ` They still need ${needs}: set ${e.todo.length > 1 ? "them" : "it"} with Update.` : ""}`);
+    const still = needs ? ` They still need ${needs}: set ${e.todo.length > 1 ? "them" : "it"} with Update.` : "";
+    if (added) say(`${e.name} is added${e.inRun ? " and joined the open pay run, which is back to draft" : ""}.${still}`);
+    else say(`${e.name}'s details are saved.${next.get("run") === "1" ? " The open pay run is back in draft: check their pay there." : ""}${still}`, 6000);
     next.delete("added");
+    next.delete("updated");
+    next.delete("run");
     window.history.replaceState(null, "", `?${next}`);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the page opens
   }, []);
@@ -271,6 +279,10 @@ export function EmployeeDetail({
     send((data) => setPhotoAction(EMPTY_FORM, data), { photo });
   };
   const openEdit = (focus?: string) => setEdit({ focus, n: ++opened.current });
+  /** The Update page (their income type, and their TFN or TFN exemption); its close button comes back here. */
+  const updateHref = `${listHref}/${encodeURIComponent(e.id)}/update?from=file`;
+  /** Update from the status pill and the Taxes tab: the Update page while that is what's missing, else the dialog. */
+  const openUpdate = (focus?: string) => (e.stp ? router.push(updateHref) : openEdit(focus));
 
   const notYet = NOT_YET[tab];
 
@@ -293,7 +305,7 @@ export function EmployeeDetail({
           {/* the row's right side: how they are employed, and what the Employees list says under "Action required" */}
           <div className="edt-status" role="group" aria-label="Status">
             <span className="emp-pill off">{file.typeLabel}</span>
-            <TodoPill active={e.active} todo={e.todo} onOpen={canEdit ? openEdit : undefined} />
+            <TodoPill active={e.active} todo={e.todo} onOpen={canEdit ? openUpdate : undefined} />
           </div>
         </header>
 
@@ -438,6 +450,14 @@ export function EmployeeDetail({
             <div className="edt-list">
               <dl>
                 <Row label="Employment type">{file.typeLabel}</Row>
+                {e.payee === "Contractor" && (
+                  <Row label="Employee or contractor" note="From Update; pay runs still pay and tax them as an employee">
+                    Contractor
+                  </Row>
+                )}
+                <Row label="Income type" note="Reported through Single Touch Payroll; not used by Payroll yet">
+                  {e.income || <None>Not set</None>}
+                </Row>
                 <Row label="Start date">{file.started ? dayMonthYear(file.started) : <None>Not recorded</None>}</Row>
                 <Row label="Classification" note="General Retail Industry Award 2020">
                   {e.cls || <None>Not set</None>}
@@ -480,9 +500,17 @@ export function EmployeeDetail({
             <div className="edt-card-h edt-head">
               <h3>Taxes and super</h3>
               {canEdit && (
-                <button type="button" className="bbtn" onClick={() => openEdit(e.todo.length ? TODO_FIELD[e.todo[0]] : "tfn")}>
-                  Update
-                </button>
+                <span className="edt-head-btns">
+                  {/* once the income type and TFN are in, Update is the dialog: this keeps the Update page reachable */}
+                  {!e.stp && (
+                    <Link href={updateHref} className="bbtn">
+                      STP details
+                    </Link>
+                  )}
+                  <button type="button" className="bbtn" onClick={() => openUpdate(e.todo.length ? TODO_FIELD[e.todo[0]] : "tfn")}>
+                    Update
+                  </button>
+                </span>
               )}
             </div>
             <div className="edt-list">

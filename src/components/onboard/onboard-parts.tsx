@@ -6,7 +6,9 @@ import { Duo } from "@/components/ui/duo-icons";
 
 /**
  * The self-onboarding page's form parts (Xero's patterns in Payroll's look): a yes / no pair joined in one box
- * (`Seg`), a stacked list of choices (`List`), a labelled input (`Field`), an "ⓘ Learn about…" line that opens a
+ * (`Seg`), a stacked list of choices (`List`), a question answered by picking a card (`Choices`, the Tax details
+ * design), a labelled input (`Field`), a list to choose one from (`Pick`, the
+ * page's own drop-down, never the browser's `<select>`), an "ⓘ Learn about…" line that opens a
  * short explanation (`Learn`), the super fund search (`FundSearch`) and the note at the foot of the window (`Toast`).
  * Every part takes the step's values and errors; `set` changes one value.
  */
@@ -87,7 +89,90 @@ export function List({ name, label, v, set, errors, options, hint }: { name: str
   );
 }
 
-/** A labelled input. `prefix` sits inside it on the left ("$"). */
+export interface ChoiceOption {
+  value: string;
+  title: string;
+  /** A line under the title. */
+  sub?: string;
+  /** A picture in a small tile at the start. */
+  icon?: ReactNode;
+}
+
+/**
+ * A question answered by picking one card (the Tax details design, 2026-12-10): each choice is a card with an
+ * optional picture, a title, an optional line under it, and a round mark at its end that fills with a tick when
+ * picked. Two side by side, or one under the other with `stack`. The cards are radio buttons underneath, so the
+ * arrow keys move between them. `label` is the question as a line over the cards; without it the question is the
+ * card's own heading, named by `labelledBy`.
+ */
+export function Choices({
+  name,
+  label,
+  labelledBy,
+  v,
+  set,
+  errors,
+  options,
+  stack,
+  hint,
+}: {
+  name: string;
+  label?: string;
+  labelledBy?: string;
+  v: Values;
+  set: Set;
+  errors: Errors;
+  options: readonly ChoiceOption[];
+  stack?: boolean;
+  hint?: ReactNode;
+}) {
+  const id = useId();
+  const bad = errors?.[name];
+  const describedBy = bad ? `${id}-err` : hint ? `${id}-hint` : undefined;
+  const cards = (
+    <div className={`ob-choices${stack ? " stack" : ""}${bad ? " bad" : ""}`}>
+      {options.map((o) => {
+        const on = v[name] === o.value;
+        return (
+          <label key={o.value} className={`ob-choice${on ? " on" : ""}${o.sub ? "" : " plain"}`}>
+            <input type="radio" name={name} value={o.value} checked={on} onChange={() => set(name, o.value)} aria-invalid={bad ? true : undefined} />
+            {o.icon && (
+              <span className="ob-choice-ic" aria-hidden="true">
+                {o.icon}
+              </span>
+            )}
+            <span className="ob-choice-t">
+              <b>{o.title}</b>
+              {o.sub && <small>{o.sub}</small>}
+            </span>
+            <span className="ob-choice-mark" aria-hidden="true">
+              <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+                <path d="m3.6 8.4 3 3 5.8-6.4" />
+              </svg>
+            </span>
+          </label>
+        );
+      })}
+    </div>
+  );
+  return label ? (
+    <fieldset className="ob-q" aria-describedby={describedBy}>
+      <legend className="ob-label">{label}</legend>
+      {cards}
+      <Note id={id} errors={bad} hint={hint} />
+    </fieldset>
+  ) : (
+    <div className="ob-q" role="radiogroup" aria-labelledby={labelledBy} aria-describedby={describedBy}>
+      {cards}
+      <Note id={id} errors={bad} hint={hint} />
+    </div>
+  );
+}
+
+/**
+ * A labelled input. `prefix` sits inside it on the left ("$"), or `icon`, a small picture. `format` tidies what
+ * is typed (a BSB into "062-000"): only while typing at the end, so an edit in the middle keeps its caret.
+ */
 export function Field({
   name,
   label,
@@ -97,8 +182,13 @@ export function Field({
   hint,
   optional,
   prefix,
+  icon,
+  format,
   ...rest
-}: { name: string; label: string; v: Values; set: Set; errors: Errors; hint?: ReactNode; optional?: boolean; prefix?: string } & Omit<React.InputHTMLAttributes<HTMLInputElement>, "name" | "value" | "onChange" | "prefix">) {
+}: { name: string; label: string; v: Values; set: Set; errors: Errors; hint?: ReactNode; optional?: boolean; prefix?: string; icon?: ReactNode; format?: (typed: string) => string } & Omit<
+  React.InputHTMLAttributes<HTMLInputElement>,
+  "name" | "value" | "onChange" | "prefix"
+>) {
   const id = useId();
   const bad = errors?.[name];
   const input = (
@@ -107,7 +197,10 @@ export function Field({
       name={name}
       className={`ob-input${bad ? " bad" : ""}${prefix ? " has-pre" : ""}`}
       value={v[name] ?? ""}
-      onChange={(e) => set(name, e.target.value)}
+      onChange={(e) => {
+        const el = e.target;
+        set(name, format && el.selectionStart === el.value.length ? format(el.value) : el.value);
+      }}
       aria-invalid={bad ? true : undefined}
       aria-describedby={bad ? `${id}-err` : hint ? `${id}-hint` : undefined}
       {...rest}
@@ -124,6 +217,11 @@ export function Field({
           <i aria-hidden="true">{prefix}</i>
           {input}
         </span>
+      ) : icon ? (
+        <span className="ob-lead-ic">
+          {icon}
+          {input}
+        </span>
       ) : (
         input
       )}
@@ -132,24 +230,122 @@ export function Field({
   );
 }
 
-/** A labelled list. */
+/**
+ * A labelled list to choose one from (Gender, State). It is the page's own list, not the browser's (user request
+ * 2026-12-10: the browser's list looked out of place and its words were too faint): a box that shows the choice,
+ * and a white card of rows under it, or over it when there is no room below. The picked row is in the accent with
+ * a tick. Keys: Enter, Space or the arrows open it; arrows, Home and End move; a letter jumps to the next row that
+ * starts with it; Enter or Space choose; Escape or Tab close.
+ */
 export function Pick({ name, label, v, set, errors, none, options, optional }: { name: string; label: string; v: Values; set: Set; errors: Errors; none: string; options: readonly (readonly [string, string])[]; optional?: boolean }) {
   const id = useId();
   const bad = errors?.[name];
+  const value = v[name] ?? "";
+  // an optional list starts with a row that clears it
+  const rows: readonly (readonly [string, string])[] = optional ? [["", none], ...options] : options;
+  const picked = options.find(([code]) => code === value);
+  const [open, setOpen] = useState(false);
+  const [at, setAt] = useState(0);
+  const [up, setUp] = useState(false);
+  const wrap = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLButtonElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+
+  const show = () => {
+    const r = box.current?.getBoundingClientRect();
+    if (r) {
+      // room under the box, above the bar at the foot of the window; and room over it, under the top bar
+      const need = Math.min(rows.length * 38 + 14, 320);
+      const below = window.innerHeight - r.bottom - 76;
+      setUp(below < need && r.top - 68 > below);
+    }
+    setAt(Math.max(0, rows.findIndex(([code]) => code === value)));
+    setOpen(true);
+  };
+  const choose = (code: string) => {
+    set(name, code);
+    setOpen(false);
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => {
+      if (!wrap.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", onDown);
+    return () => document.removeEventListener("pointerdown", onDown);
+  }, [open]);
+  useEffect(() => {
+    if (open) list.current?.children[at]?.scrollIntoView({ block: "nearest" });
+  }, [open, at]);
+
   return (
     <div className="ob-field">
       <label className="ob-label" htmlFor={id}>
         {label}
         {optional && <span> (optional)</span>}
       </label>
-      <select id={id} name={name} className={`ob-input ob-select${bad ? " bad" : ""}${v[name] ? "" : " blank"}`} value={v[name] ?? ""} onChange={(e) => set(name, e.target.value)} aria-invalid={bad ? true : undefined} aria-describedby={bad ? `${id}-err` : undefined}>
-        <option value="">{none}</option>
-        {options.map(([value, text]) => (
-          <option key={value} value={value}>
-            {text}
-          </option>
-        ))}
-      </select>
+      <div className="ob-pick" ref={wrap}>
+        <button
+          type="button"
+          id={id}
+          ref={box}
+          className={`ob-input ob-select${bad ? " bad" : ""}${picked ? "" : " blank"}${open ? " open" : ""}`}
+          role="combobox"
+          aria-haspopup="listbox"
+          aria-expanded={open}
+          aria-controls={`${id}-list`}
+          aria-activedescendant={open ? `${id}-o${at}` : undefined}
+          aria-invalid={bad ? true : undefined}
+          aria-describedby={bad ? `${id}-err` : undefined}
+          onClick={() => (open ? setOpen(false) : show())}
+          onBlur={() => setOpen(false)}
+          onKeyDown={(e) => {
+            if (!open) {
+              if (["ArrowDown", "ArrowUp", "Enter", " "].includes(e.key)) (e.preventDefault(), show());
+              return;
+            }
+            if (e.key === "ArrowDown") (e.preventDefault(), setAt((i) => Math.min(i + 1, rows.length - 1)));
+            else if (e.key === "ArrowUp") (e.preventDefault(), setAt((i) => Math.max(i - 1, 0)));
+            else if (e.key === "Home") (e.preventDefault(), setAt(0));
+            else if (e.key === "End") (e.preventDefault(), setAt(rows.length - 1));
+            else if (e.key === "Enter" || e.key === " ") (e.preventDefault(), rows[at] && choose(rows[at][0]));
+            else if (e.key === "Escape") (e.preventDefault(), e.stopPropagation(), setOpen(false));
+            else if (e.key.length === 1 && /\S/.test(e.key)) {
+              const k = e.key.toLowerCase();
+              const from = rows.findIndex(([, text], i) => i > at && text.toLowerCase().startsWith(k));
+              const hit = from >= 0 ? from : rows.findIndex(([, text]) => text.toLowerCase().startsWith(k));
+              if (hit >= 0) setAt(hit);
+            }
+          }}
+        >
+          {picked ? picked[1] : none}
+        </button>
+        {open && (
+          <div className={`ob-drop ob-opts${up ? " up" : ""}`} id={`${id}-list`} role="listbox" aria-label={label} ref={list}>
+            {rows.map(([code, text], i) => (
+              <div
+                key={code || "none"}
+                id={`${id}-o${i}`}
+                role="option"
+                aria-selected={code === value}
+                className={`ob-opt${i === at ? " at" : ""}${code === value && code ? " on" : ""}${code ? "" : " none"}`}
+                // the box keeps the focus, so the list stays open until the click lands
+                onMouseDown={(e) => e.preventDefault()}
+                onMouseEnter={() => setAt(i)}
+                onClick={() => choose(code)}
+              >
+                <span>{text}</span>
+                {code === value && code && (
+                  <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M3.4 8.4l3 3 6.2-6.6" />
+                  </svg>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
       <Note id={id} errors={bad} />
     </div>
   );

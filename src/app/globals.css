@@ -1360,6 +1360,8 @@ a.btn { text-decoration: none }
 .emp-pill.todo svg { color: #e58a00 }
 .emp-pill.off, .emp-pill.plain { padding-left: 10px }
 .emp-pill.off { background: #e8ecf6; color: var(--rd-text) }
+/* "In progress" on the Onboarding list: an outline, as in Xero's list */
+.emp-pill.line { padding-left: 10px; background: #fff; box-shadow: inset 0 0 0 1px var(--rd-line); color: var(--rd-text) }
 button.emp-pill { cursor: pointer }
 button.emp-pill:hover { background: #fddbb0 }
 .emp-table .c-more { position: relative; width: 52px; padding: 0 10px 0 0; text-align: right }
@@ -1652,7 +1654,6 @@ button.edt-pick:hover, .edt-pick[aria-expanded="true"] { box-shadow: 0 2px 10px 
 .edt-info-mark { flex: none; display: inline-grid; margin-top: 2px; color: var(--rd-accent) }
 .edt-info button { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; color: var(--rd-accent); font: inherit; text-decoration: underline; cursor: pointer }
 /* an invite's Review: the line about the invite, over the form */
-.edt-invited { margin: 14px 22px 0; padding: 10px 14px; border: 1px solid var(--rd-line); border-radius: var(--rd-r); background: var(--rd-wash); color: var(--rd-text); font-size: 13.5px; line-height: 1.5 }
 .edt-msg { margin: 14px 22px 0; padding: 10px 14px; border: 1px solid #f1b9b4; border-radius: var(--rd-r); background: #fff1f0; color: #8f1d14; font-size: 13.5px }
 .edt-manual { display: contents }
 .edt-manual[hidden] { display: none }
@@ -1782,23 +1783,21 @@ button.edt-pick:hover, .edt-pick[aria-expanded="true"] { box-shadow: 0 2px 10px 
 }
 
 /* ---------- An invited person's own page (/onboard/…): Xero's employee onboarding in Payroll's look ----------
-   (user request 2026-12-09, from 77 captures of Xero's flow). The first screen is the logo over one narrow card
+   (user request 2026-12-09, from 77 captures of Xero's flow). The first screen is the logo over one card (440px, in the middle of the window)
    ("Activate your account"). Then a top bar (logo, "Employee onboarding", the business, help and their initials; on
-   a step, × closes back to the overview), a centred 640px column on the grey ground, and a bar at the foot (Back
-   left, the main button right). Steps: five progress bars, the heading and its line, and the questions in one white
-   panel; yes / no pairs joined in one box, longer choices stacked, "ⓘ Learn about…" lines that open a short
-   explanation. A saved step says so in a note at the foot of the window, on the left. */
+   every screen), a centred column on the grey ground, and a bar at the foot (Back left, the main button right).
+   A step (the user's design image of 2026-12-10, see "a step's frame" below): the five steps in a bar under the top bar,
+   and under it "Step N of 5", the heading and its line, then the questions: Personal details in two cards with
+   a picture and a name each, Tax details as a card per question with choice cards (see "a question's card"), and
+   Superannuation and Bank the same way. A saved step says so in a note at the
+   foot of the window, on the left. */
 .ob { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; background: var(--bg); color: var(--rd-ink) }
 .ob-top { position: sticky; top: env(safe-area-inset-top,0px); z-index: 20; display: flex; align-items: center; gap: 14px; height: var(--head-h); padding: 0 max(24px,env(safe-area-inset-right,0px)) 0 max(24px,env(safe-area-inset-left,0px)); border-bottom: 1px solid var(--rd-line-soft); background: #fff }
 .ob-logo { flex: none; width: auto; height: 30px }
-.ob-logo.end { margin-left: 6px }
 .ob-what { display: grid; flex: 1; min-width: 0; margin: 0; padding-left: 14px; border-left: 1px solid var(--rd-line-soft); line-height: 1.3 }
-.ob-x + .ob-what { padding-left: 0; border-left: 0 }
 .ob-what b { overflow: hidden; font-size: 15.5px; font-weight: 600; letter-spacing: -.01em; text-overflow: ellipsis; white-space: nowrap }
 .ob-what span { overflow: hidden; color: var(--rd-muted); font-size: 12.5px; text-overflow: ellipsis; white-space: nowrap }
 .ob-me { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--rd-tint); color: var(--rd-accent); font-size: 13px; font-weight: 700 }
-.ob-x { flex: none; display: grid; place-items: center; width: 38px; height: 38px; padding: 0; border: 1px solid var(--rd-line); border-radius: var(--rd-r); background: #fff; color: var(--rd-ink); cursor: pointer }
-.ob-x:hover { border-color: #a9bceb; background: var(--rd-wash) }
 .ob-help { position: relative; flex: none }
 .ob-help summary { list-style: none; cursor: pointer }
 .ob-help summary::-webkit-details-marker { display: none }
@@ -1810,30 +1809,202 @@ button.edt-pick:hover, .edt-pick[aria-expanded="true"] { box-shadow: 0 2px 10px 
 .ob-col > h1 { margin: 0; color: var(--rd-ink); font-size: 24px; font-weight: 600; letter-spacing: -.025em; line-height: 1.25 }
 .ob-col > h1:focus { outline: none }
 .ob-lead { margin: 8px 0 24px; color: var(--rd-text); font-size: 14.5px; line-height: 1.55 }
-.ob-bars { display: flex; gap: 6px; margin-bottom: 22px }
-.ob-bars i { width: 36px; height: 5px; border-radius: 3px; background: #dbe2f0 }
-.ob-bars i.on { background: var(--rd-accent) }
-/* the overview: the five items, the saved ones ticked green, the next one open, the rest grey */
+/* the overview (user request 2026-12-10, from a design image; sizes about a fifth under the image's, like the rest):
+   a big heading and its line, then one card with the five items as a timeline. Each item has a picture in a rounded
+   tile, and a thin line joins the tiles. The item to do next (`li.now`) is a highlighted row: soft blue with a blue
+   line round it, a solid blue tile, its name in the accent and a round blue arrow. Later items (`li.off`) are grey
+   tiles and can't be opened. Saved items (`li.done`; the user's second image, the same day, "2 of 5 complete")
+   have a solid green tile with a white tick, a soft green "Done" pill and a plain arrow, and open again; the line
+   that joins the tiles is green from a saved item to the next one. */
 .ob-card, .ob-panel { border: 1px solid var(--rd-line-soft); border-radius: var(--rd-r-lg); background: #fff; box-shadow: 0 1px 2px #2e4b9a0d, 0 6px 16px #2e4b9a0a }
-.ob-overview { padding: 22px 22px 12px }
-.ob-overview h2 { margin: 0; color: var(--rd-ink); font-size: 16px; font-weight: 600 }
-.ob-count { margin: 3px 0 10px; color: var(--rd-muted); font-size: 13px }
-.ob-overview ul { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none }
-.ob-item { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 54px; padding: 8px 10px; border: 0; border-radius: var(--rd-r); background: none; color: var(--rd-ink); font: inherit; text-align: left }
+.ob-home { padding-top: 6px }
+.ob-col.ob-home > h1 { font-size: 28px; font-weight: 700; letter-spacing: -.03em; line-height: 1.2 }
+.ob-home > .ob-lead { margin: 8px 0 30px; font-size: 15px }
+.ob-overview { padding: 24px 24px 20px }
+.ob-overview h2 { margin: 0; color: var(--rd-ink); font-size: 17px; font-weight: 600; letter-spacing: -.01em }
+.ob-count { margin: 4px 0 14px; color: var(--rd-muted); font-size: 13px }
+.ob-overview ul { display: grid; gap: 6px; margin: 0 -4px; padding: 0; list-style: none }
+.ob-overview li { position: relative }
+/* the line that joins the tiles: down the middle of the tile column, from the first tile to the last */
+.ob-overview li { --up: #d3dcef; --down: #d3dcef }
+.ob-overview li.done { --down: #12a36d }
+.ob-overview li.done + li { --up: #12a36d }
+.ob-overview li::before { content: ""; position: absolute; z-index: 1; top: 0; bottom: -6px; left: 33px; width: 1.5px; margin-left: -.75px; background: linear-gradient(var(--up) 0 50%, var(--down) 50% 100%); pointer-events: none }
+.ob-overview li:first-child::before { top: 50%; background: var(--down) }
+.ob-overview li:last-child::before { bottom: 50%; background: var(--up) }
+.ob-overview li:only-child::before { display: none }
+.ob-item { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 64px; padding: 10px 13px; border: 1px solid transparent; border-radius: var(--rd-r); background: none; color: var(--rd-ink); font: inherit; text-align: left }
 button.ob-item { cursor: pointer }
-button.ob-item:hover { background: var(--rd-wash) }
-button.ob-item:focus-visible { outline: 2px solid var(--rd-accent); outline-offset: 0 }
+button.ob-item:focus-visible { outline: 2px solid var(--rd-accent); outline-offset: 1px }
+.ob-tile { position: relative; z-index: 2; flex: none; display: grid; place-items: center; width: 38px; height: 38px; border: 1px solid #dfe6f4; border-radius: 9px; background: #f4f6fc; color: #7c87ab }
+.ob-tile svg, .ob-go svg { color: inherit }
 .ob-item-t { display: grid; flex: 1; min-width: 0; gap: 2px }
-.ob-item-t b { font-size: 14.5px; font-weight: 600 }
-button.ob-item .ob-item-t b { color: var(--rd-accent) }
-.ob-item-t small { color: var(--rd-muted); font-size: 12.5px }
-.ob-go { flex: none; display: grid; color: var(--rd-accent) }
-.ob-go svg { color: inherit }
-.ob-mark { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50% }
-.ob-mark.done { background: #12a36d; color: #fff }
-.ob-mark.done svg { color: #fff; stroke-width: 2.6px }
-.ob-mark.next { border: 2px solid #9aa7c7; background: #fff }
-.ob-mark.off { background: #c3cadc }
+.ob-item-t b { font-size: 14.5px; font-weight: 600; letter-spacing: -.005em }
+.ob-item-t small { color: var(--rd-muted); font-size: 13px; line-height: 1.4 }
+.ob-go { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; color: #8b94b8 }
+.ob-go svg { stroke-width: 2px }
+.ob-overview li.now .ob-item { border-color: #c2d3fb; background: var(--rd-wash); box-shadow: 0 1px 2px #2e4b9a0f }
+.ob-overview li.now .ob-item:hover { border-color: #9db8f8; background: #edf3ff }
+.ob-overview li.now .ob-tile { border: 0; background: linear-gradient(180deg,#3d78ff,#1c56f5); color: #fff; box-shadow: 0 5px 12px #0b45f538 }
+.ob-overview li.now .ob-item-t b { color: var(--rd-accent) }
+.ob-overview li.now .ob-go { background: linear-gradient(180deg,#2c69ff,#1450ee); color: #fff; box-shadow: 0 4px 10px #0b45f52e }
+.ob-overview li.done .ob-item:hover { background: var(--rd-wash) }
+.ob-overview li.done .ob-item:hover .ob-go { color: var(--rd-accent) }
+.ob-overview li.done .ob-tile { border: 0; background: linear-gradient(180deg,#34c690,#12a36d); color: #fff; box-shadow: 0 5px 12px #12a36d33 }
+.ob-overview li.done .ob-tile svg { stroke-width: 2.3px }
+.ob-donepill { flex: none; display: inline-flex; align-items: center; gap: 5px; height: 23px; padding: 0 10px 0 8px; border-radius: 999px; background: #e2f6ec; color: #0a7a4b; font-size: 12px; font-weight: 600 }
+.ob-donepill svg { color: inherit; stroke-width: 2.4px }
+.ob-overview li.done .ob-go { margin-left: -6px }
+.ob-help summary svg { color: var(--rd-ink) }
+.ob-foot .bbtn.primary svg { flex: none; width: 15px; height: 15px; stroke-width: 2.1px }
+@media (prefers-reduced-motion: no-preference) { .ob-item, .ob-go { transition: background .15s, border-color .15s, color .15s } }
+/* a step's frame (user request 2026-12-10, from a design image; sizes about a fifth under the image's): the steps
+   as a bar under the top bar, like a website's nav bar (user request the same day; first a rail on the left, which
+   took room from the step's cards): "‹ Onboarding" back to the overview, the five steps in a row joined by a thin
+   line (the open step a soft blue pill with a solid blue tile, saved ones ticked green, later ones grey), and the
+   count on the right. The bar is as wide as every step (1080px), so it never jumps.
+   Under it the step sits in the middle of the page: "Step N of 5" in the accent, the big heading and its line.
+   The bar at the foot says what comes next beside "Save and continue". */
+/* every step is the same width, and so is the bar over it (user request 2026-12-10: the cards jumped about when a
+   new step opened, because Personal details was 1120px wide and the others 760px). The page also keeps its
+   scrollbar's room, so nothing shifts sideways when a step is taller than the window or a new question appears. */
+html:has(.ob) { overflow-y: scroll }
+.ob-shell { display: grid; grid-template-columns: minmax(0,1080px); justify-content: center; align-items: start }
+.ob-steps { position: sticky; top: calc(var(--head-h) + env(safe-area-inset-top,0px)); z-index: 19; padding: 0 max(24px,env(safe-area-inset-right,0px)) 0 max(24px,env(safe-area-inset-left,0px)); border-bottom: 1px solid var(--rd-line-soft); background: #fff; box-shadow: 0 1px 2px #2e4b9a0a }
+.ob-steps-in { display: grid; grid-template-columns: minmax(max-content,1fr) auto minmax(max-content,1fr); align-items: center; gap: 14px; max-width: 1080px; min-height: 58px; margin: 0 auto }
+.ob-back { display: inline-flex; align-items: center; justify-self: start; gap: 6px; height: 34px; margin-left: -6px; padding: 0 11px 0 6px; border: 0; border-radius: 8px; background: none; color: var(--rd-text); font: inherit; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer }
+.ob-back svg { flex: none; color: inherit; stroke-width: 2px }
+.ob-back:hover { background: var(--rd-wash); color: var(--rd-accent) }
+.ob-back:focus-visible { outline: 2px solid var(--rd-accent); outline-offset: 1px }
+.ob-steps .ob-count { justify-self: end; margin: 0; font-size: 13px; white-space: nowrap }
+.ob-steps ol { display: flex; align-items: center; min-width: 0; margin: 0; padding: 0; list-style: none }
+.ob-steps li { display: flex; flex: none; align-items: center }
+/* the line that joins one step to the next (a fixed width: with a flex-basis the browser sizes the bar too narrow) */
+.ob-steps li + li::before { content: ""; flex: none; width: 18px; height: 1.5px; margin: 0 2px; background: #d3dcef }
+.ob-stepitem { display: flex; flex: none; align-items: center; gap: 8px; min-width: 0; height: 42px; padding: 0 10px 0 5px; border: 0; border-radius: var(--rd-r); background: none; color: var(--rd-ink); font: inherit; white-space: nowrap }
+button.ob-stepitem { cursor: pointer }
+button.ob-stepitem:focus-visible { outline: 2px solid var(--rd-accent); outline-offset: 1px }
+.ob-stepitem b { min-width: 0; overflow: hidden; font-size: 13.5px; font-weight: 500; text-overflow: ellipsis }
+.ob-stepitem .ob-tile { width: 30px; height: 30px; border-radius: 8px }
+.ob-stepitem .ob-tile svg { width: 16px; height: 16px }
+.ob-steps li.off .ob-stepitem b { color: var(--rd-text) }
+.ob-steps li.now .ob-stepitem { background: var(--rd-tint) }
+.ob-steps li.now .ob-stepitem b { color: var(--rd-accent); font-weight: 600 }
+.ob-steps li.now .ob-tile { border: 0; background: linear-gradient(180deg,#3d78ff,#1c56f5); color: #fff; box-shadow: 0 4px 10px #0b45f533 }
+.ob-steps li.done .ob-tile { border-color: #bfe8d3; background: #e3f8ee; color: #0a7a4b }
+.ob-steps li.done .ob-tile svg { stroke-width: 2.3px }
+.ob-steps li.done button.ob-stepitem:hover, .ob-steps li.open button.ob-stepitem:hover { background: var(--rd-wash) }
+@media (prefers-reduced-motion: no-preference) { .ob-stepitem, .ob-back { transition: background .15s, color .15s } }
+.ob-col.ob-stepcol { max-width: none; margin: 0 }
+.ob-stepno { margin: 0 0 5px; color: var(--rd-accent); font-size: 13px; font-weight: 600 }
+.ob-col.ob-stepcol > h1 { font-size: 28px; font-weight: 700; letter-spacing: -.03em; line-height: 1.2 }
+.ob-stepcol > .ob-lead { max-width: 700px; margin: 8px 0 22px; font-size: 15px }
+/* a step's card (Personal details has two): a picture in a coloured tile, the card's name and a line under it, then the fields */
+.ob-sect { display: grid; gap: 20px; padding: 22px }
+/* Personal details' two cards: one under the other (the design image), and side by side on a window 1000px or
+   wider, where the step's column also grows (user request 2026-12-10: too much empty room at the sides, too much
+   scrolling; it was 1280px while the steps were a rail on the left) */
+.ob-sects { display: grid; align-items: start; gap: 16px }
+@media (min-width: 1000px) {
+  /* side by side the two cards are the same height, so their feet line up (user request 2026-12-10); the shorter
+     card keeps its fields at the top */
+  .ob-shell.wide .ob-sects { grid-template-columns: repeat(2,minmax(0,1fr)); align-items: stretch }
+  .ob-shell.wide .ob-sect { align-content: start }
+  /* in the narrower card the state's name needs more room than a 4-digit postcode */
+  .ob-shell.wide .ob-three.addr { grid-template-columns: minmax(0,1.1fr) minmax(0,1.4fr) minmax(0,.7fr) }
+  /* and "Middle name (optional)" needs more than a third to stay on one line */
+  .ob-shell.wide .ob-three.names { grid-template-columns: minmax(0,1fr) minmax(0,1.35fr) minmax(0,1fr) }
+}
+.ob-sect-h { display: flex; align-items: center; gap: 13px }
+.ob-sect-ic { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 9px; background: linear-gradient(180deg,#3d78ff,#1c56f5); color: #fff; box-shadow: 0 5px 12px #0b45f52e }
+.ob-sect-ic.teal { background: linear-gradient(180deg,#2fc9ad,#0f9f8a); box-shadow: 0 5px 12px #0f9f8a33 }
+.ob-sect-ic svg, .ob-lead-ic svg, .ob-locked svg { color: inherit }
+.ob-sect-h h2 { margin: 0; color: var(--rd-ink); font-size: 16px; font-weight: 600; letter-spacing: -.01em }
+.ob-sect-h p { margin: 2px 0 0; color: var(--rd-muted); font-size: 13px }
+/* a question's card (Tax details; user request 2026-12-10, from a design image, sizes about a fifth under the
+   image's): the picture tile, the question as the card's heading with a line under it, and a "Learn about…" pill
+   at the head's end, which opens a short explanation under the head. The answers are choice cards (`.ob-choice`):
+   a picture in a small tile, a title, a line under it and a round mark at the end. The picked card has a blue
+   line round it on a soft blue ground, a solid blue tile and a blue ticked mark. Two side by side, or one under
+   the other (`.stack`). What an answer opens sits under a thin line in the same card (`.ob-follow`). */
+.ob-sect-t { flex: 1; min-width: 0 }
+.ob-qcard .ob-sect-h { align-items: flex-start }
+.ob-qcard .ob-sect-h h2 { line-height: 1.35; text-wrap: balance }
+.ob-learn-pill { flex: none; display: inline-flex; align-items: center; gap: 7px; height: 32px; margin-top: 2px; padding: 0 13px 0 10px; border: 1px solid var(--rd-line); border-radius: 999px; background: #fff; color: var(--rd-ink); font: inherit; font-size: 12.5px; font-weight: 600; white-space: nowrap; cursor: pointer }
+.ob-learn-pill svg { flex: none; color: #2c69ff }
+.ob-learn-pill:hover { border-color: #a9bceb; background: var(--rd-wash) }
+.ob-learn-pill[aria-expanded="true"] { border-color: #b7c9f7; background: var(--rd-tint); color: var(--rd-accent) }
+.ob-learn-pill:focus-visible { outline: 2px solid var(--rd-accent); outline-offset: 2px }
+.ob-qcard > .ob-learn-pop { margin-top: -6px }
+.ob-choices { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px }
+.ob-choices.stack { grid-template-columns: minmax(0,1fr) }
+.ob-choice { position: relative; display: flex; align-items: center; gap: 12px; min-height: 68px; padding: 12px 14px; border: 1px solid var(--rd-line); border-radius: var(--rd-r); background: #fff; cursor: pointer }
+.ob-choice.plain { min-height: 52px }
+.ob-choice:hover { border-color: #a9bceb; background: #f8faff }
+.ob-choice input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none }
+.ob-choice:has(input:focus-visible) { outline: 2px solid var(--rd-accent); outline-offset: 2px }
+.ob-choice-ic { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid #dfe6f4; border-radius: 8px; background: #f4f6fc; color: #5d6890 }
+.ob-choice-ic svg { color: inherit }
+.ob-choice-t { display: grid; flex: 1; min-width: 0; gap: 2px }
+.ob-choice-t b { color: var(--rd-ink); font-size: 14px; font-weight: 600; letter-spacing: -.005em; line-height: 1.4 }
+.ob-choice.plain .ob-choice-t b { font-weight: 500 }
+.ob-choice-t small { color: var(--rd-muted); font-size: 12.5px; line-height: 1.45 }
+.ob-choice-mark { flex: none; display: grid; place-items: center; width: 20px; height: 20px; border: 1.5px solid #c5cde2; border-radius: 50%; background: #fff; color: transparent }
+.ob-choice.on { border-color: #3b74f6; background: var(--rd-wash); box-shadow: inset 0 0 0 .5px #3b74f6, 0 1px 2px #2e4b9a0f }
+.ob-choice.on .ob-choice-ic { border: 0; background: linear-gradient(180deg,#3d78ff,#1c56f5); color: #fff; box-shadow: 0 4px 10px #0b45f52e }
+.ob-choice.on .ob-choice-mark { border-color: #1c56f5; background: #1c56f5; color: #fff }
+.ob-choices.bad .ob-choice:not(.on) { border-color: #c4262e }
+@media (prefers-reduced-motion: no-preference) { .ob-choice, .ob-choice-ic, .ob-choice-mark, .ob-learn-pill { transition: background .15s, border-color .15s, color .15s, box-shadow .15s } }
+.ob-follow { display: grid; gap: 20px; padding-top: 20px; border-top: 1px solid var(--rd-line-soft) }
+.ob-follow .ob-label { margin-bottom: 10px; font-size: 13.5px }
+/* the TFN box: a lock at its start and the digits spaced out in threes */
+.ob-tfn .ob-lead-ic, .ob-amount .ob-pre { max-width: 360px }
+.ob-tfn .ob-input { height: 46px; padding-left: 40px; font-size: 16px; font-weight: 500; font-variant-numeric: tabular-nums; letter-spacing: .12em }
+.ob-tfn .ob-input::placeholder { color: #a7afca; font-weight: 400 }
+.ob-three { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px 14px }
+/* a bank account's three boxes: the name gets the most room, the 6-digit BSB the least */
+@media (min-width: 641px) { .ob-three.bank { grid-template-columns: minmax(0,1.5fr) minmax(0,.8fr) minmax(0,1.2fr) } }
+/* a tip under a card's line: a small picture and a sentence */
+.ob-tipline { display: flex; align-items: flex-start; gap: 10px; margin: 0; color: var(--rd-text); font-size: 13.5px; line-height: 1.55 }
+.ob-tipline svg { flex: none; margin-top: 2px; color: #12a36d }
+/* Title: a row of pills, one picked at most */
+.ob-pills { display: flex; flex-wrap: wrap; gap: 8px }
+.ob-pills button { min-width: 50px; height: 36px; padding: 0 15px; border: 1px solid var(--rd-line); border-radius: 999px; background: #fff; color: var(--rd-ink); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer }
+.ob-pills button:hover { border-color: #a9bceb; background: var(--rd-wash) }
+.ob-pills button.on { border-color: var(--rd-accent); background: var(--rd-tint); color: var(--rd-accent); box-shadow: inset 0 0 0 .5px var(--rd-accent) }
+.ob-pills button:focus-visible { outline: 2px solid var(--rd-accent); outline-offset: 2px }
+/* a box with a picture at its start (the address), "+61" at its start (the mobile), or a lock at its end (the email) */
+.ob-lead-ic, .ob-locked { position: relative; display: block; color: #7c87ab }
+.ob-lead-ic svg, .ob-locked svg { position: absolute; top: 50%; transform: translateY(-50%); pointer-events: none }
+.ob-lead-ic svg { left: 13px }
+.ob-lead-ic .ob-input { padding-left: 38px }
+.ob-locked svg { right: 13px }
+.ob-locked .ob-input { padding-right: 38px; border-color: var(--rd-line-soft); background: #f1f4fb; color: var(--rd-text); cursor: default }
+.ob-locked .ob-input:hover { border-color: var(--rd-line-soft) }
+.ob-tel { display: flex; overflow: hidden; border: 1px solid var(--rd-line); border-radius: var(--rd-r); background: #fff }
+.ob-tel:hover { border-color: #b9c8ec }
+.ob-tel:focus-within { outline: 3px solid #1730d829; border-color: var(--rd-accent) }
+.ob-tel.bad { border-color: #c4262e }
+.ob-tel.bad:focus-within { outline-color: #c4262e33 }
+.ob-tel i { flex: none; display: grid; place-items: center; padding: 0 12px; border-right: 1px solid var(--rd-line); background: #f6f8fd; color: var(--rd-ink); font-size: 13.5px; font-style: normal; font-weight: 600 }
+.ob-tel .ob-input { flex: 1; min-width: 0; height: 40px; border: 0; border-radius: 0 }
+.ob-tel .ob-input:focus { outline: none }
+.ob-foot-r { display: flex; align-items: center; gap: 14px; min-width: 0 }
+.ob-foot-next { color: var(--rd-muted); font-size: 13px; white-space: nowrap }
+/* a narrower window: first the count goes and "Onboarding" is its arrow alone, so the steps stay in the middle;
+   then only the open step keeps its name (the others are their tiles, named for screen readers and on hover) */
+@media (max-width: 1180px) {
+  .ob-steps .ob-count { display: none }
+  .ob-back { margin-left: -4px; padding: 0 8px }
+  .ob-back span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+}
+@media (max-width: 1000px) {
+  .ob-steps li:not(.now) .ob-stepitem { padding: 0 5px }
+  .ob-steps li:not(.now) .ob-stepitem b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+  /* the open step's name is cut short only when even the tiles leave it no room */
+  .ob-steps li.now { flex: 0 1 auto; min-width: 0 }
+  .ob-steps li.now .ob-stepitem { flex: 0 1 auto }
+}
 /* a step's questions */
 .ob-panel { display: grid; gap: 24px; padding: 24px }
 .ob-qs { display: grid; gap: 22px }
@@ -1857,6 +2028,20 @@ button.ob-item .ob-item-t b { color: var(--rd-accent) }
 .ob-input[readonly] { background: var(--rd-wash) }
 .ob-select { padding-right: 38px; appearance: none; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2327325f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 13px center }
 .ob-select.blank { color: #8a93b5 }
+/* the list to choose one from (`Pick`: Gender, State): the page's own drop-down, not the browser's (user request
+   2026-12-10: its words were too faint). The box is a button; the rows are a white card under it (`.up`: over it,
+   when there is no room above the foot bar), in the ink colour, the picked one in the accent with a tick. */
+.ob-pick { position: relative }
+button.ob-select { display: block; overflow: hidden; text-align: left; text-overflow: ellipsis; white-space: nowrap; cursor: pointer }
+button.ob-select.open { outline: 3px solid #1730d829; border-color: var(--rd-accent) }
+.ob-drop.ob-opts { right: auto; gap: 2px; width: max-content; min-width: 100%; max-width: min(340px, calc(100vw - 24px)); max-height: 328px; padding: 6px }
+.ob-drop.ob-opts.up { top: auto; bottom: calc(100% + 6px) }
+.ob-opt { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 36px; padding: 0 11px; border-radius: 8px; color: var(--rd-ink); font-size: 14px; font-weight: 500; line-height: 1.3; cursor: pointer }
+.ob-opt.at { background: var(--rd-wash) }
+.ob-opt.on { background: var(--rd-tint); color: var(--rd-accent); font-weight: 600 }
+.ob-opt.on.at { background: var(--rd-pill) }
+.ob-opt.none { color: var(--rd-muted) }
+.ob-opt svg { flex: none; color: inherit }
 .ob-pre { position: relative; display: block }
 .ob-pre i { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--rd-muted); font-size: 14.5px; font-style: normal; pointer-events: none }
 .ob-input.has-pre { padding-left: 27px }
@@ -1912,24 +2097,67 @@ button.ob-item .ob-item-t b { color: var(--rd-accent) }
 .ob-fund div { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 12px; padding: 7px 0 }
 .ob-fund dt { color: var(--rd-muted); font-size: 13px }
 .ob-fund dd { margin: 0; color: var(--rd-ink); font-size: 13.5px }
-/* the Review: folded cards in groups, each with Edit */
-.ob-review section { display: grid; gap: 10px; margin-bottom: 22px }
-.ob-review h2 { margin: 0 0 2px; color: var(--rd-ink); font-size: 15px; font-weight: 600 }
-.ob-rcard { overflow: hidden; border: 1px solid var(--rd-line); border-radius: var(--rd-r); background: #fff }
-.ob-rcard.open { box-shadow: 0 2px 10px #2e4b9a14 }
-.ob-rcard-h { display: flex; align-items: center; gap: 8px; padding: 4px 8px 4px 4px }
-.ob-rtoggle { display: flex; flex: 1; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border: 0; border-radius: 8px; background: none; color: var(--rd-ink); font: inherit; font-size: 14.5px; font-weight: 600; text-align: left; cursor: pointer }
-.ob-rtoggle svg { color: var(--rd-ink) }
-.ob-rtoggle:focus-visible, .ob-edit:focus-visible { outline: 2px solid var(--rd-accent); outline-offset: -2px }
-.ob-edit { padding: 7px 12px; border: 0; border-radius: 8px; background: none; color: var(--rd-accent); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer }
-.ob-edit:hover { background: var(--rd-wash) }
-.ob-rcard dl { display: grid; margin: 0; padding: 2px 18px 14px 44px }
-.ob-rcard dl > div { display: grid; grid-template-columns: 200px minmax(0,1fr); gap: 12px; padding: 6px 0 }
-.ob-rcard dt { color: var(--rd-muted); font-size: 13.5px }
-.ob-rcard dd { margin: 0; color: var(--rd-ink); font-size: 13.5px; overflow-wrap: anywhere }
+/* the Review (user request 2026-12-10, from a design image; sizes about a fifth under the image's): two columns.
+   On the left a card per step: a picture tile (blue, amber, teal, violet), its name and a line, an "Edit" pill and
+   an arrow that folds the card; under a line, what was given as small grey labels over the values, three to a row,
+   Personal details in three named groups with a line between them. Someone who chose not to give a TFN sees an
+   amber "Highest tax rate" pill and an amber note. On the right "Ready to submit" (`.ob-ready`), which stays in
+   view while the cards scroll: each step with a ticked or warning tile and its state, then the declaration in a
+   box. Under 1000px it sits under the cards. */
+.ob-rv { display: grid; grid-template-columns: minmax(0,1fr) 300px; align-items: start; gap: 20px }
+.ob-rv-main { display: grid; gap: 16px; min-width: 0 }
+.ob-rv-card { padding: 20px 22px }
+.ob-sect-ic.amber { background: linear-gradient(180deg,#f8b540,#ea8a12); box-shadow: 0 5px 12px #ea8a1233 }
+.ob-sect-ic.violet { background: linear-gradient(180deg,#8f80f7,#6a4fe0); box-shadow: 0 5px 12px #6a4fe033 }
+.ob-editpill { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 13px 0 11px; border: 1px solid var(--rd-line); border-radius: 999px; background: #fff; color: var(--rd-accent); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer }
+.ob-editpill svg, .ob-rv-fold svg, .ob-ready-ic svg { color: inherit }
+.ob-editpill:hover { border-color: #a9bceb; background: var(--rd-wash) }
+.ob-rv-fold { flex: none; display: grid; place-items: center; width: 30px; height: 30px; margin-right: -6px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--rd-text); cursor: pointer }
+.ob-rv-fold:hover { background: var(--rd-wash); color: var(--rd-accent) }
+.ob-editpill:focus-visible, .ob-rv-fold:focus-visible { outline: 2px solid var(--rd-accent); outline-offset: 2px }
+.ob-rv-body { display: grid; gap: 18px; margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--rd-line-soft) }
+.ob-rv-group { display: grid; gap: 12px }
+.ob-rv-group + .ob-rv-group { padding-top: 18px; border-top: 1px solid var(--rd-line-soft) }
+.ob-rv-group h3 { margin: 0; color: var(--rd-ink); font-size: 13px; font-weight: 600 }
+.ob-rv-group dl { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px 20px; margin: 0 }
+.ob-rv-group dt { margin-bottom: 3px; color: var(--rd-muted); font-size: 12.5px }
+.ob-rv-group dd { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0; color: var(--rd-ink); font-size: 14px; font-weight: 600; line-height: 1.45; overflow-wrap: anywhere }
+.ob-rv-group dd .ob-none-v { font-weight: 400 }
+.ob-rv-pill { padding: 2px 9px; border-radius: 999px; background: #fdf0d3; color: #94570a; font-size: 11.5px; font-weight: 600; white-space: nowrap }
+.ob-rv-warn { display: flex; align-items: flex-start; gap: 10px; margin: 0; padding: 10px 13px; border: 1px solid #f3d58c; border-radius: var(--rd-r); background: #fff8e6; color: #8a5300; font-size: 13px; line-height: 1.5 }
+.ob-rv-warn svg { flex: none; margin-top: 2px; color: #b06a00 }
+.ob-ready { position: sticky; top: calc(var(--head-h) + 76px + env(safe-area-inset-top,0px)); padding: 20px }
+.ob-ready h2 { margin: 0; color: var(--rd-ink); font-size: 16px; font-weight: 600; letter-spacing: -.01em }
+.ob-ready > p { margin: 6px 0 0; color: var(--rd-muted); font-size: 13px; line-height: 1.55 }
+.ob-ready ul { display: grid; gap: 12px; margin: 16px 0 18px; padding: 0; list-style: none }
+.ob-ready li { display: flex; align-items: center; gap: 10px; font-size: 13.5px }
+.ob-ready li b { flex: 1; min-width: 0; color: var(--rd-ink); font-weight: 500 }
+.ob-ready li > span:last-child { color: #0a7a4b; font-size: 12.5px; font-weight: 600; white-space: nowrap }
+.ob-ready li.warn > span:last-child { color: #94570a }
+.ob-ready-ic { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border: 1px solid #bfe8d3; border-radius: 7px; background: #e3f8ee; color: #0a7a4b }
+.ob-ready-ic svg { stroke-width: 2.3px }
+.ob-ready li.warn .ob-ready-ic { border-color: #f3d58c; background: #fff3d6; color: #b06a00 }
+.ob-declare { display: flex; align-items: flex-start; gap: 10px; padding: 13px 14px; border: 1px solid var(--rd-line); border-radius: var(--rd-r); color: var(--rd-ink); font-size: 13px; font-weight: 500; line-height: 1.5; cursor: pointer }
+.ob-declare:hover { border-color: #a9bceb }
+.ob-declare.bad { border-color: #c4262e }
+.ob-declare input { appearance: none; flex: none; width: 18px; height: 18px; margin: 1px 0 0; border: 1.5px solid #c5cde2; border-radius: 5px; background: #fff center / 12px no-repeat; cursor: pointer }
+.ob-declare input:checked { border-color: #1c56f5; background-color: #1c56f5; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3.6 8.4 3 3 5.8-6.4'/%3E%3C/svg%3E") }
+.ob-declare input:focus-visible { outline: 2px solid var(--rd-accent); outline-offset: 2px }
+.ob-ready > .ob-ready-foot { margin-top: 12px; font-size: 12.5px }
+@media (max-width: 1000px) {
+  .ob-rv { grid-template-columns: minmax(0,1fr) }
+  .ob-ready { position: static }
+}
 .ob-none-v { color: var(--rd-muted) }
 /* the bar at the foot, and the note on the left above it */
-.ob-foot { position: sticky; bottom: 0; z-index: 15; width: 100%; max-width: none; margin: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px max(24px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(24px,env(safe-area-inset-left,0px)); border-top: 1px solid var(--rd-line-soft); background: #fff }
+.ob-foot { position: sticky; bottom: 0; z-index: 15; width: 100%; max-width: none; margin: 0; padding: 12px max(24px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(24px,env(safe-area-inset-left,0px)); border-top: 1px solid var(--rd-line-soft); background: #fff }
+/* its buttons line up with the page above, not the window's corners (user request 2026-12-10: on a wide screen Back
+   and Next were a long way from the form). On a step the bar repeats the page's columns (`.ob-shell`) and the row
+   sits in the step's column: Back under its left edge, the main button under its right edge. On the overview the
+   row is as wide as the card. */
+.ob-foot-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0 }
+.ob-foot .ob-shell > .ob-foot-row { grid-column: -2 / -1 }
+.ob-foot-row.home { justify-content: flex-end; width: 100%; max-width: 640px; margin: 0 auto }
 .ob-foot .bbtn { min-height: 40px; padding: 0 18px }
 .ob-foot .bbtn.primary { min-width: 124px }
 .ob-toast-slot { position: fixed; z-index: 60; left: max(16px,env(safe-area-inset-left,0px)); bottom: calc(80px + env(safe-area-inset-bottom,0px)) }
@@ -1940,21 +2168,77 @@ button.ob-item .ob-item-t b { color: var(--rd-accent) }
 .ob-toast button:hover { background: var(--rd-wash) }
 @media (prefers-reduced-motion: no-preference) { .ob-toast { animation: ob-in .18s ease-out } }
 @keyframes ob-in { from { opacity: 0; transform: translateY(8px) } }
-/* the end screens: completed (the confetti picture) and a link that opens nothing */
-.ob-done, .ob-end { justify-items: center; padding-top: 18px; text-align: center }
-.ob-done p, .ob-end p { max-width: 500px; margin: 10px 0 0; color: var(--rd-text); font-size: 14.5px; line-height: 1.55 }
-.ob-cheer { margin-top: 28px }
+/* the end screens: completed (the confetti picture) and a link that opens nothing. One card in the middle of the
+   window, across and up-and-down (user request 2026-12-10: "make it better and centre it"; the look is mine) */
+.ob-main.mid { display: grid; place-items: center; overflow: hidden }
+.ob-fin { display: grid; justify-items: center; width: 100%; max-width: 560px; padding: 34px 40px 40px; text-align: center }
+.ob-fin h1 { margin: 14px 0 0; color: var(--rd-ink); font-size: 26px; font-weight: 700; letter-spacing: -.03em; line-height: 1.2 }
+.ob-fin h1:focus { outline: none }
+.ob-fin-lead { max-width: 440px; margin: 10px 0 0; color: var(--rd-text); font-size: 14.5px; line-height: 1.55 }
+.ob-fin .ob-donepill { margin-top: 12px }
+.ob-fin .ob-badge { margin-bottom: 0 }
+.ob-fin-art { position: relative; display: grid; place-items: center }
+/* the confetti that bursts out of the picture once: each piece flies out sideways (the <i>) while it rises and falls (its <b>) */
+.ob-burst { position: absolute; top: 46%; left: 50%; width: 0; height: 0; pointer-events: none }
+.ob-burst i, .ob-burst b { position: absolute; top: 0; left: 0; display: block }
+.ob-burst b { width: 9px; height: 4px; margin: -2px 0 0 -4.5px; border-radius: 2px; background: var(--c); opacity: 0 }
+.ob-burst b.dot { width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50% }
+.ob-cheer { max-width: 100%; height: auto }
+.ob-cheer-tick, .ob-cheer-bits, .ob-cheer-card { transform-box: fill-box; transform-origin: center }
+@media (prefers-reduced-motion: no-preference) {
+  .ob-fin { animation: ob-in .3s ease-out }
+  .ob-cheer-card { animation: ob-rise .5s cubic-bezier(.2,1.2,.4,1) .1s backwards }
+  .ob-cheer-ring { stroke-dasharray: 1; animation: ob-draw .7s ease-out .2s backwards }
+  .ob-cheer-tick { animation: ob-pop .5s cubic-bezier(.2,1.6,.4,1) .45s backwards }
+  .ob-cheer-tick path { stroke-dasharray: 1; animation: ob-draw .35s ease-out .75s backwards }
+  .ob-cheer-bits { animation: ob-pop .5s ease-out .6s backwards, ob-drift 4.5s ease-in-out 1.1s infinite alternate }
+  .ob-cheer-bits.b { animation-duration: .5s, 5.5s; animation-direction: normal, alternate-reverse }
+  .ob-burst i { animation: ob-burst-x 1.5s cubic-bezier(.1,.7,.3,1) calc(.55s + var(--d)) both }
+  .ob-burst b { animation: ob-burst-y 1.5s linear calc(.55s + var(--d)) both }
+  .ob-fin .ob-donepill { animation: ob-in .35s ease-out .9s backwards }
+  .ob-fin h1 { animation: ob-in .4s ease-out 1s backwards }
+  .ob-fin-lead { animation: ob-in .4s ease-out 1.1s backwards }
+}
+@keyframes ob-pop { from { opacity: 0; transform: scale(.4) } }
+@keyframes ob-rise { from { opacity: 0; transform: translateY(14px) scale(.9) } }
+@keyframes ob-draw { from { stroke-dashoffset: 1 } }
+@keyframes ob-drift { from { transform: translateY(-4px) } to { transform: translateY(5px) } }
+@keyframes ob-burst-x { from { transform: translateX(0) } to { transform: translateX(var(--x)) } }
+@keyframes ob-burst-y {
+  0% { opacity: 0; transform: translateY(0) rotate(0) scale(.5); animation-timing-function: cubic-bezier(.15,.7,.4,1) }
+  8% { opacity: 1 }
+  42% { opacity: 1; transform: translateY(var(--y)) rotate(calc(var(--r) * .55)) scale(1); animation-timing-function: cubic-bezier(.5,0,.9,.6) }
+  78% { opacity: 1 }
+  100% { opacity: 0; transform: translateY(calc(var(--y) + 120px)) rotate(var(--r)) scale(.9) }
+}
+/* a short window (a small laptop): a smaller picture and closer rows, so the card needs little or no scrolling */
+@media (max-height: 840px) {
+  .ob-main.mid { padding-top: 20px; padding-bottom: 24px }
+  .ob-fin { padding-top: 24px; padding-bottom: 28px }
+  .ob-cheer { width: 190px }
+}
+@media (max-width: 640px) {
+  .ob-fin { padding: 24px 18px 28px }
+  .ob-fin h1 { font-size: 22px }
+  .ob-cheer { width: 190px }
+}
 .ob-badge { display: grid; place-items: center; width: 60px; height: 60px; margin-bottom: 14px; border-radius: 50%; background: #ddf7ea; color: #0a7a4b }
 .ob-badge.warn { background: #fee9d0; color: #b55f00 }
 .ob-badge svg { color: inherit }
 /* the first screen: "Activate your account", or the password again in another browser */
-.ob-gate { display: flex; flex-direction: column; align-items: center; min-height: 100vh; min-height: 100dvh; padding: 48px 16px 40px; background: var(--bg); color: var(--rd-ink) }
+.ob-gate { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; min-height: 100dvh; padding: 48px 16px 40px; background: var(--bg); color: var(--rd-ink) }
 .ob-gate-logo { width: auto; height: 48px; margin-bottom: 36px }
-.ob-gate-card { display: grid; gap: 12px; width: 100%; max-width: 380px; padding: 34px 32px 30px; border: 1px solid var(--rd-line-soft); border-radius: var(--rd-r-lg); background: #fff; box-shadow: 0 1px 2px #2e4b9a0d, 0 8px 22px #2e4b9a12 }
+.ob-gate-card { display: grid; gap: 12px; width: 100%; max-width: 440px; padding: 36px 36px 32px; border: 1px solid var(--rd-line-soft); border-radius: var(--rd-r-lg); background: #fff; box-shadow: 0 1px 2px #2e4b9a0d, 0 8px 22px #2e4b9a12 }
 .ob-gate-card h1 { margin: 0; color: var(--rd-ink); font-size: 21px; font-weight: 600; letter-spacing: -.02em; text-align: center }
 .ob-gate-lead { margin: 4px 0 12px; color: var(--rd-muted); font-size: 13.5px; line-height: 1.5; text-align: center }
 .ob-gate-error { margin: -4px 0 2px; padding: 10px 12px; border: 1px solid #f1b9b4; border-radius: var(--rd-r); background: #fff1f0; color: #8f1d14; font-size: 13px }
 .ob-gate-field { display: grid }
+/* the eye in the password box: shows what was typed, or hides it again (user request 2026-12-10) */
+.ob-gate-pass { position: relative }
+.ob-gate-pass .ob-input { padding-right: 46px }
+.ob-gate-pass .ob-input::-ms-reveal { display: none }
+.ob-gate-eye { position: absolute; top: 50%; right: 5px; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; background: none; color: #6a75a0; transform: translateY(-50%); cursor: pointer }
+.ob-gate-eye:hover { background: var(--rd-wash); color: var(--rd-accent) }
 .ob-gate-agree { display: flex; gap: 9px; margin-top: 4px; color: var(--rd-ink); font-size: 13px; font-weight: 600; line-height: 1.45; cursor: pointer }
 .ob-gate-agree input { flex: none; width: 16px; height: 16px; margin: 2px 0 0; accent-color: var(--rd-accent); cursor: pointer }
 .ob-gate-agree a { color: var(--rd-accent) }
@@ -1962,20 +2246,51 @@ button.ob-item .ob-item-t b { color: var(--rd-accent) }
 .ob-gate-card .bbtn.primary { width: 100%; min-height: 42px; margin-top: 6px }
 .ob-gate-foot { margin: 6px 0 0; color: var(--rd-muted); font-size: 12.5px; line-height: 1.5; text-align: center }
 @media (max-width: 640px) {
-  .ob-top, .ob-foot { padding-left: max(12px,env(safe-area-inset-left,0px)); padding-right: max(12px,env(safe-area-inset-right,0px)) }
+  .ob-top, .ob-foot, .ob-steps { padding-left: max(12px,env(safe-area-inset-left,0px)); padding-right: max(12px,env(safe-area-inset-right,0px)) }
+  /* a phone: the arrow on the left and the steps beside it, small enough that the open step's name fits whole */
+  .ob-steps-in { grid-template-columns: auto minmax(0,1fr); gap: 6px; min-height: 52px }
+  .ob-back { justify-content: center; width: 28px; padding: 0 }
+  .ob-steps ol { justify-content: flex-end }
+  .ob-steps li + li::before { width: 6px; margin: 0 1px }
+  .ob-steps li:not(.now) .ob-stepitem { padding: 0 1px }
+  .ob-steps li.now .ob-stepitem { gap: 6px; height: 38px; padding: 0 9px 0 4px }
+  .ob-stepitem b { font-size: 12.5px }
+  .ob-stepitem .ob-tile { width: 26px; height: 26px; border-radius: 7px }
+  .ob-stepitem .ob-tile svg { width: 14px; height: 14px }
   .ob-top { gap: 10px }
-  .ob-logo.end, .ob-what span { display: none }
+  .ob-what span { display: none }
   .ob-main { padding: 22px 12px 28px }
   .ob-col > h1 { font-size: 21px }
+  .ob-col.ob-home > h1 { font-size: 24px }
+  .ob-home > .ob-lead { margin-bottom: 22px; font-size: 14.5px }
+  .ob-overview { padding: 18px 16px 14px }
   .ob-panel { padding: 16px }
-  .ob-two { grid-template-columns: minmax(0,1fr) }
-  .ob-rcard dl { padding-left: 18px }
-  .ob-rcard dl > div, .ob-fund div { grid-template-columns: minmax(0,1fr); gap: 1px }
+  .ob-two, .ob-three { grid-template-columns: minmax(0,1fr) }
+  .ob-col.ob-stepcol > h1 { font-size: 24px }
+  .ob-sect { gap: 16px; padding: 16px }
+  /* a question's card on a phone: the "Learn about…" pill goes under the question, and the choices one under the other */
+  .ob-qcard .ob-sect-h { flex-wrap: wrap }
+  .ob-qcard .ob-sect-t { flex-basis: calc(100% - 51px) }
+  .ob-learn-pill { margin: 0 0 0 51px }
+  .ob-choices { grid-template-columns: minmax(0,1fr) }
+  .ob-follow { gap: 16px; padding-top: 16px }
+  .ob-tfn .ob-input { height: 46px; min-height: 46px }
+  .ob-tel .ob-input { height: 42px; min-height: 42px }
+  .ob-foot-next { display: none }
+  .ob-foot-r { flex: 1 }
+  .ob-rv-card { padding: 16px }
+  .ob-rv-group dl { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px 16px }
+  .ob-fund div { grid-template-columns: minmax(0,1fr); gap: 1px }
   .ob-input, .ob-foot .bbtn { height: 44px; min-height: 44px }
   .ob-foot .bbtn.primary { flex: 1 }
   .ob-gate { padding-top: 28px }
   .ob-gate-logo { margin-bottom: 24px }
   .ob-gate-card { padding: 26px 20px 22px }
+}
+/* the smallest phones: the tiles close up so "Review and submit" still fits whole */
+@media (max-width: 380px) {
+  .ob-steps li + li::before { width: 4px; margin: 0 }
+  .ob-steps li:not(.now) .ob-stepitem { padding: 0 }
 }
 .inv-input:disabled { background: #f3f5fa; color: var(--rd-muted); cursor: not-allowed }
 /* ---- Self-onboarding, the firm's side (2026-12-09): the private link shown once, what the person sent, the bank tab ---- */
@@ -1993,22 +2308,10 @@ button.ob-item .ob-item-t b { color: var(--rd-accent) }
 .inv-share-row .bbtn { flex: none; min-height: 40px }
 .inv-share-d { margin: 0; color: var(--rd-text); font-size: 13px; line-height: 1.5 }
 .inv-share-d b { color: var(--rd-ink); font-weight: 600 }
-.edt-card-h.mid { border-top: 0 }
-.edt-sent .edt-side h4 { margin-bottom: 6px }
-.edt-sent .edt-side p { margin: 0; color: var(--rd-muted); font-size: 13px; line-height: 1.5 }
-.edt-sent dl { min-width: 0; max-width: 780px; margin: 0; border: 1px solid var(--rd-line); border-radius: var(--rd-r); overflow: hidden }
-.edt-sent dd i { color: var(--rd-muted); font-style: normal; font-weight: 500 }
-.edt-wait { display: grid; gap: 12px; min-width: 0; max-width: 780px }
-.edt-wait > p { margin: 0; color: var(--rd-text); font-size: 14px; line-height: 1.55 }
-.edt-wait > p b { color: var(--rd-ink); font-weight: 600 }
-.edt-wait .edt-msg { margin: 0 }
 .edt-mailed { margin: 0; padding: 10px 14px; border: 1px solid #f3cf9c; border-radius: var(--rd-r); background: #fff6e8; color: #6b3a00; font-size: 13.5px; line-height: 1.5 }
 .edt-mailed.ok { border-color: #b7e6cf; background: #ecfaf3; color: #05603b }
 .inv-done-mark svg { color: inherit }
 .inv-done-mark.warn { background: #fee9d0; color: #b85c00 }
-.edt-wait-row { display: flex; align-items: center; gap: 12px }
-.edt-wait-row .bbtn { flex: none; min-width: 96px }
-.edt-wait-row span { color: var(--rd-muted); font-size: 13px; line-height: 1.45 }
 .edt-bank-fields { display: grid; grid-template-columns: minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr); align-items: start; gap: 14px 16px; max-width: 860px; padding: 20px 22px 8px }
 .edt-bank .inv-input::placeholder { color: var(--rd-muted) }
 .biz-empty.edt-void .bbtn { margin-top: 14px }
@@ -2017,7 +2320,6 @@ button.ob-item .ob-item-t b { color: var(--rd-accent) }
   .inv-share-row .inv-input { flex: 1 1 100% }
   .inv-share-row .bbtn { flex: 1; min-height: 42px }
   .inv-done { padding: 16px 14px }
-  .edt-wait-row { flex-direction: column; align-items: stretch }
   .edt-bank-fields { grid-template-columns: minmax(0,1fr); padding: 16px 14px 4px }
   .edt-bank .edt-actions .bbtn.danger { flex: 1 1 100%; order: 3 }
 }
@@ -2254,3 +2556,534 @@ button.ob-item .ob-item-t b { color: var(--rd-accent) }
 /* the menu's three dots are dots: a thin stroke would all but hide them */
 :where(.ico-dots) { stroke-width: 2.4px }
 :where([class*="primary"], .solid, .btn-hero, .side-fold, .side-ic, .user i, .spill i, .leave-rule-ic, .biz-tile, .emp-past-art > b, .emp-empty-add, .art-form em, .dp-day.sel, .dp-cell.sel, .ob-mark.done, .imp-steps li.on .imp-dot, .imp-steps li.done .imp-dot, .imp-dropart i, .imp-ok, .scale .nd, .fl .fn, .tip-pop, .biz-toast, .ov-toast, #toastMsg) svg { color: inherit }
+
+/* The self-onboarding invite (/o/[id]/employees/invite), from the user's design images of 2026-12-10 (Employee and
+   Contractor; sizes about a fifth under the images'): the title on the page itself, two columns of cards (the form
+   on the left, how self-onboarding works with a picture of their page on the right) and a bar with Cancel and Send
+   invite that stays at the foot of the window. */
+.appmain:has(.inv2) { display: flex; flex-direction: column; min-height: calc(100vh - var(--topbar-h)); min-height: calc(100dvh - var(--topbar-h)) }
+.appmain:has(.inv2) > .container { display: flex; flex: 1; flex-direction: column; padding-bottom: 0 }
+.inv2 { display: flex; flex: 1; flex-direction: column; min-width: 0; color: var(--rd-ink) }
+.inv2-head { display: flex; align-items: flex-start; gap: 14px; padding: 8px 2px 16px }
+.inv2-head .edt-back { margin-top: 1px; box-shadow: 0 1px 2px #2e4b9a0d }
+.inv2-head h2 { margin: 1px 0 0; color: var(--rd-ink); font-size: 24px; font-weight: 700; letter-spacing: -.03em; line-height: 1.2 }
+.inv2-head .inv-lead { margin-top: 4px }
+.inv2-sent { margin-bottom: 12px }
+.inv2-form { display: flex; flex: 1; flex-direction: column; min-width: 0 }
+.inv2-form[hidden] { display: none }
+.inv2-cols { display: grid; flex: 1 0 auto; grid-template-columns: minmax(0,1fr) 340px; align-items: start; align-content: start; gap: 16px; padding-bottom: 16px }
+.inv2-main { display: grid; gap: 14px; min-width: 0 }
+.inv2-card { padding: 20px 20px 22px }
+.inv2-card-h { display: flex; align-items: center; gap: 12px; margin-bottom: 16px }
+.inv2-tile { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; background: linear-gradient(180deg,#3d78ff,#1c56f5); color: #fff; box-shadow: 0 5px 12px #0b45f52e }
+.inv2-tile.teal { background: linear-gradient(180deg,#36c9aa,#12a386); box-shadow: 0 5px 12px #12a38633 }
+.inv2-tile svg, .inv2-choice-ic svg, .inv2-mark svg, .inv2-prev-ic svg, .inv2 .inv-link svg { color: inherit }
+.inv2-tile svg { stroke-width: 1.8px }
+.inv2-mark svg { stroke-width: 2.6px }
+.inv2-card-t { flex: 1; min-width: 0 }
+.inv2-card-t h3, .inv2-how h3 { margin: 0; color: var(--rd-ink); font-size: 16px; font-weight: 600; letter-spacing: -.01em; line-height: 1.3 }
+.inv2-card-t p { margin: 2px 0 0; color: var(--rd-muted); font-size: 13px; line-height: 1.4 }
+.inv2 .inv-link { font-weight: 600; text-decoration: none }
+.inv2 .inv-link:hover { text-decoration: underline; text-underline-offset: 2px }
+.inv2-ext { flex: none; align-self: flex-start; margin-top: 3px; font-size: 13px }
+.inv2-pill { flex: none; height: 32px; padding: 0 14px; border: 1px solid #cdd9f6; border-radius: 999px; background: #fff; color: var(--rd-accent); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer }
+.inv2-pill:hover { border-color: #a9bceb; background: var(--rd-wash) }
+.inv2-pill:focus-visible, .inv2-chip:focus-visible { outline: 2px solid var(--rd-accent); outline-offset: 1px }
+/* Employee / Contractor: two cards; they are radio buttons underneath */
+.inv2-choices { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px }
+.inv2-choice { position: relative; display: flex; align-items: center; gap: 12px; min-height: 66px; padding: 12px 14px; border: 1px solid var(--rd-line); border-radius: 12px; background: #fff; cursor: pointer }
+.inv2-choice:hover { border-color: #a9bceb }
+.inv2-choice input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0 }
+.inv2-choice:has(input:checked) { border-color: #5f8af7; background: var(--rd-wash); box-shadow: 0 0 0 3px #1c56f512 }
+.inv2-choice:has(input:focus-visible) { outline: 3px solid #1730d833; outline-offset: 1px }
+.inv2-choice-ic { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid #dfe6f4; border-radius: 9px; background: #f4f6fc; color: #7c87ab }
+.inv2-choice:has(input:checked) .inv2-choice-ic { border: 0; background: linear-gradient(180deg,#3d78ff,#1c56f5); color: #fff; box-shadow: 0 5px 12px #0b45f52e }
+.inv2-choice-t { display: grid; flex: 1; gap: 2px; min-width: 0 }
+.inv2-choice-t b { font-size: 14.5px; font-weight: 600; letter-spacing: -.005em }
+.inv2-choice-t small { color: var(--rd-text); font-size: 13px; line-height: 1.4 }
+.inv2-mark { flex: none; display: grid; place-items: center; width: 20px; height: 20px; border: 1.5px solid #c5cde0; border-radius: 50%; background: #fff; color: transparent }
+.inv2-choice:has(input:checked) .inv2-mark { border: 0; background: linear-gradient(180deg,#2c69ff,#1450ee); color: #fff }
+.inv2-income { margin-top: 16px }
+.inv2-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px 14px; margin-top: 16px }
+.inv2-grid.first { margin-top: 0 }
+.inv2-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px }
+.inv2-chip { height: 28px; padding: 0 11px; border: 1px solid var(--rd-line); border-radius: 999px; background: #fff; color: var(--rd-ink); font: inherit; font-size: 12.5px; font-weight: 500; cursor: pointer }
+.inv2-chip:hover { border-color: #a9bceb; background: var(--rd-wash) }
+.inv2-chip.on { border-color: #5f8af7; background: var(--rd-tint); color: var(--rd-accent); font-weight: 600 }
+/* the right column: how it works, and a picture of the invited person's page */
+.inv2-how { position: sticky; top: 12px; padding: 20px 18px 16px }
+.inv2-how > p { margin: 8px 0 0; color: var(--rd-text); font-size: 13.5px; line-height: 1.55 }
+.inv2-how > p.inv2-learn { margin-top: 8px; font-size: 13px }
+.inv2-frame { margin-top: 16px; padding: 10px; border: 1px solid var(--rd-line-soft); border-radius: 14px; background: var(--bg) }
+.inv2-prev { display: grid; padding: 14px 14px 12px; border-radius: 10px; background: #fff; box-shadow: 0 1px 2px #2e4b9a0d; color: var(--rd-ink) }
+.inv2-prev-top { display: flex; align-items: center; gap: 10px; padding-bottom: 11px; border-bottom: 1px solid var(--rd-line-soft) }
+.inv2-prev-top img { flex: none; width: auto; height: 20px }
+.inv2-prev-top span { display: grid; min-width: 0; padding-left: 10px; border-left: 1px solid var(--rd-line-soft); line-height: 1.3 }
+.inv2-prev-top b { font-size: 12px; font-weight: 600 }
+.inv2-prev-top small, .inv2-prev li small { overflow: hidden; color: var(--rd-muted); font-size: 11.5px; text-overflow: ellipsis; white-space: nowrap }
+.inv2-prev-hi { margin-top: 14px; overflow-wrap: anywhere; font-size: 15px; font-weight: 700; letter-spacing: -.01em }
+.inv2-prev > p { margin: 4px 0 0; color: var(--rd-text); font-size: 12.5px; line-height: 1.45 }
+.inv2-prev-h { margin-top: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--rd-line-soft); font-size: 12.5px; font-weight: 600 }
+.inv2-prev ul { margin: 0; padding: 0; list-style: none }
+.inv2-prev li { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--rd-line-soft) }
+.inv2-prev li > span:last-child { display: grid; min-width: 0; line-height: 1.35 }
+.inv2-prev li b { font-size: 12.5px; font-weight: 600 }
+.inv2-prev-ic { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: #edf2ff; color: var(--rd-accent) }
+.inv2-prev-ask { display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 9px 11px; border-radius: 10px; background: #f4f6fc; color: var(--rd-text); font-size: 12px; line-height: 1.4 }
+.inv2-prev-ask > span:last-child { display: grid; min-width: 0; overflow-wrap: anywhere }
+.inv2-prev-ask small { color: var(--rd-muted); font-size: 11.5px }
+.inv2-prev-av { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: color-mix(in srgb,var(--ga) 18%,#fff); color: var(--gb); font-size: 10.5px; font-weight: 700; letter-spacing: .02em }
+.inv2-live { display: flex; align-items: center; gap: 7px; margin: 12px 2px 0 !important; color: var(--rd-muted) !important; font-size: 12.5px !important }
+/* Cancel and Send invite: a card that stays at the foot of the window */
+.inv2-foot { position: sticky; z-index: 6; bottom: calc(12px + env(safe-area-inset-bottom,0px)); display: flex; align-items: center; gap: 10px; margin-bottom: calc(12px + env(safe-area-inset-bottom,0px)); padding: 10px 12px 10px 16px; box-shadow: 0 1px 2px #2e4b9a0d, 0 -4px 18px #2e4b9a14 }
+.inv2-foot p { flex: 1; min-width: 0; margin: 0; color: var(--rd-muted); font-size: 13.5px; line-height: 1.4 }
+.inv2-foot .bbtn { min-height: 40px; padding: 0 18px; text-decoration: none }
+.inv2-foot .bbtn.primary { min-width: 112px }
+/* a short window: the right card scrolls with the page, so the foot bar never covers its end */
+@media (max-height: 860px) { .inv2-how { position: static } }
+@media (max-width: 1240px) {
+  .inv2-cols { grid-template-columns: minmax(0,1fr) }
+  .inv2-how { position: static }
+  .inv2-frame { max-width: 420px }
+}
+@media (max-width: 900px) {
+  .inv2-card-h { flex-wrap: wrap }
+  .inv2-ext { flex: 1 1 100%; margin: 0 }
+}
+@media (max-width: 640px) {
+  .inv2-head h2 { font-size: 21px }
+  .inv2-card { padding: 16px 14px 18px }
+  .inv2-card-t { flex-basis: calc(100% - 52px) }
+  .inv2-pill { margin-left: 50px }
+  .inv2-choices, .inv2-grid { grid-template-columns: minmax(0,1fr) }
+  .inv2-foot { padding: 10px }
+  .inv2-foot p { display: none }
+  .inv2-foot .bbtn { flex: 1; min-height: 42px }
+}
+
+/* The foot of a list shown a page at a time (`Pager`; user request 2026-12-10, the look is mine): what is showing
+   on the left, then the rows per page and the pages. It sits at the foot of the list's panel. */
+.pgr { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin: auto 0 0; padding: 9px 16px 10px; border-top: 1px solid var(--rd-line); color: var(--rd-muted); font-size: 13px }
+.pgr-info { flex: 1 1 280px; min-width: 0; margin: 0; line-height: 1.45 }
+.pgr-info b { color: var(--rd-ink); font-weight: 600 }
+.pgr-per, .pgr-nav { display: flex; align-items: center; gap: 3px }
+.pgr-per span { margin-right: 5px; white-space: nowrap }
+.pgr button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-width: 32px; height: 32px; padding: 0 8px; border: 1px solid transparent; border-radius: 8px; background: none; color: var(--rd-ink); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer }
+.pgr button.num { font-family: var(--font-geist-sans), var(--font-jakarta), system-ui, sans-serif; font-variant-numeric: tabular-nums }
+.pgr button:hover:not(:disabled) { background: var(--rd-wash); color: var(--rd-accent) }
+.pgr button:focus-visible { outline: 2px solid var(--rd-accent); outline-offset: 1px }
+.pgr-per button[aria-pressed="true"] { border-color: #c2d3fb; background: var(--rd-tint); color: var(--rd-accent); font-weight: 600 }
+.pgr-nav button[aria-current="page"], .pgr-nav button[aria-current="page"]:hover { background: linear-gradient(180deg,#1f5bff,#0440f0); color: #fff; font-weight: 600; box-shadow: 0 4px 10px #0b45f52e; cursor: default }
+.pgr-nav .pgr-step { padding: 0 11px; border-color: var(--rd-line) }
+.pgr-nav .pgr-step:first-child { margin-right: 4px }
+.pgr-nav .pgr-step:last-child { margin-left: 4px }
+.pgr-nav .pgr-step:hover:not(:disabled) { border-color: #a9bceb }
+.pgr-nav .pgr-step svg { color: inherit }
+.pgr button:disabled { opacity: .45; cursor: default }
+.pgr-gap { width: 22px; text-align: center }
+@media (max-width: 640px) {
+  .pgr { padding-left: 12px; padding-right: 12px }
+  .pgr-info { flex-basis: 100% }
+  /* on a phone Previous and Next are their arrows alone, so seven page buttons fit between them */
+  .pgr-nav { flex: 1 1 100%; justify-content: space-between; gap: 2px }
+  .pgr button { height: 36px; min-width: 30px; padding: 0 6px }
+  .pgr-nav .pgr-step { min-width: 36px; padding: 0 }
+  .pgr-nav .pgr-step span { display: none }
+  .pgr-gap { width: 16px }
+}
+
+/* ---------- An invite's Review: "Review employee onboarding details". Xero's parts in the user's design image of
+   2026-12-10: the title on the page, a card about the person, a card per group with a picture tile and the answers
+   in three columns, and the foot bar. The head and the tiles are the invite page's (`.inv2-head`, `.inv2-tile`). ---------- */
+.appmain:has(.rvw) { display: flex; flex-direction: column; min-height: calc(100vh - var(--topbar-h)); min-height: calc(100dvh - var(--topbar-h)) }
+.appmain:has(.rvw) > .container { display: flex; flex: 1; flex-direction: column; padding-bottom: 0 }
+.rvw { display: flex; flex: 1; flex-direction: column; gap: 14px; min-width: 0; color: var(--rd-ink) }
+.rvw2 .inv2-head { padding-bottom: 2px }
+.rvw2 .inv2-head h2 { margin-top: 2px }
+/* the cards, and "Next steps" beside them */
+.rvw2-cols { display: grid; flex: 1 0 auto; grid-template-columns: minmax(0,1fr) 340px; align-items: start; align-content: start; gap: 16px; padding-bottom: 2px }
+.rvw2-main { display: grid; gap: 14px; min-width: 0 }
+/* it stays in view; when it is taller than the room above the foot bar it scrolls inside itself */
+.rvw2-next { position: sticky; top: 12px; max-height: calc(100vh - var(--topbar-h) - 112px); max-height: calc(100dvh - var(--topbar-h) - 112px); padding: 20px 18px 18px; overflow-y: auto; overscroll-behavior: contain }
+.rvw2-next h3 { margin: 0; color: var(--rd-ink); font-size: 16px; font-weight: 600; letter-spacing: -.01em; line-height: 1.3 }
+.rvw2-next > p { margin: 8px 0 0; color: var(--rd-text); font-size: 13.5px; line-height: 1.55 }
+.rvw2-next h4 { margin: 18px 0 0; padding-top: 16px; border-top: 1px solid var(--rd-line-soft); color: var(--rd-ink); font-size: 13.5px; font-weight: 600 }
+.rvw2-todo { margin: 6px 0 0; padding: 0; list-style: none }
+.rvw2-todo li { display: flex; align-items: flex-start; gap: 10px; padding: 9px 0 }
+.rvw2-todo li + li { border-top: 1px solid var(--rd-line-soft) }
+.rvw2-todo li > span:last-child { display: grid; gap: 2px; min-width: 0; padding-top: 1px; line-height: 1.45 }
+.rvw2-todo b { color: var(--rd-ink); font-size: 13px; font-weight: 600 }
+.rvw2-todo small { color: var(--rd-text); font-size: 12.5px }
+.rvw2-todo .inv2-prev-ic svg, .rvw2-next .inv-link svg { color: inherit }
+.rvw2-super { display: grid; gap: 8px; margin-top: 10px; padding: 12px 13px; border-radius: var(--rd-r); background: #f4f6fc; color: var(--rd-text); font-size: 12.5px; line-height: 1.55 }
+.rvw2-super p { margin: 0 }
+.rvw2-super b { color: var(--rd-ink); font-weight: 600 }
+.rvw2-super ul { display: grid; gap: 6px; margin: 0; padding-left: 17px }
+.rvw2-next .inv-link { font-weight: 600; text-decoration: none }
+.rvw2-next .inv-link:hover { text-decoration: underline; text-underline-offset: 2px }
+/* a short window: the side card scrolls with the page instead */
+@media (max-height: 640px) { .rvw2-next { position: static; max-height: none; overflow: visible } }
+@media (max-width: 1240px) {
+  .rvw2-cols { grid-template-columns: minmax(0,1fr) }
+  .rvw2-next { position: static; max-height: none; overflow: visible }
+}
+/* the person */
+.rvw2-hero { display: flex; align-items: flex-start; gap: 16px; padding: 20px }
+.rvw2-av { flex: none; display: grid; place-items: center; width: 50px; height: 50px; margin-top: 2px; border-radius: 13px; background: linear-gradient(180deg,#3d78ff,#1c56f5); color: #fff; font-size: 17px; font-weight: 700; letter-spacing: .02em; box-shadow: 0 6px 14px #0b45f533 }
+.rvw2-who { flex: 1; min-width: 0 }
+.rvw2-who h3 { margin: 0; overflow-wrap: anywhere; color: var(--rd-ink); font-size: 18px; font-weight: 700; letter-spacing: -.02em; line-height: 1.3 }
+.rvw2-who p { margin: 4px 0 0; color: var(--rd-text); font-size: 13.5px; line-height: 1.5 }
+.rvw2-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; padding: 0; list-style: none }
+.rvw2-tags li { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; padding: 2px 10px; border-radius: 999px; background: #eef1f8; color: var(--rd-ink); font-size: 12.5px; font-weight: 500 }
+.rvw2-ready { flex: none; display: inline-flex; align-items: center; gap: 7px; min-height: 28px; padding: 3px 12px 3px 6px; border-radius: 999px; background: #e3f6ec; color: #0b7a4f; font-size: 13px; font-weight: 600; white-space: nowrap }
+.rvw2-ready i { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: #12a36d; color: #fff }
+.rvw2-ready svg, .rvw2-show svg { color: inherit }
+/* a group */
+.rvw2-card { padding: 20px 20px 6px }
+.rvw2-card-h { display: flex; align-items: center; gap: 12px; padding-bottom: 18px }
+.inv2-tile.amber { background: linear-gradient(180deg,#f8b84a,#ec8f12); box-shadow: 0 5px 12px #ec8f1233 }
+.inv2-tile.violet { background: linear-gradient(180deg,#8b7cf8,#6a4fe6); box-shadow: 0 5px 12px #6a4fe633 }
+.rvw2-sec { padding: 20px 0 18px; border-top: 1px solid var(--rd-line-soft) }
+.rvw2-sec h4 { margin: 0 0 12px; color: var(--rd-ink); font-size: 13.5px; font-weight: 600 }
+.rvw2-sec dl { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px 24px; margin: 0 }
+.rvw2-sec dl > div { min-width: 0 }
+.rvw2-sec dt { color: var(--rd-muted); font-size: 12.5px; line-height: 1.4 }
+.rvw2-sec dd { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 24px; margin: 3px 0 0; overflow-wrap: anywhere; color: var(--rd-ink); font-size: 14px; font-weight: 600; line-height: 1.45 }
+.rvw2-sec dd.none { color: #a3acc6; font-weight: 500 }
+.rvw2-sec dd.num { letter-spacing: .01em }
+.rvw2-none { margin: 0; padding: 11px 14px; border-radius: var(--rd-r); background: #f4f6fc; color: var(--rd-text); font-size: 13.5px }
+.rvw2-later { padding: 1px 8px; border-radius: 999px; background: #fff0d6; color: #a35a00; font-family: var(--font-jakarta), system-ui, sans-serif; font-size: 11.5px; font-weight: 600; letter-spacing: 0 }
+.rvw2-show { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px; border: 1px solid var(--rd-line); border-radius: 999px; background: #fff; color: var(--rd-text); font: inherit; font-family: var(--font-jakarta), system-ui, sans-serif; font-size: 12px; font-weight: 600; letter-spacing: 0; cursor: pointer }
+.rvw2-show:hover { border-color: #a9bceb; background: var(--rd-wash); color: var(--rd-accent) }
+.rvw2-show:focus-visible { outline: 2px solid var(--rd-accent); outline-offset: 1px }
+.rvw2-show:disabled { opacity: .6; cursor: default }
+.rvw2-err { flex: 1 1 100%; color: #b42318; font-size: 12.5px; font-weight: 500 }
+.rvw2-card .sk-stack { display: grid; gap: 8px }
+/* the foot bar */
+.rvw-foot { position: sticky; z-index: 6; bottom: calc(12px + env(safe-area-inset-bottom,0px)); display: flex; align-items: center; gap: 8px; margin-bottom: calc(12px + env(safe-area-inset-bottom,0px)); padding: 10px 12px 10px 16px; box-shadow: 0 1px 2px #2e4b9a0d, 0 -4px 18px #2e4b9a14 }
+.rvw-foot p { flex: 1; min-width: 0; margin: 0; color: var(--rd-muted); font-size: 13.5px; line-height: 1.4 }
+.rvw-foot p.bad { color: #b42318; font-weight: 600 }
+.rvw-foot p.run::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 9px; border-radius: 50%; background: #f5a623; box-shadow: 0 0 0 3px #f5a62333; vertical-align: 1px }
+.rvw-foot .bbtn { min-height: 40px; padding: 0 18px }
+.rvw-reject { min-height: 40px; padding: 0 16px; border: 0; border-radius: var(--rd-r); background: none; color: #c4262e; font: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer }
+.rvw-reject:hover { background: #fff1f0; color: #a51d24 }
+.rvw-reject:focus-visible { outline: 2px solid #c4262e; outline-offset: 1px }
+.rvw-reject:disabled { opacity: .55; cursor: default }
+@media (max-width: 900px) {
+  .rvw2-sec dl { grid-template-columns: repeat(2,minmax(0,1fr)) }
+}
+@media (max-width: 640px) {
+  .rvw2-hero { flex-wrap: wrap; gap: 12px; padding: 16px 14px }
+  .rvw2-who { flex-basis: calc(100% - 62px) }
+  .rvw2-ready { order: 3 }
+  .rvw2-card { padding: 16px 14px 2px }
+  .rvw2-sec dl { grid-template-columns: minmax(0,1fr); gap: 12px }
+  .rvw-foot { flex-wrap: wrap; padding: 10px }
+  .rvw-foot p:empty { display: none }
+  .rvw-foot p { flex: 1 1 100% }
+  .rvw-foot .bbtn, .rvw-reject { flex: 1; min-height: 42px }
+}
+
+/* ---------- The Onboarding list's questions: Switch to manual, Delete employee, a new link ---------- */
+.gen-modal.emp-ask { display: grid; gap: 14px; width: min(440px,100%); padding: 24px 26px 22px; color: var(--rd-ink) }
+.emp-ask-h { display: flex; align-items: center; gap: 12px }
+.emp-ask-h h3 { flex: 1; margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -.02em }
+.emp-ask-x { flex: none; display: grid; place-items: center; width: 34px; height: 34px; margin: -6px -8px -6px 0; border: 0; border-radius: var(--rd-r); background: none; color: var(--rd-ink); cursor: pointer }
+.emp-ask-x:hover { background: var(--rd-wash) }
+.emp-ask-x svg { color: inherit }
+.emp-ask p { margin: 0; color: var(--rd-ink); font-size: 14px; line-height: 1.55 }
+.emp-ask p b { font-weight: 700 }
+.emp-ask .edt-msg { margin: 0 }
+.emp-ask-foot { display: flex; justify-content: flex-end; gap: 10px; margin-top: 8px }
+.emp-ask-foot .bbtn { min-height: 40px; padding: 0 16px }
+.gen-modal.emp-ask.wide { width: min(600px,100%) }
+
+/* ---------- The Update page (2026-12-10): Xero's "Update employee details for Single Touch Payroll Phase 2" in the
+   self-onboarding invite's look. It is drawn with the invite's `.inv2*` rules; these are the few of its own. ---------- */
+.upd2-under { display: block }
+.inv2-choices[aria-invalid="true"] .inv2-choice { border-color: #c4262e }
+/* TFN, "OR", TFN exemption: the word sits level with the two boxes */
+.upd2-tfn { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items: start; gap: 14px }
+.upd2-or { display: grid; place-items: center; height: 40px; margin-top: 26px; color: var(--rd-muted); font-size: 12px; font-weight: 700; letter-spacing: .04em }
+/* the right card: the file as it will be */
+.upd2-who { display: flex; align-items: center; gap: 10px; padding-bottom: 11px; border-bottom: 1px solid var(--rd-line-soft) }
+.upd2-who .inv2-prev-av { width: 34px; height: 34px; font-size: 12px }
+.upd2-who > span:last-child { display: grid; min-width: 0; line-height: 1.35 }
+.upd2-who b { overflow-wrap: anywhere; font-size: 13.5px; font-weight: 600 }
+.upd2-who small { color: var(--rd-muted); font-size: 12px }
+.upd2 .inv2-prev li small { font-size: 11.5px }
+.upd2 .inv2-prev li b { overflow-wrap: anywhere; font-size: 13px }
+.upd2 .inv2-prev li b.upd2-none { color: var(--rd-muted); font-weight: 500 }
+.upd2-scale { align-items: flex-start }
+.upd2-scale > span { gap: 3px }
+.upd2-scale b { color: var(--rd-ink); font-size: 12.5px; font-weight: 600 }
+.upd2-scale span span { color: var(--rd-text) }
+@media (max-width: 640px) {
+  .upd2-tfn { grid-template-columns: minmax(0,1fr); gap: 4px }
+  .upd2-or { height: auto; margin: 6px 0 0 }
+}
+.edt-head-btns { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px }
+.edt-head-btns a.bbtn { text-decoration: none }
+
+/* ---- Update pay rates (/o/[id]/employees/pay-rates): Awards → Earnings → Review → "Rates updated" ---------
+   All of it is from the user's design images of 2026-12-10. The head is the invite's (.inv2-head) with the
+   steps in a pill at its end. Step 1's awards scroll inside their card, so the search and Next stay in view. */
+.appmain:has(.prt) { display: flex; flex-direction: column; min-height: calc(100vh - var(--topbar-h)); min-height: calc(100dvh - var(--topbar-h)) }
+.appmain:has(.prt) > .container { display: flex; flex: 1; flex-direction: column; padding-bottom: 0 }
+.appmain:has(.prt) > div > .container { padding-bottom: 0 } /* the loading outline, which is wrapped once more */
+.prt { display: flex; flex: 1; flex-direction: column; min-width: 0; color: var(--rd-ink) }
+.prt :is(.prt-dot, .inv2-tile, .prt-guide, .prt-out, .prt-sug h3, .prt-tile, .prt-alert-ic, .prt-alert-x, .prt-void-ic, .prt-sort, .prt-chip) svg { color: inherit }
+.inv2-head.prt-head { flex-wrap: wrap; align-items: center; gap: 12px 14px; padding: 6px 2px 14px }
+.prt-head .edt-top-text { flex: 1; min-width: 0 }
+.prt-head .edt-crumbs span[aria-current] { color: var(--rd-text) }
+.prt-steps { flex: none; display: flex; align-items: center; height: 42px; margin: 0; padding: 0 16px 0 12px; list-style: none; border: 1px solid var(--rd-line-soft); border-radius: 12px; background: #fff; box-shadow: 0 1px 2px #2e4b9a0d, 0 6px 16px #2e4b9a0a }
+.prt-steps li { display: flex; align-items: center; gap: 8px; color: var(--rd-muted); font-size: 13.5px; white-space: nowrap }
+.prt-steps li + li::before { content: ""; width: 36px; height: 1.5px; margin: 0 4px; border-radius: 1px; background: var(--rd-line) }
+.prt-steps li.done + li::before { background: #9bdcc2 }
+.prt-steps b { font-weight: 500 }
+.prt-steps li.on b { color: var(--rd-accent); font-weight: 600 }
+.prt-steps li.done b { color: var(--rd-ink); font-weight: 600 }
+.prt-dot { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border: 1.5px solid #c9d4ec; border-radius: 50%; background: #fff; color: var(--rd-muted); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums }
+.prt-steps li.on .prt-dot { border-color: var(--rd-accent); background: var(--rd-accent); color: #fff }
+.prt-steps li.done .prt-dot { border-color: #12a36d; background: #12a36d; color: #fff }
+.prt-dot svg { stroke-width: 3px }
+
+/* soft coloured tiles with initials: awards and people */
+.prt-av { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; object-fit: cover; font-size: 12px; font-weight: 600; letter-spacing: .02em }
+.prt-av.round { width: 26px; height: 26px; border-radius: 50%; font-size: 10px }
+.prt-av.t0 { background: #e3ecff; color: #1d4ed8 } .prt-av.t1 { background: #ece6ff; color: #5b2fc4 } .prt-av.t2 { background: #ffe6f1; color: #b3176b }
+.prt-av.t3 { background: #ddf6ef; color: #05705a } .prt-av.t4 { background: #fff0d9; color: #a45a00 } .prt-av.t5 { background: #dff3fd; color: #0a6399 }
+
+/* step 1: the awards, and the three cards beside them */
+.prt-cols { display: grid; flex: 1 0 auto; grid-template-columns: minmax(0,1fr) 332px; align-items: start; gap: 16px; min-height: 0; padding-bottom: 12px }
+.prt-find { display: flex; flex-direction: column; min-width: 0; padding: 20px 20px 8px }
+.prt-find-h { display: flex; align-items: flex-start; gap: 12px }
+.prt-find-h h3, .prt-intro h3 { margin: 0; color: var(--rd-ink); font-size: 17px; font-weight: 600; letter-spacing: -.015em; line-height: 1.3; outline: 0 }
+.prt-find-h p, .prt-intro p { max-width: 780px; margin: 3px 0 0; color: var(--rd-text); font-size: 13.5px; line-height: 1.5 }
+.dir-search.edt-find.prt-search { margin: 16px 0 0 }
+.dir-search.edt-find.prt-search input { height: 42px; border-radius: 12px }
+.dir-search.edt-find.prt-search > svg { top: 12px }
+.prt-letters { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px }
+.prt-letters button { min-width: 28px; height: 28px; padding: 0 6px; border: 1px solid var(--rd-line); border-radius: 8px; background: #fff; color: var(--rd-ink); font-size: 12.5px; font-weight: 600; cursor: pointer }
+.prt-letters button:hover { border-color: #a9bceb; background: var(--rd-wash) }
+.prt-letters button[aria-pressed="true"] { border-color: var(--rd-accent); background: var(--rd-tint); color: var(--rd-accent) }
+.prt-count { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: 14px; padding: 0 4px 10px; border-bottom: 1px solid var(--rd-line) }
+.prt-count p { margin: 0; color: var(--rd-ink); font-size: 13.5px; font-weight: 600 }
+.prt-count p span { color: var(--rd-muted); font-weight: 500 }
+.prt-count > span { overflow: hidden; color: var(--rd-muted); font-size: 12.5px; text-overflow: ellipsis; white-space: nowrap }
+/* `position`: the rows hold visually hidden words (`.sr`, absolute), which would otherwise sit outside the scrolling list and make the whole page scroll */
+.prt-list { position: relative; margin: 0; padding: 6px 0; list-style: none }
+.prt-award { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 10px; border-radius: var(--rd-r) }
+.prt-award:hover { background: var(--rd-wash) }
+.prt-award-text { flex: 1; display: grid; gap: 1px; min-width: 0; line-height: 1.35 }
+.prt-award-text a { justify-self: start; color: var(--rd-ink); font-size: 14px; font-weight: 600; text-decoration: none }
+.prt-award-text a:hover { color: var(--rd-accent); text-decoration: underline; text-underline-offset: 2px }
+.prt-award-text a svg { margin-left: 7px; vertical-align: -1px }
+.prt-award-text small { color: var(--rd-muted); font-size: 12.5px }
+.prt-guide { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 13px; border: 1px solid var(--rd-line); border-radius: 999px; background: #fff; color: var(--rd-accent); font-size: 13px; font-weight: 600; text-decoration: none; white-space: nowrap }
+.prt-guide:hover { border-color: #a9bceb; background: var(--rd-wash) }
+.prt-none, .prt-void { display: grid; justify-items: center; gap: 6px; padding: 44px 22px 48px; text-align: center }
+.prt-none b, .prt-void b { color: var(--rd-ink); font-size: 15.5px; font-weight: 600; overflow-wrap: anywhere }
+.prt-none p, .prt-void p { max-width: 450px; margin: 0 0 10px; color: var(--rd-text); font-size: 13.5px; line-height: 1.55 }
+.prt-void .bbtn { text-decoration: none }
+.prt-void.small { flex: 1; align-content: center; padding-block: 30px }
+/* nobody can be updated: the empty state fills the table, in its middle (user request 2026-12-10) */
+.prt-void.big { flex: 1; align-content: center; padding: 34px 22px 30px; background: radial-gradient(480px 240px at 50% 42%, #eef3ff 0, #eef3ff00 72%) }
+.prt-void.big .prt-void-ic { width: 60px; height: 60px; margin-bottom: 20px; border-radius: 19px; background: linear-gradient(180deg,#eef3ff,#dbe6ff); box-shadow: 0 0 0 10px #1730d80d, 0 0 0 24px #1730d807 }
+.prt-void.big > b { font-size: 18.5px; letter-spacing: -.015em }
+.prt-void.big > p { max-width: 480px; margin-bottom: 14px; font-size: 14px }
+.prt-void-who { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin-bottom: 16px }
+.prt-void-chip { display: inline-flex; align-items: center; gap: 9px; min-height: 40px; padding: 4px 8px 4px 7px; border: 1px solid var(--rd-line); border-radius: 999px; background: #fff; color: var(--rd-ink); font-size: 13.5px; font-weight: 600; text-decoration: none; box-shadow: 0 1px 2px #2e4b9a0d }
+.prt-void-chip:hover { border-color: #a9bceb; color: var(--rd-accent) }
+.prt-void-chip i { padding: 3px 9px; border-radius: 999px; background: #fff0d9; color: #8a4b00; font-size: 12px; font-style: normal; font-weight: 600 }
+.prt-void-more { color: var(--rd-muted); font-size: 13px }
+.prt-void.big .bbtn { min-height: 40px; padding: 0 18px }
+.prt-void.big .bbtn svg { width: 14px; height: 14px }
+.prt-void-hint { margin-top: 8px; color: var(--rd-muted); font-size: 12.5px; line-height: 1.5 }
+.prt-void-ic { display: grid; place-items: center; width: 46px; height: 46px; margin-bottom: 8px; border-radius: 12px; background: var(--rd-tint); color: var(--rd-accent) }
+.prt-side { display: grid; gap: 14px; min-width: 0 }
+.prt-sug, .prt-info { padding: 16px 18px 18px }
+.prt-sug h3, .prt-info h3 { display: flex; align-items: center; gap: 9px; margin: 0; font-size: 14px; font-weight: 600; letter-spacing: -.01em; line-height: 1.3 }
+.prt-sug h3 { color: var(--rd-accent); font-size: 13.5px }
+.prt-info h3 { color: var(--rd-ink) }
+.prt-sug-box { display: flex; align-items: center; gap: 11px; margin-top: 12px; padding: 11px 12px; border: 1px solid #cfdcf8; border-radius: 12px; background: var(--rd-wash) }
+.prt-sug-box > span:last-child { display: grid; gap: 1px; min-width: 0; line-height: 1.35 }
+.prt-sug-box b { color: var(--rd-ink); font-size: 14px; font-weight: 600 }
+.prt-sug-box small { color: var(--rd-muted); font-size: 12.5px }
+.prt-sug-av { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(180deg,#3d78ff,#1c56f5); color: #fff; font-size: 12px; font-weight: 700; letter-spacing: .02em }
+.prt-sug p, .prt-info p { margin: 12px 0 0; color: var(--rd-text); font-size: 13px; line-height: 1.55 }
+.prt-sug .bbtn { margin-top: 14px; min-height: 36px; padding: 0 14px; font-size: 13.5px; text-decoration: none }
+.prt-sug .bbtn svg { width: 13px; height: 13px }
+.prt-tile { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: var(--rd-tint); color: var(--rd-accent) }
+.prt-tile.green { background: #ddf6ef; color: #0a8a5c }
+.prt-info small { display: block; margin-top: 6px; color: var(--rd-muted); font-size: 12px }
+.prt-info small a { color: inherit; text-decoration: none }
+.prt-info small a:hover { color: var(--rd-accent); text-decoration: underline }
+.prt-out { display: inline-flex; align-items: center; gap: 6px; color: var(--rd-accent); font-size: 13.5px; font-weight: 600; text-decoration: none }
+.prt-out:hover { color: #0b1fa8; text-decoration: underline; text-underline-offset: 2px }
+.prt-info .prt-out { margin-top: 10px }
+
+/* step 2: who can't be updated, then the pay lines */
+.prt-alert { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 14px; padding: 14px 14px 14px 16px; border: 1px solid #f3bdb8; border-radius: var(--rd-r-lg); background: #fff3f2 }
+.prt-alert > div { flex: 1; min-width: 0 }
+.prt-alert-ic { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; background: #fddcd9; color: #c4262e }
+.prt-alert b { display: block; color: #8f1d14; font-size: 14px; font-weight: 600; line-height: 1.4 }
+.prt-alert p { margin: 2px 0 0; color: #6f2a24; font-size: 13.5px; line-height: 1.5 }
+.prt-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px }
+.prt-chip { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; padding: 2px 12px 2px 4px; border: 1px solid #ecd3d0; border-radius: 999px; background: #fff; color: var(--rd-ink); font-size: 13.5px; font-weight: 500; text-decoration: none }
+a.prt-chip:hover { border-color: #a9bceb; color: var(--rd-accent) }
+.prt-alert-x { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: 8px; background: none; color: #a8322a; cursor: pointer }
+.prt-alert-x:hover { background: #fddcd9 }
+/* the card reaches down to the foot bar and its table fills it (user request 2026-12-10: no empty room under it) */
+.prt-card { display: flex; flex: 1 0 auto; flex-direction: column; min-width: 0; margin-bottom: 12px; padding: 20px 20px 20px }
+.prt-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 16px }
+.prt-tools > b { margin-right: 2px; color: var(--rd-ink); font-size: 13.5px; font-weight: 600 }
+.prt-seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 11px; background: #eef2fb }
+.prt-seg button { height: 34px; padding: 0 14px; border: 0; border-radius: 8px; background: none; color: var(--rd-text); font-size: 13.5px; font-weight: 500; cursor: pointer }
+.prt-seg button:hover { color: var(--rd-ink) }
+.prt-seg button[aria-pressed="true"] { background: #fff; color: var(--rd-accent); font-weight: 600; box-shadow: 0 1px 2px #2e4b9a24 }
+.prt-by, .prt-in { position: relative; display: inline-flex; align-items: center }
+.prt-by i, .prt-in i { position: absolute; left: 12px; color: var(--rd-muted); font-size: 13.5px; font-style: normal; pointer-events: none }
+.prt-by input, .prt-in input { height: 40px; padding: 0 12px 0 26px; border: 1px solid var(--rd-line); border-radius: var(--rd-r); background: #fff; color: var(--rd-ink); font-size: 14px }
+.prt-by input { width: 136px }
+.prt-by.percent i { left: auto; right: 12px }
+.prt-by.percent input { padding: 0 28px 0 12px }
+.prt-in input { width: 112px; text-align: right }
+.prt-by input::placeholder, .prt-in input::placeholder { color: #9aa4c4; opacity: 1 }
+.prt-by input:focus, .prt-in input:focus, .prt-filter:focus { outline: 3px solid #1730d829; border-color: var(--rd-accent) }
+.prt-in input.invalid { border-color: #e2857c; background: #fff8f7 }
+.prt-tools .bbtn { min-height: 40px; padding: 0 16px }
+.prt-filter { width: 180px; height: 40px; margin-left: auto; padding: 0 34px 0 12px; border: 1px solid var(--rd-line); border-radius: var(--rd-r); background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2347507c' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center; color: var(--rd-ink); font: inherit; font-size: 13.5px; appearance: none; cursor: pointer }
+.prt-table { display: flex; flex: 1 0 auto; flex-direction: column; margin-top: 14px; border: 1px solid var(--rd-line); border-radius: 12px; overflow: hidden }
+.prt-row { position: relative; display: grid; grid-template-columns: 22px minmax(140px,1.4fr) minmax(0,1.2fr) minmax(0,1fr) minmax(168px,1.1fr) 104px 130px 92px; align-items: center; gap: 2px 16px; min-height: 56px; padding: 8px 16px; border-top: 1px solid var(--rd-line-soft); color: var(--rd-text); font-size: 13.5px }
+.prt-table.review .prt-row { grid-template-columns: minmax(150px,1.4fr) minmax(0,1.2fr) minmax(0,1fr) minmax(168px,1.1fr) 100px 100px 92px }
+.prt-row.head { min-height: 42px; padding-block: 0; border-top: 0; border-bottom: 1px solid var(--rd-line); background: #f6f8fd; color: var(--rd-ink); font-size: 12.5px; font-weight: 600 }
+.prt-row.head + .prt-row { border-top: 0 }
+.prt-row.picked { background: #f3f7ff }
+.prt-row .r { justify-self: end; text-align: right }
+.prt-tick { display: block; width: 16px; height: 16px; margin: 0; accent-color: var(--rd-accent); cursor: pointer }
+.prt-sort { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer }
+.prt-sort:hover { color: var(--rd-accent) }
+.prt-who { display: flex; align-items: center; gap: 10px; min-width: 0 }
+.prt-who b { overflow: hidden; color: var(--rd-ink); font-size: 14px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap }
+.prt-now { color: var(--rd-ink) }
+.prt-now small { display: block; color: var(--rd-muted); font-size: 12px }
+.prt-next { color: var(--rd-ink); font-weight: 600 }
+.prt-chg { color: var(--rd-muted) }
+.prt-chg i { display: inline-block; padding: 3px 9px; border-radius: 999px; background: #ddf6ef; color: #05705a; font-size: 12.5px; font-style: normal; font-weight: 600; white-space: nowrap }
+.prt-chg i.down { background: #fff0d9; color: #8a4b00 }
+.prt-chg i.same { background: #eef1f7; color: var(--rd-text) }
+.prt-cat { display: inline-block; max-width: 100%; padding: 3px 10px; overflow: hidden; border-radius: 999px; background: var(--rd-tint); color: var(--rd-accent); font-size: 12.5px; font-weight: 600; text-overflow: ellipsis; vertical-align: middle; white-space: nowrap }
+.prt-unset { color: var(--rd-muted); font-style: normal }
+.prt-err { grid-column: 1 / -1; justify-self: end; padding-bottom: 2px; text-align: right }
+.prt-msg { margin: 14px 0 0 }
+
+/* step 3, "Confirm rate changes": the blue and amber bars over the table, and the table's closing line */
+.prt-bar { display: flex; align-items: center; gap: 11px; margin-top: 14px; padding: 10px 14px; border: 1px solid #cfdcf8; border-radius: 12px; background: var(--rd-wash); color: #2a3a8c; font-size: 13.5px; line-height: 1.5 }
+.prt-bar + .prt-bar { margin-top: 10px }
+.prt-bar > svg { flex: none; color: var(--rd-accent) }
+.prt-bar p { flex: 1; min-width: 0; margin: 0 }
+.prt-bar.warn { border-color: #f1d49b; background: #fff8ea; color: #6b4400 }
+.prt-bar.warn > svg { color: #b86e00 }
+.prt-bar.warn b { color: #553500; font-weight: 600 }
+.prt-bar button { flex: none; height: 32px; padding: 0 13px; border: 1px solid #e3bd72; border-radius: 9px; background: #fff; color: #7a4a00; font: inherit; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer }
+.prt-bar button:hover { background: #fff1d6 }
+.prt-table.review .prt-now { color: var(--rd-muted) }
+.prt-tfoot { margin: auto 0 0; padding: 11px 16px; border-top: 1px solid var(--rd-line); background: #f6f8fd; color: var(--rd-text); font-size: 13px }
+.prt-tfoot b { color: var(--rd-ink); font-weight: 600 }
+
+/* "Rates updated": one card in the middle of the room under the head, with the lines as they were confirmed */
+.prt:has(.prt-done) { padding-bottom: 24px }
+.prt-done { align-self: center; display: flex; flex-direction: column; align-items: center; width: min(100%,540px); margin: auto 0; padding: 40px 32px 30px; text-align: center }
+.prt-done-ok { flex: none; display: grid; place-items: center; width: 62px; height: 62px; border-radius: 50%; background: linear-gradient(180deg,#25bd83,#0c9561); color: #fff; box-shadow: 0 0 0 9px #12a36d1f, 0 8px 18px #12a36d38; animation: imp-pop .5s cubic-bezier(.2,1.4,.4,1) both }
+.prt-done-ok path { stroke-dasharray: 1; animation: imp-draw .34s .28s ease-out backwards }
+.prt-done h3 { margin: 26px 0 0; color: var(--rd-ink); font-size: 22px; font-weight: 600; letter-spacing: -.02em; outline: 0 }
+.prt-done > p { max-width: 410px; margin: 7px 0 0; color: var(--rd-text); font-size: 14px; line-height: 1.55 }
+.prt-done-list { align-self: stretch; max-height: 262px; margin: 22px 0 0; padding: 0; overflow-y: auto; list-style: none; border: 1px solid var(--rd-line); border-radius: 12px; background: #f8faff; text-align: left; scrollbar-width: thin }
+.prt-done-list li { display: flex; align-items: center; gap: 11px; padding: 11px 14px }
+.prt-done-list li + li { border-top: 1px solid var(--rd-line-soft) }
+.prt-done-list .prt-av { border-radius: 50% }
+.prt-done-who { flex: 1; display: grid; gap: 1px; min-width: 0; line-height: 1.35 }
+.prt-done-who b { overflow: hidden; color: var(--rd-ink); font-size: 14px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap }
+.prt-done-amt { flex: none; display: grid; justify-items: end; gap: 1px; line-height: 1.35 }
+.prt-done-amt b { color: var(--rd-ink); font-size: 14.5px; font-weight: 600 }
+.prt-done-who small, .prt-done-amt small { color: var(--rd-muted); font-size: 12.5px }
+.prt-done-foot { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 24px }
+.prt-done-foot .bbtn { min-height: 40px; padding: 0 18px; text-decoration: none }
+@media (prefers-reduced-motion: reduce) { .prt-done-ok, .prt-done-ok path { animation: none } }
+
+/* the foot bar: who it is for (step 1) or Back, a line, then the main button */
+.prt-foot { position: sticky; z-index: 6; bottom: calc(12px + env(safe-area-inset-bottom,0px)); display: flex; align-items: center; gap: 10px; margin-top: auto; margin-bottom: calc(12px + env(safe-area-inset-bottom,0px)); padding: 10px 12px; box-shadow: 0 1px 2px #2e4b9a0d, 0 -4px 18px #2e4b9a14 }
+.prt-foot .bbtn { min-height: 40px; padding: 0 18px; text-decoration: none }
+.prt-foot .bbtn.primary { min-width: 104px }
+.prt-foot .bbtn svg { width: 17px; height: 17px }
+.prt-foot p { flex: 1; min-width: 0; margin: 0 6px; color: var(--rd-muted); font-size: 13.5px; line-height: 1.4; text-align: right }
+.prt-foot p.bad { color: #b42318; font-weight: 600 }
+.prt-for { flex: 1; display: flex; align-items: center; gap: 11px; min-width: 0; padding-left: 4px }
+.prt-for > span:last-child { display: grid; min-width: 0; line-height: 1.3 }
+.prt-for small { color: var(--rd-muted); font-size: 12px }
+.prt-for b { overflow: hidden; color: var(--rd-ink); font-size: 14px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap }
+.prt-faces { flex: none; display: flex }
+.prt-faces .prt-av + .prt-av { margin-left: -9px; box-shadow: 0 0 0 2px #fff }
+.bbtn[aria-disabled="true"] { opacity: .55; cursor: default }
+.bbtn[aria-disabled="true"]:hover { border-color: var(--rd-line); background: #fff }
+
+/* a window tall and wide enough: the awards scroll inside their card, under the search (a phone scrolls the page) */
+@media (min-height: 640px) and (min-width: 1001px) {
+  .prt:has(.prt-cols) { flex: none; height: calc(100dvh - var(--topbar-h) - var(--head-h) - 36px) }
+  .prt-cols { flex: 1 1 0; align-items: stretch }
+  .prt-find { min-height: 0 }
+  .prt-list { flex: 1 1 0; min-height: 160px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-gutter: stable }
+  .prt-side { align-content: start; overflow-y: auto; scrollbar-width: none }
+}
+/* narrower: each pay line is a block, its figures in two columns with their column's name over them */
+@media (max-width: 1360px) {
+  .prt-row { grid-template-columns: 22px minmax(0,1fr) minmax(0,1fr); gap: 10px 16px; padding: 14px 16px }
+  .prt-table.review .prt-row { grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 10px 16px; padding: 14px 16px }
+  .prt-row.head, .prt-table.review .prt-row.head { padding-block: 0 }
+  .prt-row.head > span:nth-child(n+3), .prt-table.review .prt-row.head > span:nth-child(n+2) { display: none }
+  .prt-row:not(.head) > .prt-who { grid-column: 2 / -1 }
+  .prt-table.review .prt-row:not(.head) > .prt-who { grid-column: 1 / -1 }
+  .prt-row:not(.head) > :is(:nth-child(3), :nth-child(5), :nth-child(7)) { grid-column: 2 }
+  .prt-row:not(.head) > :is(:nth-child(4), :nth-child(6), :nth-child(8)) { grid-column: 3 }
+  .prt-table.review .prt-row:not(.head) > span:not(.prt-who) { grid-column: auto }
+  .prt-row:not(.head) > .r { justify-self: start; text-align: left }
+  .prt-row:not(.head) > [data-label]::before { content: attr(data-label); display: block; margin-bottom: 1px; color: var(--rd-muted); font-family: var(--font-jakarta), system-ui, sans-serif; font-size: 12px; font-weight: 500 }
+  .prt-now small { display: inline; margin-left: 5px }
+  .prt-row:not(.head) > .prt-err { grid-column: 2 / -1; justify-self: start; text-align: left }
+}
+@media (max-width: 1000px) {
+  .prt-cols { grid-template-columns: minmax(0,1fr) }
+  .prt-filter { margin-left: 0 }
+}
+@media (max-width: 640px) {
+  .prt-steps { width: 100%; justify-content: center; padding: 0 10px }
+  .prt-steps li + li::before { width: 18px }
+  .prt-find, .prt-card { padding: 16px 14px 14px }
+  .prt-find { padding-bottom: 6px }
+  .prt-award { flex-wrap: wrap; align-items: flex-start; padding: 10px 4px }
+  .prt-award-text { flex: 1 1 calc(100% - 50px) }
+  .prt-guide { margin: 0 0 0 46px }
+  .prt-row, .prt-table.review .prt-row { padding: 12px }
+  .prt-in input { width: 132px }
+  .prt-tools > b { flex-basis: 100% }
+  .prt-seg { flex: 1 1 100% }
+  .prt-seg button { flex: 1 }
+  .prt-by { flex: 1; min-width: 0 }
+  .prt-by input { width: 100% }
+  .prt-filter { flex: 1 1 100%; width: auto }
+  .prt-alert { padding: 12px }
+  .prt-bar { flex-wrap: wrap; align-items: flex-start }
+  .prt-bar p { flex-basis: calc(100% - 30px) }
+  .prt-bar button { margin-left: 29px }
+  .prt-done { padding: 30px 16px 18px }
+  .prt-done-foot { align-self: stretch }
+  .prt-done-foot .bbtn { flex: 1 1 100% }
+  .prt-foot p { display: none }
+  .prt-foot { gap: 8px }
+  .prt-foot .bbtn { flex: 1; padding: 0 10px }
+  .prt-foot .bbtn:not(.primary):not(:only-of-type) { flex: 0 0 auto; padding: 0 16px } /* Back keeps its own width, so "Confirm and apply changes" fits */
+  .prt-cat { border-radius: 10px; line-height: 1.3; white-space: normal }
+  .prt-for { flex: 1 1 100% }
+  .prt-foot:has(.prt-for) { flex-wrap: wrap }
+}

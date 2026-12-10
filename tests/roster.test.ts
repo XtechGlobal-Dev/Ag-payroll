@@ -6,12 +6,19 @@ import { describe, it } from "node:test";
 import {
   addEmployeeToState,
   applyPayRates,
+  changedPayRate,
   checkNewEmployee,
   checkPayRates,
   compute,
   defaultState,
+  EARNINGS_CATEGORY,
+  earningsNameOf,
   emptyState,
   payCycleOf,
+  payRateChange,
+  payRatesCsv,
+  payRateText,
+  readPayRate,
   rosterOf,
   setEmployeeActive,
   setEmployeesActive,
@@ -293,6 +300,105 @@ describe("Update pay rates", () => {
     assert.match(high.fieldErrors.rate_E002[0], /too high/);
   });
 
+  // the Update pay rates page checks each box with this before its Review step
+  it("reads one typed rate the way the saved form does", () => {
+    assert.deepEqual(readPayRate("salary", "$65,000.40"), { rate: 65000 });
+    assert.deepEqual(readPayRate("hourly", " 34.50 "), { rate: 34.5 });
+    assert.deepEqual(readPayRate("hourly", ""), { rate: null });
+    assert.deepEqual(readPayRate("salary", undefined), { rate: null });
+    assert.match(readPayRate("hourly", "34.555").error ?? "", /two decimal places/);
+    assert.match(readPayRate("hourly", "1,234.56").error ?? "", /too high/);
+    assert.match(readPayRate("hourly", "abc").error ?? "", /hourly rate in dollars/);
+    assert.match(readPayRate("salary", "0").error ?? "", /annual salary in dollars/);
+    assert.equal(readPayRate("hourly", "-5").rate, null);
+    // a salary can be over 1,000 and is rounded to whole dollars, as before
+    assert.deepEqual(readPayRate("salary", "65000.456"), { rate: 65000 });
+  });
+
+  it("moves a rate by an amount or a percentage, in whole cents (a salary in whole dollars)", () => {
+    assert.equal(changedPayRate("hourly", 30, "amount", "1.50"), 31.5);
+    assert.equal(changedPayRate("hourly", 30, "amount", "$1.5"), 31.5);
+    assert.equal(changedPayRate("hourly", 30, "amount", "-1"), 29);
+    // 3,000 cents × 1.0475 = 3,142.5 cents: the half goes up
+    assert.equal(changedPayRate("hourly", 30, "percent", "4.75"), 31.43);
+    assert.equal(changedPayRate("hourly", 33.19, "percent", "4.75%"), 34.77);
+    assert.equal(changedPayRate("hourly", 30, "percent", "-10"), 27);
+    // 63,232 × 1.0475 = 66,235.52
+    assert.equal(changedPayRate("salary", 63232, "percent", "4.75"), 66236);
+    assert.equal(changedPayRate("salary", 63232, "amount", "1,768"), 65000);
+    assert.equal(changedPayRate("salary", 63232, "amount", "0.40"), 63232);
+  });
+
+  it("gives no new rate for a change that isn't a figure, is zero, or leaves nothing", () => {
+    for (const typed of ["", "abc", "0", "0.00", "1.2.3", undefined]) assert.equal(changedPayRate("hourly", 30, "amount", typed), null);
+    assert.equal(changedPayRate("hourly", 30, "amount", "-30"), null);
+    assert.equal(changedPayRate("hourly", 30, "percent", "-100"), null);
+    assert.equal(changedPayRate("salary", 50000, "amount", "-60000"), null);
+  });
+
+  it("writes a rate in the list's words", () => {
+    assert.equal(payRateText("salary", 63232), "$63,232 a year");
+    assert.equal(payRateText("hourly", 30), "$30.00 an hour");
+  });
+
+  it("names an employee's one pay line", () => {
+    assert.equal(earningsNameOf("hourly"), "Ordinary Hours");
+    assert.equal(earningsNameOf("salary"), "Salary");
+    assert.equal(EARNINGS_CATEGORY, "Ordinary time earnings");
+  });
+
+  it("says how far a new rate is from the current one, to two decimal places", () => {
+    assert.equal(payRateChange(30, 30), "0.00%");
+    assert.equal(payRateChange(30, 31.43), "+4.77%");
+    assert.equal(payRateChange(30, 31.5), "+5.00%");
+    assert.equal(payRateChange(30, 27), "−10.00%");
+    assert.equal(payRateChange(63232, 66236), "+4.75%");
+    assert.equal(payRateChange(30, 60), "+100.00%");
+    // a rate that did change never reads as "0.00%"
+    assert.equal(payRateChange(250000, 250001), "+<0.01%");
+    assert.equal(payRateChange(250000, 249999), "−<0.01%");
+    // no rate to measure from (it can't happen on the page, which lists only people with a rate)
+    assert.equal(payRateChange(0, 30), "0.00%");
+  });
+
+  it("writes the confirmed pay lines as a CSV summary", () => {
+    const csv = payRatesCsv([
+      { name: "Ava Chen", cls: "Retail Employee Level 1", basis: "hourly", from: 30, to: 31.43 },
+      { name: "Ben O'Neil", cls: "", basis: "salary", from: 63232, to: 60000 },
+      { name: "Cy Lee", cls: "Clerk, Level 2", basis: "hourly", from: 28.5, to: 28.5 },
+    ]);
+    assert.deepEqual(csv.split("\r\n"), [
+      "Employee,Classification,Earnings name,Earnings category,Rate type,Previous rate,New rate,Change,Change %",
+      "Ava Chen,Retail Employee Level 1,Ordinary Hours,Ordinary time earnings,Hourly rate,30.00,31.43,1.43,4.77",
+      "Ben O'Neil,,Salary,Ordinary time earnings,Annual salary,63232,60000,-3232,-5.11",
+      'Cy Lee,"Clerk, Level 2",Ordinary Hours,Ordinary time earnings,Hourly rate,28.50,28.50,0.00,0.00',
+      "",
+    ]);
+    assert.equal(payRatesCsv([]), "Employee,Classification,Earnings name,Earnings category,Rate type,Previous rate,New rate,Change,Change %\r\n");
+  });
+
+  it("keeps a name from being read as a formula in the summary, and quotes what needs it", () => {
+    const [, formula, quoted, tiny] = payRatesCsv([
+      { name: "=HYPERLINK(1)", cls: "+61 team", basis: "hourly", from: 30, to: 31 },
+      { name: 'Jo "JJ" Ray', cls: "@home", basis: "hourly", from: 30, to: 31 },
+      { name: "Di Wu", cls: "-", basis: "salary", from: 250000, to: 249999 },
+    ]).split("\r\n");
+    assert.ok(formula.startsWith("'=HYPERLINK(1),'+61 team,"));
+    assert.ok(quoted.startsWith(`"Jo ""JJ"" Ray",'@home,`));
+    // the figures keep their minus; a fall too small for two places is "0.00", not "-0.00"
+    assert.ok(tiny.endsWith(",250000,249999,-1,0.00"));
+    assert.ok(tiny.startsWith("Di Wu,'-,"));
+  });
+
+  it("saves nothing for a rate confirmed as it is, so the page can confirm a line with no change", () => {
+    const state = defaultState();
+    const e = state.emps.find((x) => x.basis === "hourly")!;
+    const checked = checkPayRates(state, { [e.id]: e.hourly.toFixed(2) });
+    assert.ok(checked.ok);
+    assert.deepEqual(Object.keys(checked.rates), [e.id]);
+    assert.deepEqual(applyPayRates(state, checked.rates), []);
+  });
+
   it("refuses a third decimal place on the Add and Update form's hourly rate too", () => {
     const form = (hourly: string) => checkNewEmployee({ name: "Sam Lee", type: "ft", basis: "hourly", hourly });
     const fine = form("28.500");
@@ -325,7 +431,7 @@ describe("Update pay rates", () => {
 describe("the Action required pill", async () => {
   const { TODO_PILL, todoNote } = await import("../server/payroll");
   it("is one pill, whose note says everything the file is missing", () => {
-    assert.equal(TODO_PILL, "Update details");
+    assert.equal(TODO_PILL, "Update details for STP2");
     assert.equal(todoNote([]), "");
     assert.equal(todoNote(["pay"]), "Needs a pay rate");
     assert.equal(todoNote(["tfn", "fund"]), "Needs a TFN and a super fund");

@@ -319,6 +319,161 @@ export function NewEmployeeSkeleton() {
   );
 }
 
+/** An invite's Review: the business header, the title, the card about the person, the groups' cards and the foot bar. */
+export function ReviewSkeleton() {
+  const card = (w: number, rows: number) => (
+    <div className="edt-card rvw2-card">
+      <div className="rvw2-card-h">
+        <Bar w={38} h={38} r={10} />
+        <span className="sk-stack">
+          <Bar w={w} h={15} />
+          <Bar w={w + 110} h={11} />
+        </span>
+      </div>
+      <div className="rvw2-sec">
+        <dl>
+          {Array.from({ length: rows }, (_, i) => (
+            <span className="sk-stack" key={i}>
+              <Bar w={90} h={11} />
+              <Bar w={i % 2 ? "48%" : "62%"} h={15} />
+            </span>
+          ))}
+        </dl>
+      </div>
+    </div>
+  );
+  return (
+    <div aria-hidden="true">
+      <div className="page-header biz">
+        <div className="page-header-inner px">
+          <span className="bh">
+            <Bar w={32} h={32} r={16} />
+            <Bar w={32} h={32} r={16} />
+            <Bar w="min(420px,60vw)" h={16} />
+          </span>
+        </div>
+      </div>
+      <div className="container px flush">
+        <div className="rvw rvw2">
+          <div className="inv2-head">
+            <Bar w={40} h={40} r={10} />
+            <span className="sk-stack">
+              <Bar w={150} h={12} />
+              <Bar w="min(400px,60vw)" h={24} />
+            </span>
+          </div>
+          <div className="rvw2-cols">
+            <div className="rvw2-main">
+              <div className="edt-card rvw2-hero">
+                <Bar w={50} h={50} r={13} />
+                <span className="sk-stack rvw2-who">
+                  <Bar w={170} h={18} />
+                  <Bar w="min(460px,90%)" h={12} />
+                  <Bar w="min(330px,70%)" h={22} r={11} />
+                </span>
+                <Bar w={130} h={28} r={14} />
+              </div>
+              {card(170, 6)}
+              {card(130, 6)}
+            </div>
+            <div className="edt-card rvw2-next">
+              <span className="sk-stack">
+                <Bar w={110} h={16} />
+                <Bar w="100%" h={11} />
+                <Bar w="70%" h={11} />
+                <Bar w="80%" h={13} />
+                <Bar w="100%" h={40} r={10} />
+                <Bar w="100%" h={40} r={10} />
+                <Bar w="60%" h={13} />
+                <Bar w="100%" h={120} r={10} />
+              </span>
+            </div>
+          </div>
+          <div className="edt-card rvw-foot">
+            <p />
+            <Bar w={130} h={16} />
+            <Bar w={150} h={40} r={10} />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** The Update page (the invite's layout): the business header, the title, the two cards, the summary card and the foot bar. */
+export function UpdateSkeleton() {
+  const field = (
+    <span className="sk-stack">
+      <Bar w={90} h={12} />
+      <Bar w="100%" h={40} r={10} />
+    </span>
+  );
+  const cardHead = (w: number) => (
+    <div className="inv2-card-h">
+      <Bar w={38} h={38} r={10} />
+      <span className="sk-stack">
+        <Bar w={w} h={15} />
+        <Bar w={w + 80} h={11} />
+      </span>
+    </div>
+  );
+  return (
+    <div aria-hidden="true">
+      <div className="page-header biz">
+        <div className="page-header-inner px">
+          <span className="bh">
+            <Bar w={32} h={32} r={16} />
+            <Bar w={32} h={32} r={16} />
+            <Bar w="min(420px,60vw)" h={16} />
+          </span>
+        </div>
+      </div>
+      <div className="container px flush">
+        <div className="inv2 upd2">
+          <div className="inv2-head">
+            <Bar w={40} h={40} r={10} />
+            <span className="sk-stack">
+              <Bar w={190} h={12} />
+              <Bar w="min(300px,60vw)" h={24} />
+              <Bar w="min(420px,55vw)" h={13} />
+            </span>
+          </div>
+          <div className="inv2-cols">
+            <div className="inv2-main">
+              <div className="edt-card inv2-card">
+                {cardHead(150)}
+                <div className="inv2-choices">
+                  <Bar w="100%" h={66} r={12} />
+                  <Bar w="100%" h={66} r={12} />
+                </div>
+                <div className="inv2-income">{field}</div>
+              </div>
+              <div className="edt-card inv2-card">
+                {cardHead(90)}
+                <div className="inv2-choices">
+                  {field}
+                  {field}
+                </div>
+                <div className="inv2-income">{field}</div>
+              </div>
+            </div>
+            <div className="edt-card inv2-how">
+              <span className="sk-stack">
+                <Bar w="70%" h={15} />
+                <Bar w="100%" h={11} />
+                <Bar w="60%" h={11} />
+              </span>
+              <div className="inv2-frame">
+                <Bar w="100%" h={290} r={10} />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /** Import employees: the business header, the title card with the three steps, and the upload card's two panels. */
 export function ImportSkeleton() {
   return (
@@ -364,15 +519,8 @@ export function ImportSkeleton() {
   );
 }
 
-/** The self-onboarding invite: the business header, then one card with the title and the form's sections. */
-export function InviteSkeleton() {
-  const fields = (n: number) =>
-    Array.from({ length: n }, (_, i) => (
-      <span className="sk-stack" key={i}>
-        <Bar w={90} h={12} />
-        <Bar w="100%" h={40} r={10} />
-      </span>
-    ));
+/** Update pay rates: the business header, the title with the steps pill, the awards beside three cards, the foot bar. */
+export function PayRatesSkeleton() {
   return (
     <div aria-hidden="true">
       <div className="page-header biz">
@@ -385,26 +533,139 @@ export function InviteSkeleton() {
         </div>
       </div>
       <div className="container px flush">
-        <div className="edt">
-          <div className="edt-card">
-            <div className="edt-top">
-              <Bar w={40} h={40} r={10} />
-              <span className="sk-stack">
-                <Bar w={150} h={12} />
-                <Bar w="min(330px,50vw)" h={22} />
-              </span>
-            </div>
-            <div className="edt-sec">
-              <Bar w={140} h={15} />
-              <div className="edt-fields">
-                <Bar w="100%" h={74} r={10} />
-                <Bar w="100%" h={74} r={10} />
-                {fields(4)}
+        <div className="prt">
+          <div className="inv2-head prt-head">
+            <Bar w={40} h={40} r={10} />
+            <span className="sk-stack edt-top-text">
+              <Bar w={170} h={12} />
+              <Bar w={230} h={24} />
+            </span>
+            <Bar w="min(390px,100%)" h={42} r={12} />
+          </div>
+          <div className="prt-cols">
+            <div className="edt-card prt-find">
+              <div className="prt-find-h">
+                <Bar w={38} h={38} r={10} />
+                <span className="sk-stack">
+                  <Bar w={160} h={17} />
+                  <Bar w="min(620px,60vw)" h={12} />
+                </span>
+              </div>
+              <div className="dir-search edt-find prt-search">
+                <Bar w="100%" h={42} r={12} />
+              </div>
+              <div className="prt-letters">
+                <Bar w="min(620px,100%)" h={28} r={8} />
+              </div>
+              <div className="prt-count">
+                <Bar w={90} h={13} />
+              </div>
+              <div className="prt-list">
+                {[0, 1, 2, 3, 4, 5, 6].map((i) => (
+                  <div key={i} className="prt-award">
+                    <Bar w={34} h={34} r={9} />
+                    <span className="prt-award-text">
+                      <Bar w={`min(${240 + (i % 3) * 70}px,50vw)`} h={13} />
+                      <Bar w={70} h={11} />
+                    </span>
+                    <Bar w={98} h={32} r={16} />
+                  </div>
+                ))}
               </div>
             </div>
-            <div className="edt-sec">
-              <Bar w={180} h={15} />
-              <div className="edt-fields">{fields(4)}</div>
+            <div className="prt-side">
+              {[150, 110, 96].map((h) => (
+                <div key={h} className="edt-card prt-info">
+                  <span className="sk-stack">
+                    <Bar w={180} h={14} />
+                    <Bar w="100%" h={h - 60} r={10} />
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="edt-card prt-foot">
+            <span className="prt-for">
+              <Bar w={34} h={34} r={9} />
+              <span className="sk-stack">
+                <Bar w={120} h={11} />
+                <Bar w={150} h={13} />
+              </span>
+            </span>
+            <Bar w={84} h={40} r={10} />
+            <Bar w={104} h={40} r={10} />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** The self-onboarding invite: the business header, then one card with the title and the form's sections. */
+export function InviteSkeleton() {
+  const fields = (n: number) =>
+    Array.from({ length: n }, (_, i) => (
+      <span className="sk-stack" key={i}>
+        <Bar w={90} h={12} />
+        <Bar w="100%" h={40} r={10} />
+      </span>
+    ));
+  const cardHead = (w: number) => (
+    <div className="inv2-card-h">
+      <Bar w={38} h={38} r={10} />
+      <span className="sk-stack">
+        <Bar w={w} h={15} />
+        <Bar w={w + 60} h={11} />
+      </span>
+    </div>
+  );
+  return (
+    <div aria-hidden="true">
+      <div className="page-header biz">
+        <div className="page-header-inner px">
+          <span className="bh">
+            <Bar w={32} h={32} r={16} />
+            <Bar w={32} h={32} r={16} />
+            <Bar w="min(420px,60vw)" h={16} />
+          </span>
+        </div>
+      </div>
+      <div className="container px flush">
+        <div className="inv2">
+          <div className="inv2-head">
+            <Bar w={40} h={40} r={10} />
+            <span className="sk-stack">
+              <Bar w={150} h={12} />
+              <Bar w="min(380px,60vw)" h={24} />
+              <Bar w="min(330px,50vw)" h={13} />
+            </span>
+          </div>
+          <div className="inv2-cols">
+            <div className="inv2-main">
+              <div className="edt-card inv2-card">
+                {cardHead(140)}
+                <div className="inv2-choices">
+                  <Bar w="100%" h={66} r={12} />
+                  <Bar w="100%" h={66} r={12} />
+                </div>
+                <div className="inv2-income">{fields(1)}</div>
+                <div className="inv2-grid">{fields(4)}</div>
+              </div>
+              <div className="edt-card inv2-card">
+                {cardHead(190)}
+                <div className="inv2-grid first">{fields(4)}</div>
+              </div>
+            </div>
+            <div className="edt-card inv2-how">
+              <span className="sk-stack">
+                <Bar w="80%" h={15} />
+                <Bar w="100%" h={11} />
+                <Bar w="92%" h={11} />
+                <Bar w="60%" h={11} />
+              </span>
+              <div className="inv2-frame">
+                <Bar w="100%" h={300} r={10} />
+              </div>
             </div>
           </div>
         </div>
@@ -429,19 +690,22 @@ export function OnboardSkeleton() {
       </p>
       <div className="ob-main" aria-hidden="true">
         <div className="ob-col">
-          <span className="sk-stack">
-            <Bar w="min(260px,70%)" h={24} />
-            <Bar w="min(460px,95%)" h={13} />
+          <span className="sk-stack" style={{ paddingTop: 6 }}>
+            <Bar w="min(300px,75%)" h={30} />
+            <Bar w="min(480px,95%)" h={14} />
           </span>
-          <div className="ob-card ob-overview" style={{ marginTop: 24 }}>
+          <div className="ob-card ob-overview" style={{ marginTop: 30 }}>
             <span className="sk-stack">
-              <Bar w={110} h={16} />
-              <Bar w={90} h={12} />
+              <Bar w={110} h={17} />
+              <Bar w={100} h={12} />
             </span>
             {Array.from({ length: 5 }, (_, i) => (
-              <span className="sk-row" key={i} style={{ padding: "14px 10px" }}>
-                <Bar w={22} h={22} r={11} />
-                <Bar w="min(220px,60%)" h={14} />
+              <span className="sk-row" key={i} style={{ gap: 14, minHeight: 64, marginTop: i ? 6 : 14, padding: "0 10px", borderTop: 0 }}>
+                <Bar w={38} h={38} r={9} />
+                <span className="sk-stack">
+                  <Bar w={150} h={14} />
+                  <Bar w="min(280px,60vw)" h={11} />
+                </span>
               </span>
             ))}
           </div>

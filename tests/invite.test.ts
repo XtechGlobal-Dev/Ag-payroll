@@ -3,7 +3,7 @@
  */
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { addInviteToState, addPersonToState, checkInvite, checkPersonal, cleanInvites, emptyState, findInvite, INCOME_TYPES, incomeLabel, inviteFormOf, invitesOf, markInviteEmailed, removeInviteFromState, upgradeState, type InviteInput } from "../server/payroll";
+import { addInviteToState, addPersonToState, checkInvite, checkPersonal, cleanInvites, emptyState, findInvite, INCOME_TYPES, incomeLabel, inviteFormOf, invitesOf, markInviteEmailed, removeInviteFromState, switchInviteToManual, upgradeState, type InviteInput } from "../server/payroll";
 
 const TODAY = "2026-12-09";
 const good = { payee: "employee", income: "SAW", first: " Odette ", last: "Garrison", email: "og@example.com", due: "2026-12-20" };
@@ -133,19 +133,41 @@ describe("invites kept on the business's document", () => {
     assert.equal(s.invites?.length, 1);
   });
 
-  it("lists them A to Z, waiting for details until the due date has passed", () => {
+  it("lists them A to Z: invite sent, then in progress once they open their link (the due date changes nothing)", () => {
     const s = emptyState();
     addInviteToState(s, input(), by("a1"));
     addInviteToState(s, input({ first: "Anika", last: "Rao", email: "anika@example.com", due: "2026-12-10" }), by("a2"));
     assert.deepEqual(
-      invitesOf(s, "2026-12-10").map((r) => [r.name, r.sentOn, r.due, r.status]),
+      invitesOf(s).map((r) => [r.name, r.sentOn, r.due, r.status]),
       [
-        ["Anika Rao", TODAY, "2026-12-10", "waiting"],
-        ["Rohan Sharma", TODAY, "2026-12-25", "waiting"],
+        ["Anika Rao", TODAY, "2026-12-10", "sent"],
+        ["Rohan Sharma", TODAY, "2026-12-25", "sent"],
       ],
     );
-    assert.deepEqual(invitesOf(s, "2026-12-11").map((r) => r.status), ["overdue", "waiting"]);
-    assert.deepEqual(invitesOf(emptyState(), TODAY), []);
+    // they set their password on the link, or saved a step: in progress
+    findInvite(s, "a2")!.account = { hash: "aa.bb", phone: "0400 000 000", at: TODAY };
+    findInvite(s, "a1")!.draft = { values: { first: "Rohan" }, done: [] };
+    assert.deepEqual(invitesOf(s).map((r) => r.status), ["progress", "progress"]);
+    assert.deepEqual(invitesOf(emptyState()), []);
+  });
+
+  it("switch to manual: the invite is cancelled and the person goes on file from its name and email", () => {
+    const s = emptyState();
+    addInviteToState(s, input(), by("a1"));
+    findInvite(s, "a1")!.draft = { values: { addr1: "1 Sydney Ave" }, done: ["personal"] };
+    assert.ok(!switchInviteToManual(s, "zz", TODAY).ok);
+    const moved = switchInviteToManual(s, "a1", TODAY);
+    assert.ok(moved.ok);
+    assert.equal(moved.employee.name, "Rohan Sharma");
+    assert.equal(moved.employee.email, "rohan@example.com");
+    // nothing they had typed comes along: the firm enters it by hand
+    assert.equal(moved.employee.personal?.addr1, "");
+    assert.equal(moved.employee.tfn, "");
+    assert.equal(s.emps.length, 1);
+    assert.equal(s.invites, undefined);
+    // gone, so a second press changes nothing
+    assert.ok(!switchInviteToManual(s, "a1", TODAY).ok);
+    assert.equal(s.emps.length, 1);
   });
 
   it("takes an invite off the list, and leaves no empty list behind", () => {
