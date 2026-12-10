@@ -8,6 +8,7 @@ import { DatePicker } from "@/components/ui/DatePicker";
 import { InviteLink } from "@/components/employees/InviteLink";
 import { ARROW_LEFT, Svg } from "@/components/employees/PersonalFields";
 import { Duo, type DuoName } from "@/components/ui/duo-icons";
+import { InfoMark, Tip } from "@/components/ui/Tip";
 import { EMPTY_FORM, type FormState } from "@/lib/form-state";
 
 /** The ATO's pages the form points to. */
@@ -29,63 +30,57 @@ const provides = (payee: PayeeType): readonly [DuoName, string, string][] => [
 
 const Ext = () => <Duo name="ext" size={13} stroke={2.2} />;
 
-/** One labelled input: its hint, or what was wrong with it at the last Send invite. What was typed comes back. */
-function Text({ name, label, optional, hint, state, ...rest }: { name: string; label: string; optional?: boolean; hint?: string; state: FormState } & Omit<React.InputHTMLAttributes<HTMLInputElement>, "name">) {
+/** A field's label with "(optional)" in grey, and an "i" with its note. */
+function Label({ id, label, optional, tip }: { id: string; label: string; optional?: boolean; tip?: string }) {
+  return (
+    <div className="edt-lab">
+      <label htmlFor={id}>
+        {label}
+        {optional && <span> (optional)</span>}
+      </label>
+      {tip && <Tip text={tip} />}
+    </div>
+  );
+}
+
+/** One labelled input, and what was wrong with it at the last Send invite. What was typed comes back. */
+function Text({ name, label, optional, tip, state, ...rest }: { name: string; label: string; optional?: boolean; tip?: string; state: FormState } & Omit<React.InputHTMLAttributes<HTMLInputElement>, "name">) {
   const id = useId();
   const errors = state.fieldErrors?.[name];
   return (
     <div className="inv-field">
-      <div className="edt-lab">
-        <label htmlFor={id}>
-          {label}
-          {optional && <span> (optional)</span>}
-        </label>
-      </div>
+      <Label id={id} label={label} optional={optional} tip={tip} />
       <input
         id={id}
         name={name}
         className={`inv-input${errors ? " invalid" : ""}`}
         defaultValue={state.values?.[name]}
         aria-invalid={errors ? true : undefined}
-        aria-describedby={errors ? `${id}-err` : hint ? `${id}-hint` : undefined}
+        aria-describedby={errors ? `${id}-err` : undefined}
         autoComplete="off"
         {...rest}
       />
-      {errors ? (
+      {errors && (
         <span className="inv-err" id={`${id}-err`}>
           {errors[0]}
         </span>
-      ) : (
-        hint && (
-          <span className="inv-hint" id={`${id}-hint`}>
-            {hint}
-          </span>
-        )
       )}
     </div>
   );
 }
 
 /** One labelled date, with the app's own calendar (`DatePicker`). What was typed comes back after a refused send. */
-function Day({ name, label, hint, state, min, today }: { name: string; label: string; hint?: string; state: FormState; min?: string; today: string }) {
+function Day({ name, label, tip, state, min, today }: { name: string; label: string; tip?: string; state: FormState; min?: string; today: string }) {
   const id = useId();
   const errors = state.fieldErrors?.[name];
   return (
     <div className="inv-field">
-      <div className="edt-lab">
-        <label htmlFor={id}>{label}</label>
-      </div>
-      <DatePicker id={id} name={name} defaultValue={state.values?.[name] ?? ""} min={min} today={today} invalid={!!errors} describedBy={errors ? `${id}-err` : hint ? `${id}-hint` : undefined} />
-      {errors ? (
+      <Label id={id} label={label} tip={tip} />
+      <DatePicker id={id} name={name} defaultValue={state.values?.[name] ?? ""} min={min} today={today} invalid={!!errors} describedBy={errors ? `${id}-err` : undefined} />
+      {errors && (
         <span className="inv-err" id={`${id}-err`}>
           {errors[0]}
         </span>
-      ) : (
-        hint && (
-          <span className="inv-hint" id={`${id}-hint`}>
-            {hint}
-          </span>
-        )
       )}
     </div>
   );
@@ -144,9 +139,9 @@ function ExperienceNote({ payee, children }: { payee: PayeeType; children: React
 /**
  * The self-onboarding invite (/o/[id]/employees/invite), in the app's own frame like the New employee page (user
  * request 2026-12-10, "match our project"; before that a page of its own with no side bar): one card whose first
- * row is the back button, the crumbs and the title, then a section each for the payee's details, the onboarding
- * contact person and how self-onboarding works (its name on the left, its fields on the right), then Cancel and
- * "Send invite". Choosing Employee or Contractor changes the words and the income types.
+ * row is the back button, the crumbs and the title, then the heading row and a section each (its name on the left,
+ * its fields on the right) for the employee type, the person, the onboarding contact person and how self-onboarding
+ * works, then Cancel and "Send invite". Notes about a field are the "i" beside its label (`Tip`). Choosing Employee or Contractor changes the words and the income types.
  *
  * "Send invite" saves an employee's invite, makes their private self-onboarding link and emails it to them
  * (`sendInviteAction`; the mail settings are in `.env`, see server/mail). The page then says what happened to the
@@ -231,7 +226,6 @@ function InviteForm({
           <Link href={backHref}>Onboarding</Link>
         </nav>
         <h2>Invite {an} to self-onboard</h2>
-        {!state.link && <p className="inv-lead">Add your {who}&apos;s details, then invite them to self-onboard.</p>}
       </div>
     </header>
   );
@@ -305,18 +299,22 @@ function InviteForm({
           </div>
         )}
 
-        <section className="edt-sec" aria-labelledby="inv-details">
+        <div className="edt-card-h edt-head">
+          <h3>{Who} details</h3>
+          <a className="imp-link" href={ATO_EMPLOYEE_OR_CONTRACTOR} target="_blank" rel="noreferrer">
+            Check if your payee is an employee or contractor
+            <Ext />
+            <span className="sr"> (opens the ATO website in a new tab)</span>
+          </a>
+        </div>
+
+        <div className="edt-sec">
           <div className="edt-side">
-            <h4 id="inv-details">{Who} details</h4>
-            <a className="inv-link" href={ATO_EMPLOYEE_OR_CONTRACTOR} target="_blank" rel="noreferrer">
-              Check if your payee is an employee or contractor
-              <Ext />
-              <span className="sr"> (opens the ATO website in a new tab)</span>
-            </a>
+            <h4>Employee type</h4>
           </div>
           <div className="edt-fields">
             <fieldset className="inv-set edt-full">
-              <legend>Employee type</legend>
+              <legend className="sr">Employee type</legend>
               <div className="inv-choices">
                 {CHOICES.map(([value, label, sub]) => (
                   <label key={value} className="inv-choice">
@@ -330,10 +328,8 @@ function InviteForm({
               </div>
             </fieldset>
 
-            <div className="inv-field edt-full">
-              <div className="edt-lab">
-                <label htmlFor={incomeId}>Income type</label>
-              </div>
+            <div className="inv-field">
+              <Label id={incomeId} label="Income type" tip="This sets which pay items they can have and which tax details you need." />
               <select
                 id={incomeId}
                 name="income"
@@ -341,7 +337,7 @@ function InviteForm({
                 value={income}
                 onChange={(e) => setIncome(e.target.value)}
                 aria-invalid={incomeErr ? true : undefined}
-                aria-describedby={`${incomeErr ? `${incomeId}-err ` : ""}${incomeId}-hint`}
+                aria-describedby={incomeErr ? `${incomeId}-err` : undefined}
               >
                 <option value="">Select income type</option>
                 {INCOME_TYPES[payee].map((t) => (
@@ -355,48 +351,61 @@ function InviteForm({
                   {incomeErr[0]}
                 </span>
               )}
-              <span className="inv-hint" id={`${incomeId}-hint`}>
-                This sets which pay items they can have and which tax details you need.{" "}
-                <a className="inv-link" href={ATO_INCOME_TYPES} target="_blank" rel="noreferrer">
-                  Learn about income types
-                  <Ext />
-                  <span className="sr"> (opens the ATO website in a new tab)</span>
-                </a>
-              </span>
+              <a className="imp-link" href={ATO_INCOME_TYPES} target="_blank" rel="noreferrer">
+                Learn about income types
+                <Ext />
+                <span className="sr"> (opens the ATO website in a new tab)</span>
+              </a>
             </div>
+          </div>
+        </div>
 
+        <div className="edt-sec">
+          <div className="edt-side">
+            <h4>Basic information</h4>
+          </div>
+          <fieldset className="edt-fields">
+            <legend className="sr">Basic information</legend>
             <Text name="first" label="First name" state={state} />
             <Text name="last" label="Last name" state={state} />
-            <Text name="email" label="Email" type="email" inputMode="email" hint="Use their personal email, as the invite goes here" state={state} />
-            <Day name="due" label="Due date for self-onboarding" min={today} today={today} hint="They need to finish by this date" state={state} />
-          </div>
-        </section>
+            <Text name="email" label="Email" type="email" inputMode="email" tip="Use their personal email, as the invite goes here." state={state} />
+            <Day name="due" label="Due date for self-onboarding" min={today} today={today} tip="They need to finish by this date." state={state} />
+          </fieldset>
+        </div>
 
-        <section className="edt-sec" aria-labelledby="inv-contact">
+        <div className="edt-sec">
           <div className="edt-side">
-            <h4 id="inv-contact">Onboarding contact person</h4>
+            <h4>Onboarding contact person</h4>
             <p>Give your {who} someone to contact if they have questions.</p>
           </div>
-          <div className="edt-fields">
+          <fieldset className="edt-fields">
+            <legend className="sr">Onboarding contact person</legend>
             <Text name="cfirst" label="First name" optional state={state} />
             <Text name="clast" label="Last name" optional state={state} />
             <Text name="cemail" label="Email" optional type="email" inputMode="email" state={state} />
             <Text name="cphone" label="Phone number" optional type="tel" inputMode="tel" state={state} />
-          </div>
-        </section>
+          </fieldset>
+        </div>
 
-        <section className="edt-sec" aria-labelledby="inv-how">
+        <div className="edt-sec">
           <div className="edt-side">
-            <h4 id="inv-how">How your {who} will self-onboard</h4>
+            <h4>
+              How your {who} will <span className="nowrap">self-onboard</span>
+            </h4>
           </div>
           <div className="inv-how">
-            <p>
-              {payee === "employee"
-                ? mailOn
-                  ? "They get an email with a private link to start online, with no sign-in. You get the same link after Send invite, in case you want to pass it on another way."
-                  : "Email isn't set up for Payroll yet, so after Send invite you get a private link to pass on to them. They open it and fill in their details online, with no sign-in."
-                : "Contractors can't be added to Payroll yet, so no link is made for them."}{" "}
-              <ExperienceNote payee={payee}>Learn about the {who} experience</ExperienceNote>
+            <p className="edt-info">
+              <span className="edt-info-mark">
+                <InfoMark />
+              </span>
+              <span>
+                {payee === "employee"
+                  ? mailOn
+                    ? "They get an email with a private link to start online, with no sign-in. You get the same link after Send invite, in case you want to pass it on another way."
+                    : "Email isn't set up for Payroll yet, so after Send invite you get a private link to pass on to them. They open it and fill in their details online, with no sign-in."
+                  : "Contractors can't be added to Payroll yet, so no link is made for them."}{" "}
+                <ExperienceNote payee={payee}>Learn about the {who} experience</ExperienceNote>
+              </span>
             </p>
             <h5>Information they&apos;ll provide</h5>
             <ul className="inv-gives">
@@ -413,7 +422,7 @@ function InviteForm({
               ))}
             </ul>
           </div>
-        </section>
+        </div>
 
         <div className="edt-actions">
           <span />

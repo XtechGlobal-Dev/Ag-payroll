@@ -51,6 +51,8 @@ export interface RosterEntry {
   /** Ordinary hours a week (0 for casuals). */
   hpw: number;
   fund: string;
+  /** Their employee group, "" for none. */
+  group: string;
   /** Included in new pay runs. */
   active: boolean;
   /** In the current pay run (false when there is no run). */
@@ -139,6 +141,7 @@ export function rosterOf(state: AppState): Roster {
       rate: e.basis === "salary" ? e.salary : e.hourly,
       hpw: e.type === "cas" ? 0 : e.hpw,
       fund: e.fund,
+      group: e.rec?.employment?.group ?? "",
       active,
       inRun,
       tfn: tfnCheck(e.tfn).s,
@@ -199,7 +202,10 @@ export function setEmployeeActive(state: AppState, id: string, on: boolean, toda
   if (!e) return null;
   const was = e.inc !== false;
   e.inc = on;
-  if (on) delete e.leftOn;
+  if (on) {
+    delete e.leftOn;
+    delete e.rec?.ended;
+  }
   else if (was && isDate(today)) e.leftOn = today;
   return e;
 }
@@ -317,7 +323,7 @@ export function addEmployeeToState(state: AppState, input: NewEmployeeInput): Em
 }
 
 /** Un-confirms an employee in the open pay run, which goes back to draft (what any edit on the pay run screen does). */
-function reopenFor(state: AppState, id: string): boolean {
+export function reopenFor(state: AppState, id: string): boolean {
   if (!state.run || !state.run.ids.includes(id)) return false;
   delete state.run.confirmed[id];
   state.run.status = "draft";

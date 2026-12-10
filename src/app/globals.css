@@ -1495,10 +1495,16 @@ button.emp-pill:hover { background: #fddbb0 }
 /* ---------- the self-onboarding invite (/o/[id]/employees/invite; user's two design images, 2026-12-09) ----------
    In the app's own frame since 2026-12-10 (user request: match the rest of the project): the New employee page's card
    and sections (`.edt*`), so only the invite's own parts are styled here. */
-.inv-lead { margin: 2px 0 0; color: var(--rd-text); font-size: 14px }
+.inv-page .edt-head { flex-wrap: wrap; min-height: 52px; gap: 2px 12px }
 .inv-page .edt-side h4 { margin-bottom: 6px }
-.inv-page .edt-side p, .inv-page .edt-side .inv-link { margin: 0; font-size: 13px; line-height: 1.5 }
-.inv-page .edt-side p { color: var(--rd-muted) }
+.inv-page .edt-side p { margin: 0; color: var(--rd-muted); font-size: 13px; line-height: 1.5 }
+.inv-page a.imp-link { text-decoration: none }
+.inv-page a.imp-link:hover { text-decoration: underline }
+.inv-page .inv-field .imp-link { align-self: flex-start; margin-top: 6px; font-size: 13.5px }
+.inv-page .edt-head .imp-link { display: inline; font-size: 13.5px }
+.inv-page .edt-head .imp-link svg { margin-left: 5px; vertical-align: -1px }
+.inv-page .edt-head h3 { color: var(--rd-ink) }
+.inv-page .edt-info .inv-link svg { margin-left: 0 }
 .inv-link { display: inline; padding: 0; border: 0; background: none; color: var(--rd-accent); font: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer }
 .inv-link:hover { color: #0b1fa8 }
 .inv-link svg { margin-left: 5px; vertical-align: -1px }
@@ -1524,15 +1530,14 @@ button.emp-pill:hover { background: #fddbb0 }
 .inv-select { padding-right: 38px; appearance: none; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2327325f' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 13px center; cursor: pointer }
 .inv-hint, .inv-err { margin-top: 7px; color: var(--rd-muted); font-size: 12.5px; line-height: 1.45 }
 .inv-err { color: #b42318 }
-.inv-how { display: grid; gap: 10px; min-width: 0; padding: 18px; border-radius: var(--rd-r); background: #e8effc }
-.inv-how p { margin: 0; color: var(--rd-text); font-size: 13.5px; line-height: 1.5 }
-.inv-how h5 { margin: 6px 0 0; color: var(--rd-ink); font-size: 14px; font-weight: 600 }
-.inv-gives { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px 16px; margin: 2px 0 0; padding: 0; list-style: none }
+.inv-how { display: grid; gap: 14px; min-width: 0 }
+.inv-how h5 { margin: 2px 0 0; color: var(--rd-ink); font-size: 14px; font-weight: 600 }
+.inv-gives { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px 16px; margin: 0; padding: 0; list-style: none }
 .inv-gives li { display: flex; align-items: center; gap: 11px; min-width: 0 }
 .inv-gives li > span:last-child { display: grid; min-width: 0; line-height: 1.4 }
 .inv-gives b { font-size: 13.5px; font-weight: 600 }
 .inv-gives small { color: var(--rd-text); font-size: 13px }
-.inv-ic { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: var(--rd-r); background: #fff; color: var(--ico) }
+.inv-ic { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: var(--rd-r); background: var(--grey-bg); color: var(--ico) }
 /* "Learn about the … experience": no guide yet, so a small note instead of a page */
 .inv-soon { position: relative; display: inline-block }
 .inv-pop { position: absolute; z-index: 10; left: 0; top: calc(100% + 8px); display: grid; gap: 2px; width: 240px; padding: 11px 13px; border: 1px solid var(--rd-line); border-radius: var(--rd-r); background: #fff; box-shadow: 0 18px 44px #2e4b9a38; color: var(--rd-ink) }
@@ -1548,7 +1553,6 @@ button.emp-pill:hover { background: #fddbb0 }
 .inv-page .inv-note { margin: 14px 22px 0 }
 @media (max-width: 640px) {
   .inv-page .inv-note { margin: 14px 14px 0 }
-  .inv-how { padding: 16px }
   .inv-choices, .inv-gives { grid-template-columns: minmax(0,1fr) }
   .inv-input { height: 42px }
 }
@@ -2254,3 +2258,257 @@ button.ob-item .ob-item-t b { color: var(--rd-accent) }
 /* the menu's three dots are dots: a thin stroke would all but hide them */
 :where(.ico-dots) { stroke-width: 2.4px }
 :where([class*="primary"], .solid, .btn-hero, .side-fold, .side-ic, .user i, .spill i, .leave-rule-ic, .biz-tile, .emp-past-art > b, .emp-empty-add, .art-form em, .dp-day.sel, .dp-cell.sel, .ob-mark.done, .imp-steps li.on .imp-dot, .imp-steps li.done .imp-dot, .imp-dropart i, .imp-ok, .scale .nd, .fl .fn, .tip-pop, .biz-toast, .ov-toast, #toastMsg) svg { color: inherit }
+
+/* ---------- The tabs of an employee's own page (2026-12-10; they work as Xero's, drawn in this theme) ----------
+   Shared parts first (tabs/kit.tsx), then each tab. Cards, sections and fields are the `.edt*` / `.inv-*` rules. */
+.et-sec:last-child, .et-sec:has(+ .edt-actions) { border-bottom: 0 }
+.edt-head h3, .edt-history-h h3, :is(.et-bank-h, .et-pt, .et-ob, .et-leaves) h4 { color: var(--rd-ink) }
+/* tools beside a card's heading keep the page's own text size */
+.edt-head > :not(h3, .bbtn) { font-size: 14px; font-weight: 400; letter-spacing: 0 }
+.edt-card > .edt-actions { border-top: 1px solid var(--rd-line-soft) }
+.et-sec .edt-side h4 { margin-bottom: 6px }
+.et-sec .edt-side p { margin: 0; color: var(--rd-muted); font-size: 13px; line-height: 1.5 }
+.et-part { min-width: 0; margin: 0; padding: 0; border: 0 }
+.et-stack { display: grid; gap: 12px; max-width: 560px }
+.et-stack hr { width: 100%; margin: 4px 0; border: 0; border-top: 1px solid var(--rd-line-soft) }
+.et-sub { display: flex; align-items: center; gap: 10px; color: var(--rd-ink); font-size: 13px; font-weight: 600 }
+.et-sub .inv-link { font-size: 13px; font-weight: 500 }
+.et-narrow { max-width: 320px }
+.et-banner { padding: 14px 22px 0 }
+.et-lead { margin: 0; color: var(--rd-text); font-size: 14px; line-height: 1.5 }
+.et-none { margin: 0; padding: 18px 22px; color: var(--rd-muted); font-size: 13.5px }
+.et-foot { margin: 0; padding: 12px 22px 16px; color: var(--rd-muted); font-size: 13px; line-height: 1.5 }
+.et-foot a, .et-empty a { color: var(--rd-accent) }
+.et-sec fieldset:disabled .inv-input, fieldset:disabled .inv-input { border-color: var(--rd-line-soft); background-color: var(--rd-wash); color: var(--rd-text); cursor: default }
+/* a figure's unit, inside its box */
+.et-plain { display: block }
+.et-unit { position: relative; display: block }
+.et-unit em { position: absolute; top: 0; right: 12px; line-height: 40px; color: var(--rd-muted); font-size: 13.5px; font-style: normal; pointer-events: none }
+.et-unit.before em { right: auto; left: 12px }
+.et-unit.before .inv-input { padding-left: 26px }
+.et-unit:not(.before) .inv-input { padding-right: 52px }
+/* tick boxes, and what one opens */
+.et-check-row { display: flex; align-items: center; gap: 6px }
+.et-check-row label { display: flex; align-items: center; gap: 10px; min-height: 24px; color: var(--rd-ink); font-size: 14px; cursor: pointer }
+.et-check input[type="checkbox"], .et-table input[type="checkbox"] { flex: none; width: 17px; height: 17px; margin: 0; accent-color: var(--rd-accent); cursor: pointer }
+.et-check.off label, fieldset:disabled .et-check label { color: var(--rd-muted); cursor: default }
+.et-check.off input { cursor: default }
+.et-check-more { display: grid; gap: 10px; max-width: 360px; margin: 8px 0 2px 8px; padding: 4px 0 4px 18px; border-left: 2px solid var(--rd-line) }
+.et-under { align-self: end; padding-bottom: 9px }
+/* notes in a box */
+.et-note { display: flex; gap: 10px; padding: 11px 14px; border-radius: var(--rd-r); background: #e8effc; color: var(--rd-text); font-size: 13.5px; line-height: 1.5 }
+.et-note b { color: var(--rd-ink); font-weight: 600 }
+.et-note.warn { background: #fff6e8; color: #6b3a00 }
+.et-note.warn b { color: #6b3a00 }
+.et-note.warn .edt-info-mark svg { color: #e58a00 }
+.et-note a { color: inherit; text-decoration: underline }
+/* the "+ Add" links */
+.et-add { display: inline-flex; align-items: center; gap: 7px; min-height: 34px; padding: 0 2px; border: 0; background: none; color: var(--rd-accent); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer }
+.et-add svg { color: inherit }
+.et-add:hover { text-decoration: underline }
+.et-add small { color: var(--rd-muted); font-size: 13px; font-weight: 400 }
+.et-icon { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 8px; background: none; color: var(--rd-text); cursor: pointer }
+.et-icon:hover { background: #eef3ff }
+.et-icon:disabled { opacity: .5; cursor: default }
+.et-icon-gap { flex: none; width: 34px }
+.et-add:focus-visible, .et-icon:focus-visible, .et-x:focus-visible, .et-open:focus-visible, .et-table th button:focus-visible, button.et-row-text:focus-visible, .et-bal:focus-visible, .et-remove:focus-visible { outline: 2px solid var(--rd-accent); outline-offset: 2px; border-radius: 6px }
+/* a list of things with buttons at the end of each row */
+.et-rows { margin: 0; padding: 0; border: 1px solid var(--rd-line); border-radius: var(--rd-r); list-style: none }
+.et-rows li { display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 8px 8px 8px 16px; border-top: 1px solid var(--rd-line-soft) }
+.et-rows li:first-child { border-top: 0 }
+.et-rows li.off { opacity: .65 }
+.et-row-text { display: grid; flex: 1; min-width: 0; padding: 0; border: 0; background: none; color: var(--rd-ink); font: inherit; line-height: 1.4; text-align: left }
+button.et-row-text { cursor: pointer }
+button.et-row-text:hover b { color: var(--rd-accent) }
+.et-row-text b, .et-row-text a { color: var(--rd-ink); font-size: 14px; font-weight: 600; overflow-wrap: anywhere }
+.et-row-text a { text-decoration: none }
+.et-row-text a:hover { color: var(--rd-accent); text-decoration: underline }
+.et-row-text em { color: var(--rd-muted); font-style: normal; font-weight: 500 }
+.et-row-text small { color: var(--rd-muted); font-size: 13px }
+.et-hours { color: var(--rd-text); font-size: 14px; white-space: nowrap }
+.et-part > .et-rows { margin-bottom: 8px }
+.et-part > .et-add + .et-note { margin-top: 10px }
+.et-rate { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 3px; min-height: 66px; color: var(--rd-ink); font-size: 14px; font-weight: 600 }
+.et-rate .inv-link { font-size: 13.5px; font-weight: 500 }
+.et-menu { position: relative; flex: none }
+.et-menu > .bbtn > svg { width: 14px; height: 14px }
+.et-menu > .bbtn:not(.primary) > svg { width: 16px; height: 16px }
+/* tables */
+.et-scroll { overflow-x: auto }
+.et-table { width: 100%; border-collapse: collapse; color: var(--rd-ink); font-size: 14px }
+.et-table th { padding: 10px 14px; border-bottom: 1px solid var(--rd-line); background: var(--rd-wash); color: var(--rd-text); font-size: 13px; font-weight: 600; text-align: left; white-space: nowrap }
+.et-table th button { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer }
+.et-table td { padding: 12px 14px; border-bottom: 1px solid var(--rd-line-soft); vertical-align: top; line-height: 1.5 }
+.et-table tbody tr:last-child td { border-bottom: 0 }
+.et-table :is(th, td):first-child { padding-left: 22px }
+.et-table :is(th, td):last-child { padding-right: 22px }
+.et-table .r { text-align: right }
+.et-table .c-tick { width: 52px }
+.et-table td small { display: block; color: var(--rd-muted); font-size: 12.5px }
+.et-click tbody tr { cursor: pointer }
+.et-click tbody tr:hover { background: var(--rd-wash) }
+.et-open { padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-align: left; cursor: pointer }
+.et-open:hover { color: var(--rd-accent) }
+.et-history { min-width: 620px; border-top: 1px solid var(--rd-line-soft) }
+.et-history td { font-size: 13.5px; overflow-wrap: anywhere }
+.et-history td:nth-child(1) { width: 130px }
+.et-history td:nth-child(2) { width: 170px }
+.et-history td:nth-child(3) { width: 230px; font-weight: 600 }
+.et-nowrap { white-space: nowrap }
+.et-note-text { white-space: pre-wrap; overflow-wrap: anywhere }
+/* an empty tab */
+.biz-empty.edt-void.et-empty { padding: 44px 20px 52px }
+.et-empty-ic { display: grid; place-items: center; width: 60px; height: 60px; margin-bottom: 8px; border-radius: 50%; background: var(--grey-bg) }
+.et-empty .bbtn.primary { color: #fff; text-decoration: none }
+.et-empty .bbtn.primary { margin-top: 14px; padding: 0 14px; background: linear-gradient(180deg,#1f5bff,#0440f0); font-weight: 700 }
+/* pop-up forms */
+.gen-modal.et-dlg { width: min(520px,100%); color: var(--rd-ink) }
+.gen-modal.et-dlg.wide { width: min(760px,100%) }
+.gen-backdrop.et-top { z-index: 110 }
+.et-dlg-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 14px 12px 22px; border-bottom: 1px solid var(--rd-line-soft) }
+.et-dlg-head h3 { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -.01em }
+.et-x { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 8px; background: none; cursor: pointer }
+.et-x:hover { background: #eef3ff }
+.et-dlg-body { flex: 1; min-height: 0; padding: 18px 22px 20px; overflow-y: auto }
+.et-dlg-foot { flex: none; display: flex; justify-content: flex-end; gap: 10px; padding: 13px 22px; border-top: 1px solid var(--rd-line-soft) }
+.et-dlg-foot .et-left { margin-right: auto }
+.et-form { display: grid; gap: 16px }
+.et-form > .edt-msg { margin: 0 }
+.et-two { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; gap: 14px }
+.et-two .edt-lab label { min-height: 20px }
+.et-radios { display: flex; flex-wrap: wrap; gap: 8px 20px }
+.et-radios label { display: flex; align-items: center; gap: 8px; color: var(--rd-ink); font-size: 14px; cursor: pointer }
+.et-radios input { width: 16px; height: 16px; margin: 0; accent-color: var(--rd-accent) }
+.et-bullets { margin: 0; padding-left: 20px; color: var(--rd-text); font-size: 14px; line-height: 1.9 }
+textarea.inv-input.et-area { height: auto; padding: 10px 12px; line-height: 1.5; resize: vertical }
+.et-count { justify-self: end; margin-top: -10px; color: var(--rd-muted); font-size: 13px }
+/* Leave */
+.et-mid { border-top: 1px solid var(--rd-line-soft) }
+.et-bals { display: flex; flex-wrap: wrap; gap: 10px; padding: 16px 22px 20px }
+.et-bal { display: grid; gap: 3px; min-width: 168px; padding: 12px 16px; border: 1px solid var(--rd-line); border-radius: var(--rd-r); background: #fff; color: var(--rd-ink); font: inherit; text-align: left; cursor: pointer }
+.et-bal:hover:not(:disabled) { border-color: #a9bceb; background: var(--rd-wash) }
+.et-bal:disabled { cursor: default }
+.et-bal small { color: var(--rd-text); font-size: 13px }
+.et-bal b { color: var(--rd-accent); font-size: 21px; font-weight: 600; letter-spacing: -.02em }
+.et-bal em { font-size: 13px; font-style: normal; letter-spacing: 0 }
+.et-bal.neg b { color: #b42318 }
+.et-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 14px 22px 0 }
+.et-tools .dir-search input, .et-head-tools .dir-search input { padding-right: 12px }
+.et-tools .inv-input.et-sort { width: 168px; height: 38px }
+.ov-menu.et-filter { display: grid; gap: 12px; width: 250px; padding: 14px; z-index: 20 }
+.et-filter .inv-link { justify-self: start; font-size: 13.5px }
+.et-filter .inv-link:disabled { color: var(--rd-muted); text-decoration: none; cursor: default }
+.et-leaves { display: grid; gap: 18px; padding: 16px 22px 6px }
+.et-leaves h4 { margin: 0 0 8px; color: var(--rd-ink); font-size: 14px; font-weight: 600 }
+.et-line { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 32px; color: var(--rd-text); font-size: 14px }
+.et-line.head { border-bottom: 1px solid var(--rd-line); color: var(--rd-ink); font-size: 13px; font-weight: 600 }
+.et-line.head > span:first-child { display: inline-flex; align-items: center; gap: 6px }
+.et-line .inv-input { width: 108px; text-align: right }
+.et-periods { display: grid; gap: 8px }
+.et-total { display: grid; gap: 4px; padding: 12px 14px; border-radius: var(--rd-r); background: var(--rd-wash) }
+.et-total .et-note { margin-top: 8px }
+.et-person b { display: block; font-size: 14px; font-weight: 600 }
+.et-person .edt-lab { margin-bottom: 2px; font-size: 13px; font-weight: 600 }
+/* Bank accounts */
+.et-banks { min-width: 0; margin: 0; padding: 6px 22px 8px; border: 0 }
+.et-bank { padding: 14px 0 18px; border-bottom: 1px solid var(--rd-line-soft) }
+.et-bank + .et-add { margin-top: 10px }
+.et-bank-h { display: flex; align-items: baseline; gap: 14px; margin-bottom: 12px }
+.et-bank-h h4 { margin: 0; font-size: 14.5px; font-weight: 600 }
+.et-bank-h span { margin-left: auto; color: var(--rd-text); font-size: 13.5px; font-weight: 600 }
+.et-remove { padding: 0; border: 0; background: none; color: #b42318; font: inherit; font-size: 13.5px; cursor: pointer }
+.et-remove:hover { text-decoration: underline }
+.et-bank-fields { display: grid; grid-template-columns: 1.3fr 1.3fr .8fr 1fr; align-items: start; gap: 12px 14px }
+.et-bank-fields.split { grid-template-columns: 1.2fr 1.2fr .75fr 1fr .85fr }
+.et-balance { display: flex; align-items: center; min-height: 40px; color: var(--rd-text); font-size: 14px }
+/* Payslips */
+.et-slips-head { flex-wrap: wrap; align-items: flex-end; padding-top: 12px; padding-bottom: 12px }
+.et-slips-head h3 { align-self: center }
+.et-range { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px }
+.et-range .inv-field { width: 158px }
+.et-range .edt-lab { min-height: 0; margin-bottom: 4px }
+.et-range .bbtn { min-height: 40px }
+.et-pages { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; padding: 10px 22px; border-top: 1px solid var(--rd-line-soft); color: var(--rd-muted); font-size: 13px }
+.et-pages label { display: flex; align-items: center; gap: 8px }
+.et-pages .inv-select { width: 70px; height: 34px; padding: 0 28px 0 10px; background-position: right 9px center }
+.et-slip { color: var(--rd-ink); font-size: 13.5px }
+.et-slip header { display: flex; justify-content: space-between; gap: 20px; padding-bottom: 14px; border-bottom: 2px solid var(--rd-ink) }
+.et-slip header h3 { margin: 0; font-size: 17px; font-weight: 600 }
+.et-slip header p { margin: 2px 0 0; color: var(--rd-text) }
+.et-slip header .r { text-align: right }
+.et-slip header b { font-size: 17px; font-weight: 600 }
+.et-slip dl { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 12px 16px; margin: 14px 0 16px }
+.et-slip dt { color: var(--rd-muted); font-size: 12.5px }
+.et-slip dd { margin: 0; font-weight: 600 }
+.et-slip table { width: 100%; border-collapse: collapse }
+.et-slip th { padding: 7px 8px; background: var(--rd-wash); color: var(--rd-text); font-size: 12.5px; font-weight: 600; text-align: right }
+.et-slip td { padding: 7px 8px; border-bottom: 1px solid var(--rd-line-soft); font-variant-numeric: tabular-nums; text-align: right }
+.et-slip :is(th, td):first-child { text-align: left }
+.et-slip .sum td { font-weight: 600 }
+.et-slip .net td { border-bottom: 0; background: var(--rd-tint); font-size: 15px }
+.et-slip-super { display: flex; justify-content: space-between; gap: 16px; margin: 14px 0 0; padding: 0 8px; color: var(--rd-text) }
+.et-slip-super b { color: var(--rd-ink); font-weight: 600 }
+.et-print { display: none }
+@media print {
+  body.et-printing > *:not(.et-print) { display: none !important }
+  body.et-printing > .et-print { display: block }
+  .et-print .et-slip { break-after: page; padding: 8mm 4mm }
+  .et-print .et-slip:last-child { break-after: auto }
+}
+/* Pay template and opening balances */
+.et-pt, .et-ob { min-width: 0; margin: 0; padding: 0 22px; border: 0 }
+.et-pt section, .et-ob section { padding: 18px 0 16px; border-bottom: 1px solid var(--rd-line-soft) }
+.et-pt section:last-child, .et-ob section:last-child { border-bottom: 0 }
+.et-pt h4, .et-ob h4 { margin: 0 0 10px; font-size: 14.5px; font-weight: 600 }
+.et-pt-row, .et-ob-row { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 10px; padding: 12px 10px 12px 16px; border: 1px solid var(--rd-line); border-radius: var(--rd-r) }
+.et-pt-row > .inv-field { flex: none; width: 168px }
+.et-pt-row > .et-icon, .et-pt-row > .et-icon-gap, .et-ob-row > .et-icon, .et-ob-row > .et-icon-gap { margin-top: 29px }
+.et-pt-name { display: grid; flex: 1; align-content: center; min-width: 0; min-height: 66px }
+.et-pt-name b { font-size: 14px; font-weight: 600; overflow-wrap: anywhere }
+.et-pt-name small { color: var(--rd-muted); font-size: 13px }
+.et-ob-row > .inv-field:first-child { flex: 1; width: auto }
+.et-ob-row > .inv-field { flex: none; width: 190px }
+.et-ob-tax { flex: 1; align-self: center; font-size: 14px; font-weight: 600 }
+.et-ob-date { max-width: 340px; padding-top: 18px }
+.et-ob-total { display: flex; justify-content: space-between; margin-bottom: 8px; padding: 0 16px; color: var(--rd-text); font-size: 14px }
+.et-ob-total b { color: var(--rd-ink); font-weight: 600 }
+.et-band { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 16px 22px; border-bottom: 1px solid var(--rd-line-soft) }
+.et-band p { max-width: 560px; margin: 0; color: var(--rd-text); font-size: 14px; line-height: 1.5 }
+.et-band b { color: var(--rd-ink); font-weight: 600 }
+.et-advice { padding: 13px 16px; border: 1px solid var(--rd-line); border-radius: var(--rd-r) }
+.et-advice b { font-size: 14px; font-weight: 600 }
+.et-advice p { margin: 4px 0 0; color: var(--rd-text); font-size: 13.5px; line-height: 1.5 }
+/* Files and notes */
+.edt-head h3 small { margin-left: 10px; color: var(--rd-muted); font-size: 13px; font-weight: 400; letter-spacing: 0 }
+.et-head-tools { display: flex; flex: 1; align-items: center; justify-content: flex-end; gap: 10px }
+.et-head-tools .dir-search { flex: 0 1 260px; margin: 0 }
+.et-rows.et-files { border-width: 0; border-radius: 0 }
+.et-rows.et-files li { padding: 8px 18px 8px 22px }
+.et-file-ic { flex: none; display: grid; place-items: center; width: 40px; height: 40px; margin-right: 4px; border-radius: 8px; background: var(--grey-bg); color: var(--rd-text); font-size: 10.5px; font-weight: 700; letter-spacing: .02em }
+.et-drop { position: relative; display: grid; justify-items: center; gap: 8px; padding: 26px 20px; border: 1.5px dashed #b9c8ec; border-radius: var(--rd-r-lg); background: var(--rd-wash); text-align: center }
+.et-drop.over { border-color: var(--rd-accent); background: var(--rd-tint) }
+.et-drop b { font-size: 14.5px; font-weight: 600 }
+.et-drop small { color: var(--rd-muted); font-size: 13px }
+@media (max-width: 1180px) {
+  .et-bank-fields, .et-bank-fields.split { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  .et-pt-row { flex-wrap: wrap }
+  .et-pt-name { flex: 1 1 100%; min-height: 0 }
+  .et-pt-row > .inv-field { flex: 1 1 150px; width: auto }
+  .et-pt-row > .et-icon-gap { display: none }
+}
+@media (max-width: 640px) {
+  .et-two, .et-bank-fields, .et-bank-fields.split { grid-template-columns: minmax(0,1fr) }
+  .et-banner, .et-tools, .et-leaves, .et-bals, .et-banks, .et-pt, .et-ob { padding-left: 14px; padding-right: 14px }
+  .et-bal { flex: 1 1 140px; min-width: 0 }
+  .et-band { flex-direction: column; align-items: flex-start; gap: 12px; padding: 14px }
+  .et-ob-row { flex-wrap: wrap }
+  .et-ob-row > .inv-field:first-child { flex: 1 1 100% }
+  .et-ob-row > .inv-field { flex: 1 }
+  .et-ob-row > .et-icon-gap { display: none }
+  .et-range, .et-range .inv-field, .et-range .bbtn { width: 100% }
+  .et-slip dl { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  .et-head-tools { flex-wrap: wrap }
+  .et-dlg-body { padding: 16px }
+  .et-dlg-head, .et-dlg-foot { padding-left: 16px; padding-right: 16px }
+  .edt-head h3 small { display: block; margin-left: 0 }
+}
