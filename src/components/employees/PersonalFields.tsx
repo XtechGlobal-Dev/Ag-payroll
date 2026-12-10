@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useRef, useState, type ReactNode } from "react";
-import { ageOn, AU_STATES, GENDERS, parseAddress, SALUTATIONS, STATE_NAME, type AddressParts } from "@server/payroll";
+import { ageOn, AU_STATES, GENDERS, latestBirthDay, parseAddress, SALUTATIONS, STATE_NAME, type AddressParts } from "@server/payroll";
 import { DatePicker } from "@/components/ui/DatePicker";
 import { Duo } from "@/components/ui/duo-icons";
 import { InfoMark, Tip } from "@/components/ui/Tip";
@@ -247,7 +247,7 @@ export function PersonalFields({
           <Text name="first" label="First name" state={state} />
           <Text name="middle" label="Middle name" optional state={state} />
           <Text name="last" label="Last name" state={state} />
-          <Day name="dob" label="Date of birth" max={today} today={today} value={dob} onChange={setDob} hint={age === null ? undefined : `${firstName ? `${firstName} is` : "They are"} ${age} ${age === 1 ? "year" : "years"} old`} state={state} />
+          <Day name="dob" label="Date of birth" max={latestBirthDay(today)} today={today} value={dob} onChange={setDob} hint={age === null ? undefined : `${firstName ? `${firstName} is` : "They are"} ${age} ${age === 1 ? "year" : "years"} old`} state={state} />
           <Text name="title" label="Job title" optional state={state} />
           <Pick name="gender" label="Gender" tip="Kept on their file only. It doesn't change their pay." none="Select gender" options={GENDERS.map((g) => [g.code, g.label] as const)} state={state} />
         </fieldset>

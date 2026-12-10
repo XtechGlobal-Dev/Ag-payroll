@@ -9,6 +9,7 @@ import { EditEmployeeDialog } from "@/components/employees/AddEmployeeDialog";
 import { NewEmployeeButton } from "@/components/employees/NewEmployeeButton";
 import { PayRatesDialog } from "@/components/employees/PayRatesDialog";
 import { Duo } from "@/components/ui/duo-icons";
+import { announceToast, onOtherToast } from "@/lib/one-toast";
 
 type Tab = "current" | "onboarding" | "past";
 const TABS: readonly [Tab, string][] = [
@@ -267,12 +268,16 @@ export function EmployeesPage({
     const qs = new URLSearchParams([...next].filter(([, value]) => value)).toString();
     window.history.replaceState(null, "", qs ? `?${qs}` : window.location.pathname);
   };
+  const toastOwner = useRef({});
   const say = (msg: string, ms = 3500) => {
+    announceToast(toastOwner.current);
     setToast(msg);
     clearTimeout(toastTimer.current);
     toastTimer.current = setTimeout(() => setToast(""), ms);
   };
   useEffect(() => () => clearTimeout(toastTimer.current), []);
+  // a header button's note (End of year reports) takes this one's place, so the two never overlap
+  useEffect(() => onOtherToast(toastOwner.current, () => setToast("")), []);
   // back from an employee's own page after Delete (`?deleted=1`) or from a deleted invite (`?removed=1`): say
   // so once, and tidy the address
   useEffect(() => {

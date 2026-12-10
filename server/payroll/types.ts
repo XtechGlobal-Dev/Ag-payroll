@@ -197,6 +197,11 @@ export interface AppState {
   emps: Employee[];
   /** People invited from the Employees page who are not on file yet (the Onboarding tab). Absent when there are none. */
   invites?: Invite[];
+  /**
+   * The highest employee number ever taken off file ("E007" is 7), so a deleted employee's ID is never given to
+   * someone new (2026-12-10). Absent until someone is deleted; "Reset sample data" starts it again.
+   */
+  empSeq?: number;
   sel: string;
   view: View;
   run: PayRun | null;

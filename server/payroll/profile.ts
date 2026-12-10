@@ -13,6 +13,7 @@ import { compute } from "./engine";
 import { fyStartOf } from "./overview";
 import { taxScaleFor } from "./payg";
 import { addEmployeeToState, DEFAULT_CLASSIFICATION, FULL_TIME_HOURS, nameParts, rosterOf, type RosterEntry } from "./roster";
+import { employeeNumber } from "./sample-data";
 import type { AppState, Employee, HistoryEntry, PersonalDetails } from "./types";
 
 /** The Personal details form's "Title" list. */
@@ -86,6 +87,21 @@ export function ageOn(dob: string, today: string): number | null {
   return today.slice(5) < dob.slice(5) ? years - 1 : years;
 }
 
+/**
+ * The youngest age a date of birth may give (user decision 2026-12-10): 13, the practical floor for retail work in
+ * most states. Australia has no single minimum working age, so this is Payroll's own rule, not the law's.
+ */
+export const MIN_AGE = 13;
+
+/** The latest date of birth that passes the check: `MIN_AGE` years before `today` (both yyyy-mm-dd). The date pickers stop there. */
+export function latestBirthDay(today: string): string {
+  if (!isDay(today)) return today;
+  const year = +today.slice(0, 4) - MIN_AGE;
+  const day = `${String(year).padStart(4, "0")}${today.slice(4)}`;
+  // 29 February in a year that has none: the day before
+  return isDay(day) ? day : `${String(year).padStart(4, "0")}-02-28`;
+}
+
 /** Check the Personal details form. The first and last names are needed; everything else may be blank. */
 export function checkPersonal(raw: Record<string, unknown>, today: string): PersonalCheck {
   const errors: Record<string, string[]> = {};
@@ -110,6 +126,7 @@ export function checkPersonal(raw: Record<string, unknown>, today: string): Pers
     if (!isDay(dob)) errors.dob = ["Enter a date, day first, like 24/03/1990."];
     else if (age === null) errors.dob = ["A date of birth can't be in the future."];
     else if (age > 120) errors.dob = ["Check the year of birth."];
+    else if (age < MIN_AGE) errors.dob = [`Check the year of birth: an employee must be at least ${MIN_AGE}.`];
   }
   if (salutation && !(SALUTATIONS as readonly string[]).includes(salutation)) errors.salutation = ["Choose from the list."];
   if (gender && !GENDERS.some((g) => g.code === gender)) errors.gender = ["Choose from the list."];
@@ -315,6 +332,9 @@ export function removeEmployeeFromState(state: AppState, id: string): RemoveResu
           : `${e.name} is in the open pay run. Take them out of it on the pay run screen first, or leave them out of pay runs instead.`,
     };
   state.emps.splice(at, 1);
+  // their ID is never given to someone new
+  const seq = Math.max(state.empSeq ?? 0, employeeNumber(e.id));
+  if (seq > 0) state.empSeq = seq;
   return { ok: true, employee: e };
 }
 

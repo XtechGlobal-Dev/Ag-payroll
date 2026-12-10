@@ -13,6 +13,7 @@ import {
   IMPORT_MAX_BYTES,
   IMPORT_MAX_ROWS,
   initials,
+  latestBirthDay,
   mapRows,
   mappingOf,
   readImportFile,
@@ -190,7 +191,7 @@ const ReviewRow = memo(
       const cls = `imp-cell${err ? " bad" : ""}`;
       const list = CHOICES[f.key];
       if (f.key === "dob" || f.key === "start")
-        return <DatePicker value={v[f.key]} onChange={(day) => onCell(id, f.key, day)} max={f.key === "dob" ? today : undefined} today={today} className={cls} invalid={!!err} label={name} />;
+        return <DatePicker value={v[f.key]} onChange={(day) => onCell(id, f.key, day)} max={f.key === "dob" ? latestBirthDay(today) : undefined} today={today} className={cls} invalid={!!err} label={name} />;
       if (list)
         return (
           <select className={`${cls} imp-sel`} value={v[f.key]} aria-label={name} aria-invalid={err ? true : undefined} onChange={(ev) => onCell(id, f.key, ev.target.value)}>
@@ -699,7 +700,8 @@ function ImportFlow({ companyId, today, listHref, hasRun, onFile, create = impor
           <div className="edt-actions imp-foot">
             <span />
             {cancel}
-            <button type="button" className="bbtn primary" disabled={reading} onClick={() => (file ? go("map") : setFileError("Choose your file first, then press Next."))}>
+            {/* with no file yet it looks switched off, but still answers a press by saying what is missing */}
+            <button type="button" className="bbtn primary" disabled={reading} aria-disabled={!file || undefined} onClick={() => (file ? go("map") : setFileError("Choose your file first, then press Next."))}>
               Next
               <Duo name="arrowr" size={17} stroke={2.3} />
             </button>

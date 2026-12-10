@@ -6,6 +6,7 @@ import {
   checkOnboardStep,
   dayMonthYear,
   GENDERS,
+  latestBirthDay,
   maskAccount,
   maskTfn,
   ONBOARD_INPUTS,
@@ -248,7 +249,7 @@ export function SelfOnboardPage({
                   <Text {...f} name="first" label="First name" autoComplete="given-name" />
                   <Text {...f} name="middle" label="Middle name" optional autoComplete="additional-name" />
                   <Text {...f} name="last" label="Last name" autoComplete="family-name" />
-                  <Day {...f} name="dob" label="Date of birth" max={today} today={today} />
+                  <Day {...f} name="dob" label="Date of birth" max={latestBirthDay(today)} today={today} />
                   <Pick {...f} name="gender" label="Gender" optional none="Select gender" options={GENDERS.map((g) => [g.code, g.label] as const)} />
                 </div>
                 <h3 className="onb-sub">Address and contact</h3>
@@ -368,23 +369,22 @@ export function SelfOnboardPage({
             )}
           </section>
 
-          {contact && (
-            <p className="onb-ask">
-              Questions? Ask {contact.name || business}
-              {contact.email && (
-                <>
-                  {" "}
-                  at <a href={`mailto:${contact.email}`}>{contact.email}</a>
-                </>
-              )}
-              {contact.phone && (
-                <>
-                  {contact.email ? " or" : ""} on <a href={`tel:${contact.phone.replace(/[^\d+]/g, "")}`}>{contact.phone}</a>
-                </>
-              )}
-              .
-            </p>
-          )}
+          {/* with no contact person on the invite, the line still says who to ask: the business itself */}
+          <p className="onb-ask">
+            Questions? Ask {contact?.name || business}
+            {contact?.email && (
+              <>
+                {" "}
+                at <a href={`mailto:${contact.email}`}>{contact.email}</a>
+              </>
+            )}
+            {contact?.phone && (
+              <>
+                {contact.email ? " or" : ""} on <a href={`tel:${contact.phone.replace(/[^\d+]/g, "")}`}>{contact.phone}</a>
+              </>
+            )}
+            .
+          </p>
         </main>
 
         <div className="inv-foot onb-foot">
