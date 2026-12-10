@@ -54,7 +54,9 @@ const seqOf = (v: unknown): number => (typeof v === "number" && Number.isSafeInt
 
 /**
  * What only the server keeps (2026-12-09, with self-onboarding): the Onboarding invites, which hold each private
- * link's hash and what the invited person sent (their TFN and bank account), and every employee's bank account.
+ * link's hash and what the invited person sent (their TFN and bank account), every employee's bank account, and
+ * the record behind their own page's tabs (`Employee.rec`: leave, notes, payslips…). Their history comes from the
+ * saved document too, so a pay run tab left open can't drop lines written since.
  * The pay run screen loads and saves the whole document from the browser, so it gets the document without them
  * (`stateForBrowser`), and what it saves has them put back from the saved document (`keepServerOwned`). That
  * way a pay run tab left open can't wipe details that arrived after it loaded.
@@ -65,6 +67,7 @@ export function stateForBrowser(s: AppState): AppState {
     emps: s.emps.map((e) => {
       const copy = { ...e };
       delete copy.bank;
+      delete copy.rec;
       return copy;
     }),
   };
@@ -76,11 +79,15 @@ export function stateForBrowser(s: AppState): AppState {
 export function keepServerOwned(body: AppState, saved: AppState): AppState {
   if (saved.invites?.length) body.invites = saved.invites;
   else delete body.invites;
-  const banks = new Map(saved.emps.map((e) => [e.id, e.bank]));
+  const onFile = new Map(saved.emps.map((e) => [e.id, e]));
   for (const e of body.emps) {
-    const bank = banks.get(e.id);
-    if (bank) e.bank = bank;
+    const was = onFile.get(e.id);
+    if (was?.bank) e.bank = was.bank;
     else delete e.bank;
+    if (was?.rec) e.rec = was.rec;
+    else delete e.rec;
+    if (was?.history) e.history = was.history;
+    else delete e.history;
   }
   // the highest deleted employee number only ever goes up: a tab opened before a Delete must not bring it down
   const seq = Math.max(seqOf(saved.empSeq), seqOf(body.empSeq));

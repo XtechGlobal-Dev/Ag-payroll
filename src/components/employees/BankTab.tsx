@@ -1,229 +1,108 @@
 "use client";
 
-import { startTransition, useActionState, useEffect, useId, useRef, useState } from "react";
-import { createPortal } from "react-dom";
-import type { EmployeeFile } from "@server/payroll";
-import { setBankAction } from "@/app/employee-actions";
-import { EMPTY_FORM, type FormState } from "@/lib/form-state";
+import { useState } from "react";
+import { BANKS_MAX, bankOfBsb, type BankRow } from "@server/payroll";
+import { Duo } from "@/components/ui/duo-icons";
+import { Ask, Problem, SaveBar, Text, useForm, useOp, type TabProps } from "@/components/employees/tabs/kit";
 
-/** One labelled box of the bank form: its hint, or what was wrong with it at the last Save. */
-function Box({ name, label, hint, state, ...rest }: { name: string; label: string; hint?: string; state: FormState } & Omit<React.InputHTMLAttributes<HTMLInputElement>, "name">) {
-  const id = useId();
-  const errors = state.fieldErrors?.[name];
-  return (
-    <div className="inv-field">
-      <div className="edt-lab">
-        <label htmlFor={id}>{label}</label>
-      </div>
-      <input
-        id={id}
-        name={name}
-        className={`inv-input${errors ? " invalid" : ""}`}
-        aria-invalid={errors ? true : undefined}
-        aria-describedby={errors ? `${id}-err` : hint ? `${id}-hint` : undefined}
-        autoComplete="off"
-        {...rest}
-      />
-      {errors ? (
-        <span className="inv-err" id={`${id}-err`}>
-          {errors[0]}
-        </span>
-      ) : (
-        hint && (
-          <span className="inv-hint" id={`${id}-hint`}>
-            {hint}
-          </span>
-        )
-      )}
-    </div>
-  );
-}
+type Row = { key: string; id: string; text: string; name: string; bsb: string; account: string; amount: string; masked: string };
+const blank = (key: string): Row => ({ key, id: "", text: "", name: "", bsb: "", account: "", amount: "", masked: "" });
+const rowOf = (b: BankRow): Row => ({ key: b.id, id: b.id, text: b.text, name: b.name, bsb: b.bsb, account: "", amount: b.amount ? String(b.amount) : "", masked: b.account });
+
+/** "062000" → "062-000", as it is typed. */
+const bsbText = (v: string): string => {
+  const d = v.replace(/\D/g, "").slice(0, 6);
+  return d.length > 3 ? `${d.slice(0, 3)}-${d.slice(3)}` : d;
+};
 
 /**
- * An employee's Bank accounts tab (2026-12-09, with self-onboarding): the account they are paid into. It arrives
- * with what they sent from their own page, or is typed here ("Add account" / "Change"). The account number is
- * never sent to the browser whole, only its last three digits, so Change leaves that box empty and a blank keeps
- * the number on file. "Remove account" asks first. Payroll only keeps the account: it makes no payments. People
- * who can only look see the account and no buttons.
+ * Bank accounts (as Xero's; before 2026-12-10 one account): the primary account and up to three more. With more
+ * than one, each extra takes a fixed amount of every pay and the primary gets the balance. An account number is
+ * never sent to the browser whole, only its last three digits, so an empty box keeps the number on file. Payroll
+ * only keeps the accounts: it makes no payments.
  */
-export function BankTab({
-  companyId,
-  employeeId,
-  name,
-  bank,
-  canEdit,
-  say,
-  save = setBankAction,
-}: {
-  companyId: string;
-  employeeId: string;
-  /** The employee's name, for the words. */
-  name: string;
-  bank: EmployeeFile["bank"];
-  canEdit: boolean;
-  /** The page's toast. */
-  say: (msg: string) => void;
-  /** The form's action (a prop so a preview page can pass one without the sign-in). */
-  save?: (prev: FormState, formData: FormData) => Promise<FormState>;
-}) {
-  const [sent, action, saving] = useActionState(save, EMPTY_FORM);
-  const [editing, setEditing] = useState(false);
-  /** The answer that was on screen when the form was last opened: its messages belong to the try before. */
-  const [stale, setStale] = useState<FormState>(EMPTY_FORM);
-  const open = () => {
-    setStale(sent);
-    setEditing(true);
-  };
+export function BankTab({ file, run, canEdit, say, onDirty }: TabProps) {
+  const form = useForm({ rows: file.tabs.banks.length ? file.tabs.banks.map(rowOf) : [blank("main")] }, onDirty);
+  const { rows } = form.value;
+  const op = useOp(run, say);
+  const [n, setN] = useState(1);
   const [asking, setAsking] = useState(false);
-  const form = useRef<HTMLFormElement>(null);
-  const ids = useId();
-
-  // the server's answer: a saved or removed account closes the form; a refused one goes to the first wrong box
-  useEffect(() => {
-    if (sent.notice) {
-      say(sent.notice);
-      setEditing(false);
-      setAsking(false);
-    } else if (sent.fieldErrors) form.current?.querySelector<HTMLElement>("[aria-invalid='true']")?.focus();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new answer from the server matters
-  }, [sent]);
-  useEffect(() => {
-    if (editing) form.current?.querySelector<HTMLElement>("input:not([type=hidden])")?.focus();
-  }, [editing]);
-  // Remove's question closes on Escape
-  useEffect(() => {
-    if (!asking) return;
-    const onKey = (ev: KeyboardEvent) => ev.key === "Escape" && !saving && setAsking(false);
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [asking, saving]);
-
-  const remove = () => {
-    const data = new FormData();
-    data.set("companyId", companyId);
-    data.set("id", employeeId);
-    data.set("remove", "on");
-    startTransition(() => action(data));
-  };
-  // what was typed stays in the boxes after a refused Save (the form is sent by hand, so React doesn't clear it)
-  const shown: FormState = sent !== stale ? sent : EMPTY_FORM;
+  const set = (i: number, part: Partial<Row>) => form.set({ rows: rows.map((r, j) => (j === i ? { ...r, ...part } : r)) });
+  const left = BANKS_MAX - rows.length;
 
   return (
-    <div className="edt-card" aria-busy={saving}>
-      <div className="edt-card-h edt-head">
-        <h3>Bank accounts</h3>
-        {canEdit && !editing && bank && (
-          <button type="button" className="bbtn" onClick={open}>
-            Change
+    <div className="edt-card" ref={op.root} aria-busy={op.busy}>
+      <h3 className="edt-card-h">Bank accounts</h3>
+      <Problem error={op.error} />
+      <fieldset className="et-banks" disabled={!canEdit}>
+        <legend className="sr">Bank accounts</legend>
+        {rows.map((r, i) => {
+          const bank = bankOfBsb(r.bsb);
+          return (
+            <section key={r.key} className="et-bank">
+              <div className="et-bank-h">
+                <h4>{i === 0 ? "Primary bank account" : `Bank account ${i + 1}`}</h4>
+                {i > 0 && canEdit && (
+                  <button type="button" className="et-remove" onClick={() => (form.set({ rows: rows.filter((_, j) => j !== i) }), op.clear())}>
+                    Remove
+                  </button>
+                )}
+                {bank && <span>{bank}</span>}
+              </div>
+              <div className={`et-bank-fields${rows.length > 1 ? " split" : ""}`}>
+                <Text label="Statement text" optional value={r.text} onChange={(text) => set(i, { text })} placeholder="e.g. Pay cheque" maxLength={18} />
+                <Text label="Account name" value={r.name} onChange={(name) => set(i, { name })} maxLength={60} error={op.errors[`name_${i}`]} />
+                <Text label="BSB number" value={r.bsb} onChange={(v) => set(i, { bsb: bsbText(v) })} inputMode="numeric" placeholder="000-000" error={op.errors[`bsb_${i}`]} />
+                <Text label="Account number" value={r.account} onChange={(v) => set(i, { account: v.replace(/[^\d\s-]/g, "") })} inputMode="numeric" maxLength={12} placeholder={r.masked || "000000000"} error={op.errors[`account_${i}`]} hint={r.masked && canEdit ? "Leave empty to keep it" : undefined} />
+                {rows.length > 1 &&
+                  (i === 0 ? (
+                    <div className="inv-field">
+                      <div className="edt-lab">
+                        <label>Dollar amount</label>
+                      </div>
+                      <span className="et-balance">Balance</span>
+                    </div>
+                  ) : (
+                    <Text label="Dollar amount" unit="$" value={r.amount} onChange={(amount) => set(i, { amount })} inputMode="decimal" placeholder="0.00" error={op.errors[`amount_${i}`]} />
+                  ))}
+              </div>
+            </section>
+          );
+        })}
+        {canEdit && left > 0 && (
+          <button type="button" className="et-add" onClick={() => (form.set({ rows: [...rows, blank(`new${n}`)] }), setN(n + 1))}>
+            <Duo name="plus" size={16} stroke={2.2} />
+            Add another bank account <small>({left} remaining)</small>
           </button>
         )}
-      </div>
-
-      {editing ? (
-        <form
-          ref={form}
-          className="edt-bank"
-          noValidate
-          onSubmit={(ev) => {
-            ev.preventDefault();
-            if (saving) return;
-            const data = new FormData(ev.currentTarget);
-            startTransition(() => action(data));
-          }}
-        >
-          <input type="hidden" name="companyId" value={companyId} />
-          <input type="hidden" name="id" value={employeeId} />
-          {shown.error && (
-            <p className="edt-msg" role="alert">
-              {shown.error}
-            </p>
-          )}
-          <div className="edt-bank-fields">
-            <Box name="bname" label="Account name" defaultValue={bank?.name ?? name} maxLength={60} hint="The name the account is in" state={shown} />
-            <Box name="bsb" label="BSB" defaultValue={bank?.bsb ?? ""} inputMode="numeric" maxLength={7} placeholder="000-000" hint="6 digits" state={shown} />
-            <Box
-              name="bacc"
-              label="Account number"
-              inputMode="numeric"
-              maxLength={12}
-              placeholder={bank ? bank.account : ""}
-              hint={bank ? `Leave it empty to keep the number ending ${bank.account.slice(-3)}` : "4 to 10 digits"}
-              state={shown}
-            />
-          </div>
-          <div className="edt-actions">
-            {bank && (
-              <button type="button" className="bbtn danger" disabled={saving} onClick={() => setAsking(true)}>
-                Remove account
+      </fieldset>
+      <p className="et-foot">Payroll keeps these accounts on file. It doesn&apos;t send payments: pay their net pay from your own bank.</p>
+      {canEdit && (
+        <SaveBar
+          busy={op.busy}
+          dirty={form.dirty}
+          onCancel={() => (form.reset(), op.clear())}
+          onSave={() => op.send("banks", { accounts: rows }, form.saved)}
+          left={
+            file.tabs.banks.length ? (
+              <button type="button" className="bbtn danger" disabled={op.busy} onClick={() => setAsking(true)}>
+                Remove all
               </button>
-            )}
-            <span />
-            <button type="button" className="bbtn" disabled={saving} onClick={() => setEditing(false)}>
-              Cancel
-            </button>
-            <button type="submit" className="bbtn primary" disabled={saving} aria-disabled={saving}>
-              {saving && !asking ? "Saving…" : "Save"}
-            </button>
-          </div>
-        </form>
-      ) : bank ? (
-        <div className="edt-list">
-          <dl>
-            <div className="edt-row">
-              <dt>Account name</dt>
-              <dd>{bank.name}</dd>
-            </div>
-            <div className="edt-row">
-              <dt>BSB</dt>
-              <dd>
-                <span className="num">{bank.bsb}</span>
-              </dd>
-            </div>
-            <div className="edt-row">
-              <dt>Account number</dt>
-              <dd>
-                <span className="num">{bank.account}</span>
-                <small>Only the last three digits are shown.</small>
-              </dd>
-            </div>
-          </dl>
-          <p className="edt-foot">Payroll keeps this account on {name}&apos;s file. It doesn&apos;t send payments: pay their net pay from your own bank.</p>
-        </div>
-      ) : (
-        <div className="biz-empty edt-void">
-          <b>No bank account on file</b>
-          <span>{canEdit ? `Add the account ${name} is paid into.` : `The account ${name} is paid into hasn't been added yet.`}</span>
-          {canEdit && (
-            <button type="button" className="bbtn primary emp-empty-add" onClick={open}>
-              Add account
-            </button>
-          )}
-        </div>
+            ) : undefined
+          }
+        />
       )}
-
-      {asking &&
-        createPortal(
-          <div className="gen-backdrop" onClick={(ev) => ev.target === ev.currentTarget && !saving && setAsking(false)}>
-            <div className="gen-modal edt-ask" role="alertdialog" aria-modal="true" aria-labelledby={`${ids}-ask`} aria-describedby={`${ids}-ask-d`}>
-              <h3 id={`${ids}-ask`}>Remove {name}&apos;s bank account?</h3>
-              <p id={`${ids}-ask-d`}>The account comes off their file. You can add one again at any time.</p>
-              {shown.error && (
-                <p className="edt-msg" role="alert">
-                  {shown.error}
-                </p>
-              )}
-              <div className="edt-ask-foot">
-                <button type="button" className="bbtn" autoFocus disabled={saving} onClick={() => setAsking(false)}>
-                  Cancel
-                </button>
-                <button type="button" className="bbtn danger solid" disabled={saving} onClick={remove}>
-                  {saving ? "Removing…" : "Remove account"}
-                </button>
-              </div>
-            </div>
-          </div>,
-          document.body,
-        )}
+      {asking && (
+        <Ask
+          title={`Remove ${file.entry.name}'s bank accounts?`}
+          text="They come off their file. You can add one again at any time."
+          yes={op.busy ? "Removing…" : "Remove"}
+          busy={op.busy}
+          error={op.error}
+          onYes={() => op.send("banks", { accounts: [] }, () => setAsking(false))}
+          onClose={() => setAsking(false)}
+        />
+      )}
     </div>
   );
 }

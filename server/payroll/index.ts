@@ -19,3 +19,7 @@ export * from "./super-funds";
 export * from "./profile";
 export * from "./import";
 export * from "./overview";
+export * from "./payslips";
+export * from "./leave-book";
+export * from "./employee-tabs";
+export * from "./files";

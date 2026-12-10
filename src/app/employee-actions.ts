@@ -14,7 +14,7 @@ import {
   addPersonToState,
   applyOnboardToEmployee,
   applyPayRates,
-  checkBank,
+  applyTab,
   checkImportRows,
   checkInvite,
   checkNewEmployee,
@@ -29,16 +29,17 @@ import {
   money,
   onFileKeys,
   PERSONAL_FIELDS,
+  personalChanges,
+  personalFormOf,
   removeEmployeeFromState,
   removeInviteFromState,
-  setBankInState,
-  setEmployeesActive,
   setInviteKey,
   setPhotoInState,
   todayIso,
   updateEmployeeInState,
   updatePersonalInState,
 } from "@server/payroll";
+import { deleteFilesOf } from "@server/store/file-store";
 import { loadState, saveState } from "@server/store/payrun-store";
 import type { FormState } from "@/lib/form-state";
 
@@ -122,9 +123,12 @@ export async function updatePersonalAction(_prev: FormState, formData: FormData)
   if (!checked.ok) return { error: "Nothing was saved. Fix the fields marked below.", fieldErrors: checked.fieldErrors, values };
 
   const state = await loadState(access.id);
-  const e = updatePersonalInState(state, String(formData.get("id") ?? ""), checked.input);
+  const id = String(formData.get("id") ?? "");
+  const old = state.emps.find((x) => x.id === id);
+  const before = old ? personalFormOf(old) : {};
+  const e = updatePersonalInState(state, id, checked.input);
   if (!e) return { error: "Employee not found. Reload the page.", values };
-  logChange(e, todayIso(), who, "Personal details updated");
+  logChange(e, todayIso(), who, "Personal details updated", { at: new Date().toISOString(), tab: "details", lines: personalChanges(before, personalFormOf(e)) });
   await saveState(access.id, state, userId);
   revalidateEmployees(access.id);
   return { notice: `${e.name}'s personal details are saved.` };
@@ -212,28 +216,10 @@ export async function deleteEmployeeAction(_prev: FormState, formData: FormData)
   const done = removeEmployeeFromState(state, String(formData.get("id") ?? ""));
   if (!done.ok) return { error: done.error };
   await saveState(access.id, state, userId);
+  await deleteFilesOf(access.id, done.employee.id);
   revalidateEmployees(access.id);
   // back to the list, which says so (their own page no longer exists)
   redirect(`/o/${access.id}/employees?deleted=1`);
-}
-
-/**
- * Employees page: include or leave out employees from new pay runs. One `id` field per employee (the row's menu
- * sends one, the selection sends several); `active` is "on" to include them.
- */
-export async function setEmployeeActiveAction(_prev: FormState, formData: FormData): Promise<FormState> {
-  const { userId, who, access } = await editableBusiness(formData);
-  if (!access) return { error: "Your account can't change employees for this business." };
-  const ids = formData.getAll("id").map(String).filter(Boolean);
-  const on = formData.get("active") === "on";
-  const state = await loadState(access.id);
-  const changed = setEmployeesActive(state, ids, on, todayIso());
-  if (!changed.length) return { error: "Employee not found. Reload the page." };
-  for (const e of changed) logChange(e, todayIso(), who, on ? "Included in pay runs again" : "Left out of pay runs");
-  await saveState(access.id, state, userId);
-  revalidateEmployees(access.id);
-  const subject = changed.length === 1 ? `${changed[0].name} is` : `${changed.length} employees are`;
-  return { notice: on ? `${subject} active again.` : `${subject} left out of new pay runs.` };
 }
 
 /** Employees page "Update pay rates": one `rate_<id>` field per employee listed; a blank keeps their rate. */
@@ -367,32 +353,18 @@ export async function deleteInviteAction(_prev: FormState, formData: FormData): 
 }
 
 /**
- * The employee's own page, Bank accounts: the account they are paid into. `bname`, `bsb` and `bacc`; a blank
- * account number keeps the one on file (the form never receives it, only its last three digits). `remove` = "on"
- * takes the account off their file.
+ * A Save on one of the employee page's tabs (rules in server/payroll/employee-tabs.ts): `op` names the change and
+ * `data` is what the page sent, which is checked there. Account numbers and TFNs come in, and never go back out.
  */
-export async function setBankAction(_prev: FormState, formData: FormData): Promise<FormState> {
-  const { userId, who, access } = await editableBusiness(formData);
+export async function employeeTabAction(companyId: string, id: string, op: string, data: unknown): Promise<FormState> {
+  const form = new FormData();
+  form.set("companyId", String(companyId));
+  const { userId, who, access } = await editableBusiness(form);
   if (!access) return { error: "Your account can't change employees for this business." };
-  const id = String(formData.get("id") ?? "");
-  const values = { bname: String(formData.get("bname") ?? ""), bsb: String(formData.get("bsb") ?? "") };
   const state = await loadState(access.id);
-  const on = state.emps.find((x) => x.id === id);
-  if (!on) return { error: "Employee not found. Reload the page.", values };
-
-  if (formData.get("remove") === "on") {
-    setBankInState(state, id, null);
-    logChange(on, todayIso(), who, "Bank account removed");
-    await saveState(access.id, state, userId);
-    revalidateEmployees(access.id);
-    return { notice: `${on.name}'s bank account is removed.` };
-  }
-  const typed = String(formData.get("bacc") ?? "").trim();
-  const checked = checkBank({ name: values.bname, bsb: values.bsb, account: typed || on.bank?.account || "" });
-  if (!checked.ok) return { fieldErrors: checked.fieldErrors, values };
-  setBankInState(state, id, checked.bank);
-  logChange(on, todayIso(), who, "Bank account saved");
+  const done = applyTab(state, String(id), String(op), data, { today: todayIso(), now: new Date().toISOString(), who, newId: randomUUID });
+  if (!done.ok) return { error: done.error, fieldErrors: done.fieldErrors };
   await saveState(access.id, state, userId);
   revalidateEmployees(access.id);
-  return { notice: `${on.name}'s bank account is saved.` };
+  return { notice: done.notice };
 }

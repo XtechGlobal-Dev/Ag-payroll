@@ -9,8 +9,8 @@
  */
 import { EMPLOYMENT_TYPE_NAME } from "./award";
 import { bankOf } from "./bank";
-import { compute } from "./engine";
-import { fyStartOf } from "./overview";
+import { changeLines, employeeTabsOf, ytdGross, type EmployeeTabs } from "./employee-tabs";
+import { dayMonthYear, fyStartOf } from "./overview";
 import { extraLines } from "./onboard";
 import { taxScaleFor } from "./payg";
 import { addEmployeeToState, DEFAULT_CLASSIFICATION, FULL_TIME_HOURS, nameParts, rosterOf, type RosterEntry } from "./roster";
@@ -218,6 +218,16 @@ export function personalFormOf(e: Employee): Record<string, string> {
   };
 }
 
+const PERSONAL_LABEL: Record<string, string> = {
+  salutation: "title", first: "first name", middle: "middle name", last: "last name", dob: "date of birth", title: "job title", gender: "gender", addr1: "address", addr2: "address line 2",
+  suburb: "suburb", state: "state", postcode: "postcode", mobile: "mobile number", phone: "phone number", email: "email", ename: "emergency contact", erel: "emergency contact's relationship", ephone: "emergency contact's phone", eemail: "emergency contact's email",
+};
+/** What a Save of the Personal details form changed, as History lists it. */
+export function personalChanges(before: Record<string, string>, after: Record<string, string>): string[] {
+  const shown = (k: string, v: string): string => (k === "gender" ? (GENDERS.find((g) => g.code === v)?.label ?? v) : k === "dob" && isDay(v) ? dayMonthYear(v) : v);
+  return changeLines(PERSONAL_FIELDS.map((k) => [PERSONAL_LABEL[k], shown(k, before[k] ?? ""), shown(k, after[k] ?? "")] as const));
+}
+
 /** An address typed on one line, split into the form's fields. */
 export interface AddressParts {
   addr1: string;
@@ -287,8 +297,8 @@ export function setPhotoInState(state: AppState, id: string, photo: string): Emp
 export const HISTORY_MAX = 100;
 
 /** Add a line to the top of an employee's history. `on` is yyyy-mm-dd; `by` the person's name. */
-export function logChange(e: Employee, on: string, by: string, what: string): void {
-  const line: HistoryEntry = { on, by: text(by, 80) || "Someone", what: text(what, 200) };
+export function logChange(e: Employee, on: string, by: string, what: string, more: Pick<HistoryEntry, "at" | "tab" | "lines"> = {}): void {
+  const line: HistoryEntry = { on, by: text(by, 80) || "Someone", what: text(what, 200), ...more };
   e.history = [line, ...(Array.isArray(e.history) ? e.history : [])].slice(0, HISTORY_MAX);
 }
 
@@ -335,15 +345,14 @@ export interface EmployeeFile {
   started: string;
   /** Taxes tab: the TFN declaration as the pay run's step 2 holds it. */
   tax: { scale: string; why: string; resident: boolean; tft: boolean; help: boolean; medicare: "none" | "full" | "half"; member: string };
-  /**
-   * Gross pay since 1 July. There is no pay run history: it is their gross in the one saved run, once that run is
-   * confirmed and its pay date falls in this financial year, else 0.
-   */
+  /** Gross pay since 1 July: their payslips (a confirmed run's, kept since 2026-12-10) and any opening earnings. */
   ytd: { from: string; amount: number };
   /** Bank accounts tab: the account they are paid into, its number masked; null when none is on file. */
   bank: { name: string; bsb: string; account: string } | null;
   /** What they answered when onboarding themselves that the tax figures don't use yet, as label and value. */
   onboarded: [string, string][];
+  /** The other tabs: employment, taxes, leave, bank accounts, payslips, pay template, opening balances, notes. */
+  tabs: EmployeeTabs;
   /** Everyone else on file, for the name's chooser. */
   others: { id: string; name: string; active: boolean }[];
 }
@@ -356,8 +365,7 @@ export function employeeFileOf(state: AppState, id: string, today: string): Empl
   if (!e || !entry) return null;
   const scale = taxScaleFor(e);
   const from = fyStartOf(today);
-  const pay = isDay(state.settings.pay) ? state.settings.pay : today;
-  const counted = state.run?.status === "gross" && state.run.ids.includes(id) && pay >= from && pay <= today;
+  const tabs = employeeTabsOf(state, e);
   return {
     entry,
     personal: personalFormOf(e),
@@ -365,9 +373,10 @@ export function employeeFileOf(state: AppState, id: string, today: string): Empl
     typeLabel: EMPLOYMENT_TYPE_NAME[e.type],
     started: e.started ?? "",
     tax: { scale: scale.name, why: scale.why, resident: e.resident, tft: e.tft, help: e.help, medicare: e.medicare || "none", member: e.member },
-    ytd: { from, amount: counted ? compute(e, state.settings).gross : 0 },
+    ytd: { from, amount: ytdGross(tabs.slips, tabs.opening, from, today) },
     bank: bankOf(e),
     onboarded: e.onboarded ? extraLines(e.onboarded) : [],
+    tabs,
     others: roster.all.filter((x) => x.id !== id).map((x) => ({ id: x.id, name: x.name, active: x.active })),
   };
 }

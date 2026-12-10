@@ -394,13 +394,20 @@ export function InviteSkeleton() {
                 <Bar w="min(330px,50vw)" h={22} />
               </span>
             </div>
+            <div className="edt-card-h">
+              <Bar w={150} h={18} />
+            </div>
             <div className="edt-sec">
-              <Bar w={140} h={15} />
+              <Bar w={110} h={15} />
               <div className="edt-fields">
-                <Bar w="100%" h={74} r={10} />
-                <Bar w="100%" h={74} r={10} />
-                {fields(4)}
+                <Bar w="100%" h={66} r={10} />
+                <Bar w="100%" h={66} r={10} />
+                {fields(1)}
               </div>
+            </div>
+            <div className="edt-sec">
+              <Bar w={130} h={15} />
+              <div className="edt-fields">{fields(4)}</div>
             </div>
             <div className="edt-sec">
               <Bar w={180} h={15} />
