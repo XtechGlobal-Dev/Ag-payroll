@@ -32,7 +32,7 @@ export default async function OnboardRoute({ params }: { params: Promise<{ clien
       business={business}
       first={invite.first}
       today={todayIso()}
-      values={open ? { first: invite.first, last: invite.last, email: invite.email, mobile: invite.account?.phone ?? "", ...publicValues((invite.draft ?? EMPTY_DRAFT).values) } : {}}
+      values={open ? { first: invite.first, last: invite.last, mobile: invite.account?.phone ?? "", ...publicValues((invite.draft ?? EMPTY_DRAFT).values), email: invite.email } : {}}
       done={open ? (invite.draft?.done ?? []) : []}
       contact={c.first || c.last || c.email || c.phone ? { name: `${c.first} ${c.last}`.trim(), email: c.email, phone: c.phone } : null}
     />

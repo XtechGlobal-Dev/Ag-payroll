@@ -16,8 +16,8 @@ export function isAppState(v: unknown): v is AppState {
   );
 }
 
-/** An employee as saved before allowances and bonus types existed. */
-type LegacyEmployee = Employee & { bonus?: number };
+/** An employee as saved before allowances and bonus types existed, or by the Update page before the tabs' record (`rec`) held its answers. */
+type LegacyEmployee = Employee & { bonus?: number; payee?: unknown; income?: unknown };
 
 /**
  * Brings a saved document up to the current shape. Documents saved before the Classic port have a single
@@ -35,6 +35,14 @@ export function upgradeState(s: AppState): AppState {
     }
     delete e.bonus;
     if (e.medicare !== "full" && e.medicare !== "half") e.medicare = "none";
+    // the Update page's employment type and income type now live in the record their Employment tab keeps
+    if (e.payee !== undefined || e.income !== undefined) {
+      if (typeof e.income === "string" && e.income && !e.rec?.employment) {
+        e.rec = { ...e.rec, employment: { payee: e.payee === "contractor" ? "contractor" : "employee", income: e.income, country: "", abn: "", group: "", holiday: "", holidays: false, approveLeave: false, approveTimes: false, leaveBy: "", timesBy: "" } };
+      }
+      delete e.payee;
+      delete e.income;
+    }
   }
   // the Onboarding tab's invites: anything in the list that isn't one is dropped (the pay run screen saves the
   // whole document from the browser)

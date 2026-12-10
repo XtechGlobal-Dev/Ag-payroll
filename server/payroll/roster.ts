@@ -6,7 +6,7 @@
  */
 import { EMPLOYMENT_TYPE_NAME } from "./award";
 import { compute } from "./engine";
-import { cap, r2 } from "./format";
+import { cap, money, r2 } from "./format";
 import { daysBetween } from "./overview";
 import { newEmployee } from "./sample-data";
 import { maskTfn, tfnCheck, tfnDigits } from "./tfn";
@@ -18,8 +18,13 @@ export const TODO_LABEL: Record<EmployeeTodo, string> = { pay: "Add pay rate", t
 /** The Edit details field each one is fixed in. */
 export const TODO_FIELD: Record<EmployeeTodo, string> = { pay: "pay", tfn: "tfn", "tfn-check": "tfn", fund: "fund" };
 
-/** The one "Action required" pill of an employee whose file is missing something (user request 2026-12-09: one pill a row, not one per missing thing). */
-export const TODO_PILL = "Update details";
+/**
+ * The one "Action required" pill of an employee whose file is missing something (user request 2026-12-09: one pill
+ * a row, not one per missing thing). Its words are the design's, "Update details for STP2" (user request
+ * 2026-12-10, with a picture of the pill: "put this text after Update details"; until then "for STP2" was left out
+ * because Payroll has no STP yet).
+ */
+export const TODO_PILL = "Update details for STP2";
 const TODO_WHAT: Record<EmployeeTodo, string> = { pay: "a pay rate", tfn: "a TFN", "tfn-check": "a TFN that passes the check", fund: "a super fund" };
 /** What the pill stands for, for its hover note and for screen readers ("Needs a pay rate, a TFN and a super fund"); "" when nothing is missing. */
 export function todoNote(todo: readonly EmployeeTodo[]): string {
@@ -62,6 +67,11 @@ export interface RosterEntry {
   tfnMask: string;
   /** What is still missing; empty means ready to pay. */
   todo: EmployeeTodo[];
+  /**
+   * "Update" opens the Update page for them, not the Edit dialog: their income type isn't set yet, or their TFN is
+   * what is missing. Once both are in, Update is the dialog again (their pay rate and super fund).
+   */
+  stp: boolean;
   /** Their next pay day (yyyy-mm-dd): the saved pay date while they are paid in it, "" when they are not. */
   nextPay: string;
   /** The day they were left out of pay runs (yyyy-mm-dd), for the Past tab; "" while active or when it wasn't recorded. */
@@ -107,7 +117,8 @@ export function todoOf(e: Employee): EmployeeTodo[] {
   // someone added from the New employee page has no pay rate until it is set under Employment
   if (!((e.basis === "salary" && e.type !== "cas" ? +e.salary : +e.hourly) > 0)) out.push("pay");
   const t = tfnCheck(e.tfn).s;
-  if (t === "none") out.push("tfn");
+  // no TFN with a recorded reason (a TFN exemption, from the Update page, their Taxes tab or their self-onboarding) is not missing
+  if (t === "none" && !e.onboarded?.noTfnReason && !e.rec?.tax?.exemption) out.push("tfn");
   if (t === "bad") out.push("tfn-check");
   if (!e.fund.trim()) out.push("fund");
   return out;
@@ -125,6 +136,7 @@ export function rosterOf(state: AppState): Roster {
   const all = state.emps.map((e): RosterEntry => {
     const active = e.inc !== false;
     const inRun = runIds.has(e.id);
+    const todo = todoOf(e);
     return {
       id: e.id,
       name: e.name || "Unnamed employee",
@@ -146,7 +158,9 @@ export function rosterOf(state: AppState): Roster {
       inRun,
       tfn: tfnCheck(e.tfn).s,
       tfnMask: maskTfn(e.tfn),
-      todo: todoOf(e),
+      todo,
+      // an income type is "set" once a Save has put one on their record (the Update page, or their Employment tab)
+      stp: !e.rec?.employment?.income || todo.includes("tfn") || todo.includes("tfn-check"),
       // an open pay run pays the employees in it; with none open, the next one pays everyone who is active
       nextPay: (state.run ? inRun : active) ? payDay : "",
       leftOn: !active && e.leftOn && isDate(e.leftOn) ? e.leftOn : "",
@@ -357,14 +371,106 @@ export function checkPayRates(state: AppState, raw: Record<string, unknown>): Pa
   const errors: Record<string, string[]> = {};
   const rates: Record<string, number> = {};
   for (const e of state.emps) {
-    const v = amount(raw[e.id]);
-    if (v === null) continue;
-    if (Number.isNaN(v) || v <= 0) errors[`rate_${e.id}`] = [e.basis === "salary" ? "Enter the annual salary in dollars, e.g. 63232." : "Enter the hourly rate in dollars, e.g. 28.50."];
-    else if (e.basis !== "salary" && finerThanCents(raw[e.id])) errors[`rate_${e.id}`] = [HOURLY_CENTS];
-    else if (e.basis !== "salary" && v > 1000) errors[`rate_${e.id}`] = ["That hourly rate looks too high. Check it is per hour, not per week."];
-    else rates[e.id] = e.basis === "salary" ? Math.round(v) : r2(v);
+    const read = readPayRate(e.basis, raw[e.id]);
+    if (read.error) errors[`rate_${e.id}`] = [read.error];
+    else if (read.rate !== null) rates[e.id] = read.rate;
   }
   return Object.keys(errors).length ? { ok: false, fieldErrors: errors } : { ok: true, rates };
+}
+
+/**
+ * One new pay rate as typed: the annual salary (whole dollars) for someone on a salary, else the hourly rate (two
+ * decimal places at most). A blank is `rate: null`, which keeps the rate they have. The Update pay rates page
+ * checks each box with it before its Review step, and `checkPayRates` checks the same way when it is saved.
+ */
+export function readPayRate(basis: PayBasis, typed: unknown): { rate: number | null; error?: string } {
+  const v = amount(typed);
+  if (v === null) return { rate: null };
+  const salary = basis === "salary";
+  if (Number.isNaN(v) || v <= 0) return { rate: null, error: salary ? "Enter the annual salary in dollars, e.g. 63232." : "Enter the hourly rate in dollars, e.g. 28.50." };
+  if (!salary && finerThanCents(typed)) return { rate: null, error: HOURLY_CENTS };
+  if (!salary && v > 1000) return { rate: null, error: "That hourly rate looks too high. Check it is per hour, not per week." };
+  return { rate: salary ? Math.round(v) : r2(v) };
+}
+
+/**
+ * "Rate change" on the Update pay rates page: a rate moved by a dollar amount ("1.50", or "-1" to lower it) or by
+ * a percentage ("4.75"). An hourly rate is worked in whole cents and a salary in whole dollars, a half rounded
+ * up, so $30.00 up 4.75% is $31.43. `null` when what was typed isn't a figure, is zero, or would leave nothing.
+ */
+export function changedPayRate(basis: PayBasis, rate: number, mode: "amount" | "percent", typed: unknown): number | null {
+  const s = String(typed ?? "")
+    .replace(/[$,%\s]/g, "")
+    .replace("−", "-");
+  if (!/^-?\d+(\.\d+)?$/.test(s)) return null;
+  // the change in hundredths (cents, or hundredths of a per cent), so the sums below are in whole numbers
+  const by = Math.round(Number(s) * 100);
+  if (!by) return null;
+  const salary = basis === "salary";
+  const units = salary ? Math.round(rate) * 100 : Math.round(rate * 100);
+  const moved = mode === "amount" ? units + by : Math.round((units * (10000 + by)) / 10000);
+  const next = salary ? Math.round(moved / 100) : moved / 100;
+  return next > 0 ? next : null;
+}
+
+/** A pay rate in the list's words: "$63,232 a year" or "$30.00 an hour". */
+export const payRateText = (basis: PayBasis, rate: number): string => (basis === "salary" ? `${money(rate, 0)} a year` : `${money(rate)} an hour`);
+
+/** An employee's one pay line, in the Update pay rates page's words: their ordinary hours rate, or their salary. */
+export const earningsNameOf = (basis: PayBasis): string => (basis === "salary" ? "Salary" : "Ordinary Hours");
+/** Both kinds of pay line are ordinary time earnings; allowances and bonuses are not pay lines here. */
+export const EARNINGS_CATEGORY = "Ordinary time earnings";
+
+/**
+ * How far a new pay rate is from the current one, as the Update pay rates page says it: "+4.77%", "−5.00%", and
+ * "0.00%" for a rate that stays as it is. Two decimal places; a change too small to show in them is "+<0.01%",
+ * so a rate that did change never reads as one that didn't.
+ */
+export function payRateChange(from: number, to: number): string {
+  if (!(from > 0) || to === from) return "0.00%";
+  const hundredths = Math.round((Math.abs(to - from) / from) * 10000);
+  const sign = to < from ? "−" : "+";
+  return hundredths ? `${sign}${(hundredths / 100).toFixed(2)}%` : `${sign}<0.01%`;
+}
+
+/** One pay line as it was confirmed on the Update pay rates page: who, and their rate before and after. */
+export interface PayRateLine {
+  name: string;
+  cls: string;
+  basis: PayBasis;
+  from: number;
+  to: number;
+}
+
+/** A cell of text: quoted when it needs it, and never read by a spreadsheet as a formula ("=…", "+…", "-…", "@…"). */
+const csvText = (v: string): string => {
+  const safe = /^[=+\-@\t\r]/.test(v) ? `'${v}` : v;
+  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+};
+
+/**
+ * "Download summary" on the Update pay rates page: the confirmed pay lines as a CSV file, one row each. The rates
+ * and the change are plain figures (dollars and cents for an hourly rate, whole dollars for a salary; a minus for
+ * a rate that went down), so a spreadsheet can add them up.
+ */
+export function payRatesCsv(lines: readonly PayRateLine[]): string {
+  const rows = lines.map((l) => {
+    const places = l.basis === "salary" ? 0 : 2;
+    const percent = l.from > 0 ? (((l.to - l.from) / l.from) * 100).toFixed(2) : "0.00";
+    return [
+      csvText(l.name),
+      csvText(l.cls),
+      earningsNameOf(l.basis),
+      EARNINGS_CATEGORY,
+      l.basis === "salary" ? "Annual salary" : "Hourly rate",
+      l.from.toFixed(places),
+      l.to.toFixed(places),
+      (l.to - l.from).toFixed(places),
+      // "-0.00" for a fall too small to show would read as a figure that isn't there
+      percent === "-0.00" ? "0.00" : percent,
+    ].join(",");
+  });
+  return ["Employee,Classification,Earnings name,Earnings category,Rate type,Previous rate,New rate,Change,Change %", ...rows].join("\r\n") + "\r\n";
 }
 
 /** Saves checked pay rates. Returns the employees whose rate changed; each is un-confirmed in an open pay run. */

@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { requireOrg } from "@server/auth/dal";
 import { mailOn } from "@server/mail/mail";
 import { todayIso } from "@server/payroll";
+import { businessLook } from "@/components/dashboard/business-rows";
 import { InvitePage } from "@/components/employees/InvitePage";
 import { AppShell } from "@/components/shell/AppShell";
 
@@ -20,9 +21,11 @@ export default async function InviteRoute({ params, searchParams }: { params: Pr
   const list = `/o/${access.id}/employees`;
   const back = `${list}?tab=onboarding`;
   if (!access.canEdit) redirect(back);
+  // "Use my details" on the contact person: the signed-in person's name, split at its first space
+  const [first = "", ...rest] = user.name.trim().split(/\s+/);
   return (
     <AppShell user={user} org={{ id: access.id, name: access.name }} active={list}>
-      <InvitePage companyId={access.id} businessName={access.name} backHref={back} today={todayIso()} payee={type === "contractor" ? "contractor" : "employee"} mailOn={mailOn()} />
+      <InvitePage companyId={access.id} businessName={access.name} tone={businessLook({ name: access.name, entityType: null }).tone} me={{ first, last: rest.join(" "), email: user.email }} backHref={back} today={todayIso()} payee={type === "contractor" ? "contractor" : "employee"} mailOn={mailOn()} />
     </AppShell>
   );
 }

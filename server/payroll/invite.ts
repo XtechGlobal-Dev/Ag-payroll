@@ -1,5 +1,6 @@
-import { cleanAccount, cleanAnswers, cleanDraft, type OnboardAccount, type OnboardAnswers, type OnboardDraft } from "./onboard";
-import type { AppState } from "./types";
+import { applyOnboardToEmployee, cleanAccount, cleanAnswers, cleanDraft, type OnboardAccount, type OnboardAnswers, type OnboardDraft } from "./onboard";
+import { addPersonToState, checkPersonal } from "./profile";
+import type { AppState, Employee } from "./types";
 
 /**
  * "Invite to self-onboard" (Employees page, Onboarding tab): the invite form's lists and checks, and the invites
@@ -120,13 +121,14 @@ export interface Invite extends InviteInput {
 }
 
 /**
- * Where an invite stands: waiting for the invited person's details (overdue once the due date has passed), or
- * ready to review once they have sent them.
+ * Where an invite stands (user request 2026-12-10, from Xero's Onboarding list): "Invite sent" until the invited
+ * person opens their link and sets their password, "In progress" while they fill in their details, and "Ready to
+ * review" once they have sent them. The due date changes nothing here: there is no "Overdue".
  */
-export type InviteStatus = "waiting" | "overdue" | "ready";
-export const INVITE_STATUS_LABEL: Record<InviteStatus, string> = { waiting: "Waiting for details", overdue: "Overdue", ready: "Ready to review" };
+export type InviteStatus = "sent" | "progress" | "ready";
+export const INVITE_STATUS_LABEL: Record<InviteStatus, string> = { sent: "Invite sent", progress: "In progress", ready: "Ready to review" };
 
-export const inviteStatus = (v: Pick<Invite, "answers" | "due">, today: string): InviteStatus => (v.answers ? "ready" : v.due < today ? "overdue" : "waiting");
+export const inviteStatus = (v: Pick<Invite, "answers" | "account" | "draft">): InviteStatus => (v.answers ? "ready" : v.account || v.draft ? "progress" : "sent");
 
 /** One line of the Onboarding list. */
 export interface InviteRow {
@@ -172,10 +174,10 @@ export function cleanInvites(v: unknown): Invite[] {
   return out;
 }
 
-/** The Onboarding list: every invite on file, first name A to Z. `today` is YYYY-MM-DD. */
-export function invitesOf(state: AppState, today: string): InviteRow[] {
+/** The Onboarding list: every invite on file, first name A to Z. */
+export function invitesOf(state: AppState): InviteRow[] {
   return (state.invites ?? [])
-    .map((v) => ({ id: v.id, first: v.first, last: v.last, name: `${v.first} ${v.last}`.trim(), email: v.email, sentOn: v.sentOn, due: v.due, status: inviteStatus(v, today) }))
+    .map((v) => ({ id: v.id, first: v.first, last: v.last, name: `${v.first} ${v.last}`.trim(), email: v.email, sentOn: v.sentOn, due: v.due, status: inviteStatus(v) }))
     .sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }));
 }
 
@@ -209,9 +211,63 @@ export function removeInviteFromState(state: AppState, id: string): Invite | nul
   return gone;
 }
 
+/** An invite that became an employee, or why it didn't. */
+export type InviteMove = { ok: true; employee: Employee; invite: Invite } | { ok: false; error: string };
+
 /**
- * The New employee form's starting values for "Review": the personal details the person sent, or, until they
- * have, the names and email the invite was made with.
+ * "Switch to manual" on an invite that hasn't been answered yet (user request 2026-12-10, from Xero): the invite
+ * is cancelled, so its link stops working and anything the person had typed so far is dropped, and they go on file
+ * from the invite's name and email alone, as "Add manually" leaves someone (no pay rate, TFN or super fund). Once
+ * their details have arrived it is refused: those are reviewed instead.
+ */
+export function switchInviteToManual(state: AppState, id: string, today: string): InviteMove {
+  const invite = findInvite(state, id);
+  if (!invite) return { ok: false, error: "This invite is no longer under Onboarding. Reload the page." };
+  if (invite.answers) return { ok: false, error: `${invite.first} has already sent their details. Review them instead.` };
+  const checked = checkPersonal({ first: invite.first, last: invite.last, email: invite.email }, today);
+  if (!checked.ok) return { ok: false, error: "This invite's name or email can't go on file as it is. Delete it and add them manually." };
+  const employee = addPersonToState(state, checked.input);
+  removeInviteFromState(state, id);
+  return { ok: true, employee, invite };
+}
+
+/**
+ * "Reject and discard" on the Review of what an invited person sent (user request 2026-12-10, from Xero's "Reject
+ * employee onboarding" question): the self-onboarding is cancelled and everything they sent is deleted for good,
+ * and, as with Switch to manual, the person goes on file from the invite's own name and email alone, for the firm
+ * to set up by hand. Refused until their details have arrived (before that it is Switch to manual).
+ */
+export function rejectInvite(state: AppState, id: string, today: string): InviteMove {
+  const invite = findInvite(state, id);
+  if (!invite) return { ok: false, error: "This invite is no longer under Onboarding. Go back to the list." };
+  if (!invite.answers) return { ok: false, error: `${invite.first} hasn't sent their details yet.` };
+  const checked = checkPersonal({ first: invite.first, last: invite.last, email: invite.email }, today);
+  if (!checked.ok) return { ok: false, error: "This invite's name or email can't go on file as it is." };
+  const employee = addPersonToState(state, checked.input);
+  removeInviteFromState(state, id);
+  return { ok: true, employee, invite };
+}
+
+/**
+ * "Save and continue" on the Review of what an invited person sent: they go on file with all of it (personal
+ * details, the TFN declaration, the super fund and the bank account) and the invite comes off the Onboarding list.
+ * Refused until their details have arrived.
+ */
+export function approveInvite(state: AppState, id: string, today: string): InviteMove {
+  const invite = findInvite(state, id);
+  if (!invite) return { ok: false, error: "This invite is no longer under Onboarding. Go back to the list." };
+  if (!invite.answers) return { ok: false, error: `${invite.first} hasn't sent their details yet.` };
+  const checked = checkPersonal(invite.answers.personal, today);
+  if (!checked.ok) return { ok: false, error: "Their personal details can't go on file as they are. Reject and discard them, then enter their details yourself." };
+  const employee = addPersonToState(state, checked.input);
+  applyOnboardToEmployee(employee, invite.answers);
+  removeInviteFromState(state, id);
+  return { ok: true, employee, invite };
+}
+
+/**
+ * The Personal details form's values for an invite: the personal details the person sent, or, until they have, the
+ * names and email the invite was made with.
  */
 export function inviteFormOf(v: Invite): Record<string, string> {
   return v.answers ? { ...v.answers.personal } : { first: v.first, last: v.last, email: v.email };

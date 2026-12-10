@@ -55,9 +55,9 @@ async function openInvite(formData: FormData): Promise<{ org: string; state: App
   return found && !found.invite.answers ? { org, ...found } : null;
 }
 
-/** What the form starts from once the link is open: the invite's names and email and the phone they gave, then what they saved. */
+/** What the form starts from once the link is open: the invite's names and the phone they gave, then what they saved. The email is always the invite's (it is locked on the form). */
 function startValues(invite: Invite): Record<string, string> {
-  return { first: invite.first, last: invite.last, email: invite.email, mobile: invite.account?.phone ?? "", ...publicValues((invite.draft ?? EMPTY_DRAFT).values) };
+  return { first: invite.first, last: invite.last, mobile: invite.account?.phone ?? "", ...publicValues((invite.draft ?? EMPTY_DRAFT).values), email: invite.email };
 }
 
 /** "Activate your account", the link's first screen: keep the password (hashed) and phone, and open the link here. */
@@ -112,6 +112,8 @@ export async function saveOnboardStepAction(formData: FormData): Promise<Onboard
 
   const draft = found.invite.draft ?? EMPTY_DRAFT;
   const raw = Object.fromEntries(STEP_FIELDS[step].map((f) => [f, String(formData.get(f) ?? "")]));
+  // the email is locked on the form ("Your invite was sent here"): whatever is posted, it stays the invite's
+  if (step === "personal" && found.invite.email) raw.email = found.invite.email;
   const checked = checkOnboardStep(step, raw, todayIso(), draft.values);
   if (!checked.ok) return { ok: false, fieldErrors: checked.fieldErrors };
 
@@ -131,6 +133,8 @@ export async function submitOnboardAction(formData: FormData): Promise<OnboardAn
   const found = await openInvite(formData);
   if (!found) return { ok: false, error: GONE };
   if (!(await onboardSignedIn(found.invite.id))) return { ok: false, error: SIGNED_OUT };
+  // the Review's declaration ("…true and correct") is ticked before anything is sent; the page asks for it first
+  if (formData.get("declared") !== "yes") return { ok: false, error: "Tick the declaration before you submit." };
   const checked = checkOnboardAll(found.invite.draft ?? EMPTY_DRAFT, todayIso());
   if (!checked.ok) return { ok: false, step: checked.step, fieldErrors: checked.fieldErrors, error: "Some of your details need fixing before you can submit." };
   if (!submitOnboardInState(found.state, found.invite.id, checked.answers)) return { ok: false, error: GONE };

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { requireOrg } from "@server/auth/dal";
+import { mailOn } from "@server/mail/mail";
 import { invitesOf, payCycleOf, rosterOf, todayIso } from "@server/payroll";
 import { loadState } from "@server/store/payrun-store";
 import { EmployeesPage } from "@/components/employees/EmployeesPage";
@@ -30,9 +31,11 @@ export default async function BusinessEmployeesPage({ params }: { params: Promis
       <EmployeesPage
         companyId={access.id}
         roster={rosterOf(state)}
-        invites={invitesOf(state, today)}
+        invites={invitesOf(state)}
         cycle={payCycleOf(state, today)}
         canEdit={access.canEdit}
+        business={access.name}
+        mailOn={mailOn()}
       />
     </AppShell>
   );

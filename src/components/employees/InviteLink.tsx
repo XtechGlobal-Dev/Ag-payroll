@@ -8,7 +8,7 @@ import { Duo } from "@/components/ui/duo-icons";
  * hash, so this is the one time it can be copied. When Payroll's own email went out (`emailed`), the link is a
  * spare; when it didn't (email isn't set up in `.env`, or the mail server refused), the firm passes it on itself:
  * "Copy link", or "Email it", which opens the person's own mail app with the link in a message to the invited
- * person. Nothing here leaves the browser. Used after "Send invite" and after "Resend invite" on a Review page.
+ * person. Nothing here leaves the browser. Used after "Send invite" and after "Resend invite" on the Onboarding list.
  */
 export function InviteLink({
   url,
@@ -84,12 +84,12 @@ export function InviteLink({
       <p className="inv-share-d" id={`${id}-d`}>
         {emailed ? (
           <>
-            This is the same link as in the email to {email}, in case you want to pass it on another way. Payroll keeps no copy of it, so it can&apos;t be shown again; &quot;Resend invite&quot; on {name}&apos;s Review page
-            emails a new one, and the old link then stops working.
+            This is the same link as in the email to {email}, in case you want to pass it on another way. Payroll keeps no copy of it, so it can&apos;t be shown again; &quot;Resend invite&quot; in {name}&apos;s menu under
+            Onboarding emails a new one, and the old link then stops working.
           </>
         ) : (
           <>
-            <b>Copy it now.</b> Payroll keeps no copy of this link, so it can&apos;t be shown again. If it gets lost, make a new one from {name}&apos;s Review page; the old link then stops working. &quot;Email it&quot;
+            <b>Copy it now.</b> Payroll keeps no copy of this link, so it can&apos;t be shown again. If it gets lost, make a new one with &quot;Resend invite&quot; in {name}&apos;s menu under Onboarding; the old link then stops working. &quot;Email it&quot;
             opens your own mail app with a message to {email}.
           </>
         )}
