@@ -11,6 +11,7 @@ import { EMPLOYMENT_TYPE_NAME } from "./award";
 import { bankOf } from "./bank";
 import { compute } from "./engine";
 import { fyStartOf } from "./overview";
+import { extraLines } from "./onboard";
 import { taxScaleFor } from "./payg";
 import { addEmployeeToState, DEFAULT_CLASSIFICATION, FULL_TIME_HOURS, nameParts, rosterOf, type RosterEntry } from "./roster";
 import { employeeNumber } from "./sample-data";
@@ -87,21 +88,6 @@ export function ageOn(dob: string, today: string): number | null {
   return today.slice(5) < dob.slice(5) ? years - 1 : years;
 }
 
-/**
- * The youngest age a date of birth may give (user decision 2026-12-10): 13, the practical floor for retail work in
- * most states. Australia has no single minimum working age, so this is Payroll's own rule, not the law's.
- */
-export const MIN_AGE = 13;
-
-/** The latest date of birth that passes the check: `MIN_AGE` years before `today` (both yyyy-mm-dd). The date pickers stop there. */
-export function latestBirthDay(today: string): string {
-  if (!isDay(today)) return today;
-  const year = +today.slice(0, 4) - MIN_AGE;
-  const day = `${String(year).padStart(4, "0")}${today.slice(4)}`;
-  // 29 February in a year that has none: the day before
-  return isDay(day) ? day : `${String(year).padStart(4, "0")}-02-28`;
-}
-
 /** Check the Personal details form. The first and last names are needed; everything else may be blank. */
 export function checkPersonal(raw: Record<string, unknown>, today: string): PersonalCheck {
   const errors: Record<string, string[]> = {};
@@ -126,7 +112,6 @@ export function checkPersonal(raw: Record<string, unknown>, today: string): Pers
     if (!isDay(dob)) errors.dob = ["Enter a date, day first, like 24/03/1990."];
     else if (age === null) errors.dob = ["A date of birth can't be in the future."];
     else if (age > 120) errors.dob = ["Check the year of birth."];
-    else if (age < MIN_AGE) errors.dob = [`Check the year of birth: an employee must be at least ${MIN_AGE}.`];
   }
   if (salutation && !(SALUTATIONS as readonly string[]).includes(salutation)) errors.salutation = ["Choose from the list."];
   if (gender && !GENDERS.some((g) => g.code === gender)) errors.gender = ["Choose from the list."];
@@ -357,6 +342,8 @@ export interface EmployeeFile {
   ytd: { from: string; amount: number };
   /** Bank accounts tab: the account they are paid into, its number masked; null when none is on file. */
   bank: { name: string; bsb: string; account: string } | null;
+  /** What they answered when onboarding themselves that the tax figures don't use yet, as label and value. */
+  onboarded: [string, string][];
   /** Everyone else on file, for the name's chooser. */
   others: { id: string; name: string; active: boolean }[];
 }
@@ -380,6 +367,7 @@ export function employeeFileOf(state: AppState, id: string, today: string): Empl
     tax: { scale: scale.name, why: scale.why, resident: e.resident, tft: e.tft, help: e.help, medicare: e.medicare || "none", member: e.member },
     ytd: { from, amount: counted ? compute(e, state.settings).gross : 0 },
     bank: bankOf(e),
+    onboarded: e.onboarded ? extraLines(e.onboarded) : [],
     others: roster.all.filter((x) => x.id !== id).map((x) => ({ id: x.id, name: x.name, active: x.active })),
   };
 }

@@ -14,9 +14,7 @@ import {
   HISTORY_MAX,
   historyOf,
   keepServerOwned,
-  latestBirthDay,
   logChange,
-  MIN_AGE,
   nameParts,
   parseAddress,
   personalFormOf,
@@ -57,30 +55,9 @@ describe("checkPersonal", () => {
     assert.ok(checkPersonal({ first: "Sam", last: "Lee", dob: "1990-03-24" }, TODAY).ok);
   });
 
-  // user decision 2026-12-10: before it, any date up to today was taken (a newborn passed)
-  it("refuses a date of birth under the minimum age of 13, to the day", () => {
-    assert.equal(MIN_AGE, 13);
-    const check = (dob: string) => checkPersonal({ first: "Sam", last: "Lee", dob }, TODAY);
-    // 13 today, and 13 yesterday
-    assert.ok(check("2013-12-09").ok);
-    assert.ok(check("2013-12-08").ok);
-    // 13 tomorrow, 12, and born today
-    for (const dob of ["2013-12-10", "2014-06-01", TODAY]) {
-      const c = check(dob);
-      assert.ok(!c.ok);
-      assert.match(c.fieldErrors.dob[0], /at least 13/);
-    }
-    // a blank date of birth is still fine on the firm's form
-    assert.ok(check("").ok);
-  });
-
-  it("gives the date pickers the latest date of birth that passes", () => {
-    assert.equal(latestBirthDay(TODAY), "2013-12-09");
-    assert.ok(checkPersonal({ first: "Sam", last: "Lee", dob: latestBirthDay(TODAY) }, TODAY).ok);
-    // 29 February, 13 years after which there is none
-    assert.equal(latestBirthDay("2028-02-29"), "2015-02-28");
-    assert.ok(checkPersonal({ first: "Sam", last: "Lee", dob: "2015-02-28" }, "2028-02-29").ok);
-    assert.equal(latestBirthDay("not a day"), "not a day");
+  // a minimum age of 13 was built and removed the same day (user decision 2026-12-10): any age may be on file
+  it("takes any date of birth up to today, whatever the age", () => {
+    for (const dob of [TODAY, "2026-01-01", "2014-06-01", "2013-12-10", "1990-03-24"]) assert.ok(checkPersonal({ first: "Sam", last: "Lee", dob }, TODAY).ok, dob);
   });
 
   it("checks the state, postcode, phones and emails only when they are filled in", () => {

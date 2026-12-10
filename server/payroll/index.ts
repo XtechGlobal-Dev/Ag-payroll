@@ -15,6 +15,7 @@ export * from "./roster";
 export * from "./bank";
 export * from "./invite";
 export * from "./onboard";
+export * from "./super-funds";
 export * from "./profile";
 export * from "./import";
 export * from "./overview";

@@ -508,6 +508,11 @@ export function EmployeeDetail({
                   {e.todo.includes("fund") && <span className="emp-pill todo edt-flag">{TODO_LABEL.fund}</span>}
                 </Row>
                 <Row label="Member number">{file.tax.member || <None>None on file</None>}</Row>
+                {file.onboarded.map(([label, value]) => (
+                  <Row key={label} label={label} note="From their self-onboarding. Payroll's tax figures don't use this yet.">
+                    {value}
+                  </Row>
+                ))}
               </dl>
               <p className="edt-foot">
                 {canEdit && "Update changes the TFN and the super fund. "}

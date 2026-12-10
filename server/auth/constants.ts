@@ -22,6 +22,8 @@ export const COOKIE = {
   session: "agp_session",
   /** Signed, 10 minutes: state, nonce, PKCE verifier and where to go back to, while the person is at Accountant Genie. */
   oidc: "agp_oidc",
+  /** Signed, 12 hours, path /onboard: an invited person activated their link, or gave its password, in this browser (holds the invite id). */
+  onboard: "agp_onb",
 } as const;
 
 /**

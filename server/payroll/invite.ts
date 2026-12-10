@@ -1,4 +1,4 @@
-import { cleanAnswers, type OnboardAnswers } from "./onboard";
+import { cleanAccount, cleanAnswers, cleanDraft, type OnboardAccount, type OnboardAnswers, type OnboardDraft } from "./onboard";
 import type { AppState } from "./types";
 
 /**
@@ -111,6 +111,10 @@ export interface Invite extends InviteInput {
    * nobody who can read the document can open the link. "" = no link works (an invite saved before links existed).
    */
   keyHash: string;
+  /** "Activate your account" on their link: the password (hashed) and phone number they set; absent until then. */
+  account?: OnboardAccount;
+  /** Their answers so far, saved step by step; absent until they save one, and dropped once they send. */
+  draft?: OnboardDraft;
   /** What the invited person sent from their page; absent until they do. */
   answers?: OnboardAnswers;
 }
@@ -160,6 +164,8 @@ export function cleanInvites(v: unknown): Invite[] {
       by: text(x.by, 120),
       business: text(x.business, 160),
       keyHash: /^[0-9a-f]{64}$/.test(str(x.keyHash)) ? str(x.keyHash) : "",
+      ...(cleanAccount(x.account) ? { account: cleanAccount(x.account)! } : {}),
+      ...(cleanDraft(x.draft) ? { draft: cleanDraft(x.draft)! } : {}),
       ...(cleanAnswers(x.answers) ? { answers: cleanAnswers(x.answers)! } : {}),
     });
   }
