@@ -667,7 +667,7 @@ export function EmployeesPage({
                     {e.email || <span className="emp-none">None</span>}
                   </td>
                   <td data-label="Employee group">
-                    <span className="emp-none">None</span>
+                    {e.group || <span className="emp-none">None</span>}
                   </td>
                   <td data-label="Pay frequency">{e.active ? cycle.freqLabel : <span className="emp-none">Not set</span>}</td>
                   {pastTab && <td data-label="Termination date">{e.leftOn ? dayMonthYear(e.leftOn) : <span className="emp-none">Not recorded</span>}</td>}

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { startTransition, useActionState, useEffect, useId, useRef, useState } from "react";
-import { INCOME_TYPES, TAX_SCALE_TYPES, TFN_EXEMPTIONS, type PayeeType, type StpForm } from "@server/payroll";
+import { PAYEE_INCOME, TAX_SCALE_TYPES, TFN_EXEMPTIONS, type PayeeType, type StpForm } from "@server/payroll";
 import { updateStpAction } from "@/app/employee-actions";
 import { Ico } from "@/components/employees/InvitePage";
 import { ARROW_LEFT, Svg } from "@/components/employees/PersonalFields";
@@ -100,14 +100,14 @@ export function UpdateDetailsPage({
   }, [sent]);
 
   const digits = tfn.replace(/\D/g, "");
-  const incomeName = INCOME_TYPES[payee].find((t) => t.code === income)?.label ?? "";
+  const incomeName = PAYEE_INCOME[payee].find(([code]) => code === income)?.[1] ?? "";
   const Who = payee === "contractor" ? "Contractor" : "Employee";
   const choose = (v: PayeeType) => {
     if (v === payee) return;
     setPayee(v);
     setIncome(""); // the income types differ
   };
-  const exemptionName = TFN_EXEMPTIONS.find((x) => x.code === exemption)?.label ?? "";
+  const exemptionName = TFN_EXEMPTIONS.find(([code]) => code === exemption)?.[1] ?? "";
   const scaleName = TAX_SCALE_TYPES.find((t) => t.code === scale)?.label ?? "";
   /** The summary's TFN line: what was typed, else what is on file, else the exemption. */
   const tfnLine = digits ? (digits.length === 9 ? `••• ••• ${digits.slice(-3)} (new)` : "Not complete yet") : form.tfnMask ? `${form.tfnMask} (on file)` : exemptionName;
@@ -197,7 +197,7 @@ export function UpdateDetailsPage({
                 <Err name="payee" />
                 {payee === "contractor" && (
                   <span className="inv-hint upd2-under" role="status">
-                    Kept on their file. Pay runs still pay and tax them as an employee: Payroll has no contractor payments yet.
+                    Contractors are left out of pay runs: Payroll has no contractor payments yet.{hasRun && " They are in the pay run now, so take them out of it there first."}
                   </span>
                 )}
               </fieldset>
@@ -208,9 +208,9 @@ export function UpdateDetailsPage({
                 </div>
                 <select id={`${ids}-income`} name="income" className={`inv-input inv-select${err("income") ? " invalid" : ""}${income ? "" : " blank"}`} value={income} onChange={(e) => setIncome(e.target.value)} {...bad("income")}>
                   <option value="">Select income type</option>
-                  {INCOME_TYPES[payee].map((t) => (
-                    <option key={t.code} value={t.code}>
-                      {t.label}
+                  {PAYEE_INCOME[payee].map(([code, label]) => (
+                    <option key={code} value={code}>
+                      {label}
                     </option>
                   ))}
                 </select>
@@ -260,9 +260,9 @@ export function UpdateDetailsPage({
                   </div>
                   <select id={`${ids}-ex`} name="exemption" className={`inv-input inv-select${err("exemption") ? " invalid" : ""}${exemption ? "" : " blank"}`} value={exemption} onChange={(e) => setExemption(e.target.value)} {...bad("exemption")}>
                     <option value="">Select type</option>
-                    {TFN_EXEMPTIONS.map((x) => (
-                      <option key={x.code} value={x.code}>
-                        {x.label}
+                    {TFN_EXEMPTIONS.map(([code, label]) => (
+                      <option key={code} value={code}>
+                        {label}
                       </option>
                     ))}
                   </select>

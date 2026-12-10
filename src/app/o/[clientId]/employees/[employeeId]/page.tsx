@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 import { requireOrg } from "@server/auth/dal";
 import { employeeFileOf, payCycleOf, todayIso } from "@server/payroll";
+import { listFiles } from "@server/store/file-store";
 import { loadState } from "@server/store/payrun-store";
 import { EmployeeDetail } from "@/components/employees/EmployeeDetail";
 import { AppShell } from "@/components/shell/AppShell";
@@ -41,6 +42,8 @@ export default async function EmployeePage({ params }: { params: Promise<{ clien
   const { clientId, employeeId } = await params;
   const { user, access, state, today, file } = await openEmployee(clientId, employeeId);
   if (!file) notFound();
+  // staff looking in from outside the firm see the page, not the documents (as the files' own address does)
+  const files = access.viaStaff ? [] : await listFiles(access.id, file.entry.id);
   return (
     <AppShell user={user} org={{ id: access.id, name: access.name }} active={`/o/${access.id}/employees`} actions={access.canEdit ? undefined : <span className="badge badge-amber">View only</span>}>
       <EmployeeDetail
@@ -51,6 +54,9 @@ export default async function EmployeePage({ params }: { params: Promise<{ clien
         canEdit={access.canEdit}
         listHref={`/o/${access.id}/employees`}
         payrollHref={`/o/${access.id}/pay-runs`}
+        employer={{ name: access.name, abn: access.abn }}
+        me={user.name || user.email}
+        files={files}
       />
     </AppShell>
   );

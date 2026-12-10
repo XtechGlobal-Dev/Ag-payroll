@@ -71,3 +71,19 @@ CREATE TABLE IF NOT EXISTS org_payruns (
   updated_by      text,
   updated_at      timestamptz NOT NULL DEFAULT now()
 );
+--> statement
+
+-- Files on an employee's page (contracts, tax documents...). `employee_id` is their ID in the business's document.
+CREATE TABLE IF NOT EXISTS employee_files (
+  id              text PRIMARY KEY,
+  organisation_id text NOT NULL REFERENCES organisations (ag_client_id) ON DELETE CASCADE,
+  employee_id     text NOT NULL,
+  name            text NOT NULL,
+  type            text NOT NULL,
+  size            integer NOT NULL,
+  content         bytea NOT NULL,
+  uploaded_by     text NOT NULL,
+  uploaded_at     timestamptz NOT NULL DEFAULT now()
+);
+--> statement
+CREATE INDEX IF NOT EXISTS employee_files_employee_idx ON employee_files (organisation_id, employee_id);

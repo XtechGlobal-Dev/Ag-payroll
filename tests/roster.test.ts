@@ -467,7 +467,7 @@ describe("Discard draft (the pay runs page)", () => {
     s.run!.status = "gross";
     s.view = "runs";
     discardRun(s);
-    assert.deepEqual(s.run, { ids: ["E001"], confirmed: { E001: true }, status: "gross" });
+    assert.deepEqual(s.run, { id: s.run!.id, ids: ["E001"], confirmed: { E001: true }, status: "gross" });
   });
 
   it("the pay run screen's + Add employee never reuses a deleted employee's ID either", () => {

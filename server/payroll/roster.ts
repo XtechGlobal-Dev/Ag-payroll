@@ -6,7 +6,6 @@
  */
 import { EMPLOYMENT_TYPE_NAME } from "./award";
 import { compute } from "./engine";
-import { INCOME_TYPES } from "./invite";
 import { cap, money, r2 } from "./format";
 import { daysBetween } from "./overview";
 import { newEmployee } from "./sample-data";
@@ -57,6 +56,8 @@ export interface RosterEntry {
   /** Ordinary hours a week (0 for casuals). */
   hpw: number;
   fund: string;
+  /** Their employee group, "" for none. */
+  group: string;
   /** Included in new pay runs. */
   active: boolean;
   /** In the current pay run (false when there is no run). */
@@ -71,10 +72,6 @@ export interface RosterEntry {
    * what is missing. Once both are in, Update is the dialog again (their pay rate and super fund).
    */
   stp: boolean;
-  /** Their STP income type's name ("Salary and wages"); "" until it is set. */
-  income: string;
-  /** "Employee", or "Contractor" when the Update page said so (a record only; they are paid as an employee). */
-  payee: string;
   /** Their next pay day (yyyy-mm-dd): the saved pay date while they are paid in it, "" when they are not. */
   nextPay: string;
   /** The day they were left out of pay runs (yyyy-mm-dd), for the Past tab; "" while active or when it wasn't recorded. */
@@ -120,8 +117,8 @@ export function todoOf(e: Employee): EmployeeTodo[] {
   // someone added from the New employee page has no pay rate until it is set under Employment
   if (!((e.basis === "salary" && e.type !== "cas" ? +e.salary : +e.hourly) > 0)) out.push("pay");
   const t = tfnCheck(e.tfn).s;
-  // no TFN with a recorded reason (a TFN exemption, from the Update page or their self-onboarding) is not missing
-  if (t === "none" && !e.onboarded?.noTfnReason) out.push("tfn");
+  // no TFN with a recorded reason (a TFN exemption, from the Update page, their Taxes tab or their self-onboarding) is not missing
+  if (t === "none" && !e.onboarded?.noTfnReason && !e.rec?.tax?.exemption) out.push("tfn");
   if (t === "bad") out.push("tfn-check");
   if (!e.fund.trim()) out.push("fund");
   return out;
@@ -140,8 +137,6 @@ export function rosterOf(state: AppState): Roster {
     const active = e.inc !== false;
     const inRun = runIds.has(e.id);
     const todo = todoOf(e);
-    const payee = e.payee === "contractor" ? "contractor" : "employee";
-    const income = INCOME_TYPES[payee].find((t) => t.code === e.income)?.label ?? "";
     return {
       id: e.id,
       name: e.name || "Unnamed employee",
@@ -158,14 +153,14 @@ export function rosterOf(state: AppState): Roster {
       rate: e.basis === "salary" ? e.salary : e.hourly,
       hpw: e.type === "cas" ? 0 : e.hpw,
       fund: e.fund,
+      group: e.rec?.employment?.group ?? "",
       active,
       inRun,
       tfn: tfnCheck(e.tfn).s,
       tfnMask: maskTfn(e.tfn),
       todo,
-      stp: !income || todo.includes("tfn") || todo.includes("tfn-check"),
-      income,
-      payee: payee === "contractor" ? "Contractor" : "Employee",
+      // an income type is "set" once a Save has put one on their record (the Update page, or their Employment tab)
+      stp: !e.rec?.employment?.income || todo.includes("tfn") || todo.includes("tfn-check"),
       // an open pay run pays the employees in it; with none open, the next one pays everyone who is active
       nextPay: (state.run ? inRun : active) ? payDay : "",
       leftOn: !active && e.leftOn && isDate(e.leftOn) ? e.leftOn : "",
@@ -221,7 +216,10 @@ export function setEmployeeActive(state: AppState, id: string, on: boolean, toda
   if (!e) return null;
   const was = e.inc !== false;
   e.inc = on;
-  if (on) delete e.leftOn;
+  if (on) {
+    delete e.leftOn;
+    delete e.rec?.ended;
+  }
   else if (was && isDate(today)) e.leftOn = today;
   return e;
 }

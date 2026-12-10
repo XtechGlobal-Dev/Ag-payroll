@@ -1,6 +1,6 @@
 import "server-only";
 import { query } from "@server/db/client";
-import { defaultState, emptyState, isAppState, upgradeState, type AppState } from "../payroll";
+import { defaultState, emptyState, isAppState, syncPayslips, upgradeState, type AppState } from "../payroll";
 
 /**
  * Pay run persistence in Neon: one document per business (table `org_payruns`, keyed by the Accountant
@@ -14,8 +14,12 @@ export async function loadState(orgId: string): Promise<AppState> {
   return isAppState(saved) ? upgradeState(saved) : emptyState();
 }
 
-/** `userId` is the Accountant Genie user id of whoever saved it. */
+/**
+ * `userId` is the Accountant Genie user id of whoever saved it. Every save goes through here, so this is where a
+ * confirmed pay run's payslips are kept, and taken back when it returns to draft (`syncPayslips`).
+ */
 export async function saveState(orgId: string, state: AppState, userId: string): Promise<void> {
+  syncPayslips(state);
   await query`
     INSERT INTO org_payruns (organisation_id, state, updated_by, updated_at)
     VALUES (${orgId}, ${JSON.stringify(state)}::jsonb, ${userId}, now())

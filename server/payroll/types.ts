@@ -135,6 +135,152 @@ export interface HistoryEntry {
   /** The person's name as Accountant Genie gave it. */
   by: string;
   what: string;
+  /** The moment it was made (ISO), when it was recorded. */
+  at?: string;
+  /** The tab of the employee's page it belongs to; absent for a change every tab lists ("Added to Payroll"). */
+  tab?: EmployeeTabKey;
+  /** What changed, a line each ("Changed 'job title' from 'Clerk' to 'Manager'"). Never a TFN or an account number. */
+  lines?: string[];
+}
+
+/** The tabs of an employee's own page that keep a history. */
+export type EmployeeTabKey = "details" | "employment" | "taxes" | "leave" | "bank" | "payslips" | "template" | "opening";
+
+/** A super fund an employee belongs to. The first one is also `Employee.fund` and `Employee.member`. */
+export interface SuperMembership {
+  id: string;
+  name: string;
+  abn: string;
+  usi: string;
+  member: string;
+}
+
+/** Employment tab: what it holds beyond the pay run's own fields. */
+export interface EmploymentRecord {
+  payee: "employee" | "contractor";
+  income: string;
+  /** Working holiday makers: the country they come from. */
+  country: string;
+  abn: string;
+  group: string;
+  /** Whose public holidays they get: a state's code, or "". */
+  holiday: string;
+  holidays: boolean;
+  approveLeave: boolean;
+  approveTimes: boolean;
+  leaveBy: string;
+  timesBy: string;
+}
+
+/** Taxes tab: the answers Payroll's tax figures don't use yet (see `taxNotUsed`). */
+export interface TaxRecord {
+  exemption: string;
+  variation: boolean;
+  variationPct: number;
+  scale: string;
+  /** The actors' working conditions, or the seniors' marital status. */
+  scaleDetail: string;
+  offset: number;
+  extra: number;
+  loadingSuper: boolean;
+}
+
+/** A second, third or fourth bank account: a fixed amount of each pay goes into it. */
+export interface ExtraBank extends BankDetails {
+  id: string;
+  text: string;
+  amount: number;
+}
+
+export type LeaveKey = "al" | "pl" | "cl" | "clu" | "csl" | "lsl" | "ucl" | "ppl" | "ul" | "fdv";
+export type AccrualMethod = "fixed" | "manual" | "none" | "ordinary";
+export interface LeaveTypeOn {
+  key: LeaveKey;
+  method: AccrualMethod;
+  /** Hours a year (fixed and ordinary), or a pay period (manual). */
+  hours: number;
+  /** "ordinary": the hours a full-time employee works a week. */
+  fullWeek: number;
+  opening: number;
+  payOut: boolean;
+  /** The day the opening balance was true; leave accrues from it. */
+  on: string;
+}
+export interface LeaveRequest {
+  id: string;
+  kind: "leave" | "cash";
+  key: LeaveKey;
+  desc: string;
+  start: string;
+  end: string;
+  /** Hours in each pay period the dates touch, in order. */
+  hours: number[];
+  total: number;
+  status: "approved" | "rejected";
+  on: string;
+  by: string;
+}
+
+/** A confirmed pay, kept as it was paid. */
+export interface Payslip {
+  run: string;
+  start: string;
+  end: string;
+  pay: string;
+  freq: PayFrequency;
+  lines: { l: string; h: number; rate: number; amt: number }[];
+  gross: number;
+  tax: number;
+  net: number;
+  sup: number;
+  fund: string;
+  member: string;
+  cls: string;
+  typeLabel: string;
+}
+
+export type TemplateKind = "earn" | "ded" | "super" | "reimb";
+export interface TemplateLine {
+  id: string;
+  kind: TemplateKind;
+  type: string;
+  calc: string;
+  value: number;
+  units: number;
+  desc: string;
+}
+
+export type OpeningKind = "earn" | "leave" | "ded" | "reimb" | "super";
+export interface OpeningBalances {
+  date: string;
+  tax: number;
+  lines: { kind: OpeningKind; type: string; amount: number }[];
+}
+
+export interface EmployeeNote {
+  id: string;
+  at: string;
+  by: string;
+  text: string;
+}
+
+/**
+ * What the employee's own page keeps beyond the pay run's fields (2026-12-10, the ten tabs). Only the server holds
+ * it whole: the pay run screen never receives it and can't change it (`stateForBrowser`, `keepServerOwned`).
+ */
+export interface EmployeeRecord {
+  employment?: EmploymentRecord;
+  tax?: TaxRecord;
+  supers?: SuperMembership[];
+  /** The primary account's statement text. */
+  bankText?: string;
+  banks?: ExtraBank[];
+  leave?: { types: LeaveTypeOn[]; requests: LeaveRequest[] };
+  slips?: Payslip[];
+  template?: TemplateLine[];
+  opening?: OpeningBalances;
+  notes?: EmployeeNote[];
+  ended?: { on: string; reason: string };
 }
 
 export interface Employee {
@@ -178,18 +324,12 @@ export interface Employee {
   bank?: BankDetails;
   /** What they answered when onboarding themselves that the tax figures don't use yet; absent otherwise. */
   onboarded?: OnboardExtras;
-  /**
-   * "contractor" when the Update page's employment type says so; absent for an employee (user request 2026-12-10:
-   * nothing on Update is switched off). Kept on the file only: pay runs, tax and super still treat everyone as an
-   * employee, because Payroll has no contractor payments.
-   */
-  payee?: "contractor";
-  /** Their STP Phase 2 income type code ("SAW"…, or a contractor's "VOL"…), set on the Update page; absent until then. Nothing uses it yet. */
-  income?: string;
   /** Their photo as a small data URL (the browser shrinks it to 192px before it is sent); absent until one is uploaded. */
   photo?: string;
   /** Changes made on the Employees pages, newest first (recorded from 2026-12-09; nothing earlier). */
   history?: HistoryEntry[];
+  /** The rest of their own page's tabs. Kept by the server alone. */
+  rec?: EmployeeRecord;
   hrs: Hours;
 }
 
@@ -203,6 +343,8 @@ export interface Settings {
 }
 
 export interface PayRun {
+  /** Made when the run is generated, so its payslips follow it when its dates change; absent on runs from before 2026-12-10. */
+  id?: string;
   ids: string[];
   confirmed: Record<string, boolean>;
   /** "gross" = every employee confirmed (shown as "Confirmed"; the stored value is kept so saved runs still load). */

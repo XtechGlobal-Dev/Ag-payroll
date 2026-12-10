@@ -38,7 +38,7 @@ export function includedIds(s: AppState): string[] {
 }
 
 export function generateRun(s: AppState, ids: string[]): void {
-  s.run = { ids, confirmed: {}, status: "draft" };
+  s.run = { id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`, ids, confirmed: {}, status: "draft" };
   s.view = "wizard";
   s.sel = ids[0];
   s.step = 1;
