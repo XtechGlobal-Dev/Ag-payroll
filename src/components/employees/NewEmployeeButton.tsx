@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Duo } from "@/components/ui/duo-icons";
+import { announceToast, onOtherToast } from "@/lib/one-toast";
 
 /**
  * A header button's menu. It closes on Escape (focus back to the button) and on a press outside it; when it
@@ -48,8 +49,12 @@ export function useMenu() {
 function useToast() {
   const [toast, setToast] = useState("");
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const me = useRef({});
   useEffect(() => () => clearTimeout(timer.current), []);
+  // the page's own note takes this one's place
+  useEffect(() => onOtherToast(me.current, () => setToast("")), []);
   const say = (msg: string) => {
+    announceToast(me.current);
     setToast(msg);
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setToast(""), 3500);

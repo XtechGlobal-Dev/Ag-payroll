@@ -63,7 +63,8 @@ function HomeTop({ business, name, contact }: { business: string; name?: string;
         <b>Employee onboarding</b>
         {business && <span>{business}</span>}
       </p>
-      {contact && <Help contact={contact} business={business} />}
+      {/* with no contact person on the invite, it still says who to ask: the business itself (never on a link that opens nothing, which has no business) */}
+      {(contact || business) && <Help contact={contact ?? null} business={business} />}
       {name && (
         <span className="ob-me" aria-label={name} title={name}>
           {initials(name)}
@@ -73,8 +74,8 @@ function HomeTop({ business, name, contact }: { business: string; name?: string;
   );
 }
 
-/** "Need help?": who the firm said to ask, from the invite. */
-function Help({ contact, business }: { contact: OnboardContact; business: string }) {
+/** "Need help?": who the firm said to ask, from the invite; the business itself when the invite names nobody. */
+function Help({ contact, business }: { contact: OnboardContact | null; business: string }) {
   const ref = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     const onDown = (e: PointerEvent) => {
@@ -98,9 +99,15 @@ function Help({ contact, business }: { contact: OnboardContact; business: string
       <summary className="bbtn">Need help?</summary>
       <div className="ob-help-pop">
         <b>Questions about this form?</b>
-        <span>Ask {contact.name || `your contact at ${business}`}:</span>
-        {contact.email && <a href={`mailto:${contact.email}`}>{contact.email}</a>}
-        {contact.phone && <a href={`tel:${contact.phone.replace(/[^\d+]/g, "")}`}>{contact.phone}</a>}
+        {contact ? (
+          <>
+            <span>Ask {contact.name || `your contact at ${business}`}:</span>
+            {contact.email && <a href={`mailto:${contact.email}`}>{contact.email}</a>}
+            {contact.phone && <a href={`tel:${contact.phone.replace(/[^\d+]/g, "")}`}>{contact.phone}</a>}
+          </>
+        ) : (
+          <span>Ask {business}.</span>
+        )}
       </div>
     </details>
   );

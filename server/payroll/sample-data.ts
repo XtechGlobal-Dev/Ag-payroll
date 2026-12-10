@@ -28,9 +28,18 @@ export const defaultState = (): AppState => ({
  */
 export const emptyState = (): AppState => ({ ...defaultState(), emps: [], sel: "" });
 
-/** A blank full-time employee with the next free ID (E005, E006…). */
-export function newEmployee(existing: readonly Employee[]): Employee {
-  let n = existing.length + 1;
+/** The number in an employee ID ("E007" is 7); 0 when the ID isn't one of ours. */
+export function employeeNumber(id: string): number {
+  const m = /^E(\d{1,9})$/.exec(id);
+  return m ? +m[1] : 0;
+}
+
+/**
+ * A blank full-time employee with the next ID (E005, E006…): one past the highest on file and past `after`, the
+ * highest number ever deleted (`AppState.empSeq`), so an ID is never used twice.
+ */
+export function newEmployee(existing: readonly Employee[], after = 0): Employee {
+  let n = Math.max(existing.length, after > 0 ? Math.floor(after) : 0, ...existing.map((e) => employeeNumber(e.id))) + 1;
   let id: string;
   do {
     id = "E" + String(n++).padStart(3, "0");

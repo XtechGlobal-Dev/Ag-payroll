@@ -185,11 +185,15 @@ export type AddInvite = { ok: true; invite: Invite } | { ok: false; fieldErrors:
 
 /**
  * Keep a checked invite on the business's document. One invite per email address: a second one for the same
- * address is refused, so the list never shows the same person twice. `id` is made by the caller (it must be new).
+ * address is refused, so the list never shows the same person twice. An address that belongs to someone already
+ * on file is refused too (2026-12-10): reviewing that invite would put the same person on file twice. `id` is made
+ * by the caller (it must be new).
  */
 export function addInviteToState(state: AppState, input: InviteInput, by: { id: string; today: string; who: string; business: string; keyHash: string }): AddInvite {
-  const list = (state.invites ??= []);
   const email = input.email.toLowerCase();
+  const onFile = state.emps.find((e) => (e.email ?? "").trim().toLowerCase() === email);
+  if (onFile) return { ok: false, fieldErrors: { email: [`This email address belongs to ${onFile.name || "an employee"}, who is already on file under Employees.`] } };
+  const list = (state.invites ??= []);
   if (list.some((v) => v.email.toLowerCase() === email)) return { ok: false, fieldErrors: { email: ["This email address already has an invite. It is under Onboarding."] } };
   const invite: Invite = { ...input, contact: { ...input.contact }, id: by.id, sentOn: by.today, by: by.who, business: by.business, keyHash: by.keyHash };
   list.push(invite);

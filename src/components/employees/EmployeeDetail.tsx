@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { startTransition, useActionState, useEffect, useId, useRef, useState, useTransition, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { dayMonthYear, initials, money, PHOTO_MAX_CHARS, TODO_FIELD, TODO_LABEL, type EmployeeFile, type PayCycle } from "@server/payroll";
+import { dayMonthYear, initials, money, PHOTO_MAX_CHARS, TODO_FIELD, TODO_LABEL, todoNote, type EmployeeFile, type PayCycle } from "@server/payroll";
 import { deleteEmployeeAction, setEmployeeActiveAction, setPhotoAction, updatePersonalAction } from "@/app/employee-actions";
 import { EditEmployeeDialog } from "@/components/employees/AddEmployeeDialog";
 import { BankTab } from "@/components/employees/BankTab";
@@ -204,11 +204,14 @@ export function EmployeeDetail({
     if (sent.notice) say(sent.notice);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new answer from the server matters
   }, [sent]);
-  // just added from the New employee page (`?added=1`): say what comes next, once, and tidy the address
+  // just added from the New employee page or from Review (`?added=1`): say what comes next, once, and tidy the
+  // address. Only what their file really still needs is named: someone reviewed from self-onboarding has sent
+  // their TFN and super fund already.
   useEffect(() => {
     const next = new URLSearchParams(window.location.search);
     if (next.get("added") !== "1") return;
-    say(`${e.name} is added${e.inRun ? " and joined the open pay run, which is back to draft" : ""}. Set their pay rate, TFN and super fund with Update.`);
+    const needs = todoNote(e.todo).replace(/^Needs /, "");
+    say(`${e.name} is added${e.inRun ? " and joined the open pay run, which is back to draft" : ""}.${needs ? ` They still need ${needs}: set ${e.todo.length > 1 ? "them" : "it"} with Update.` : ""}`);
     next.delete("added");
     window.history.replaceState(null, "", `?${next}`);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the page opens

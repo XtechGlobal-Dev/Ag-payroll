@@ -238,6 +238,16 @@ function amount(v: unknown): number | null {
 }
 
 /**
+ * An hourly rate is dollars and cents. A third decimal place ("28.505") is refused, not rounded away without a
+ * word (2026-12-10); zeros at the end ("28.500") are fine.
+ */
+function finerThanCents(v: unknown): boolean {
+  const decimals = String(v ?? "").replace(/[$,\s]/g, "").split(".")[1] ?? "";
+  return decimals.replace(/0+$/, "").length > 2;
+}
+const HOURLY_CENTS = "Enter the hourly rate in dollars and cents, like 28.50: two decimal places at most.";
+
+/**
  * Check the Add employee form. Field names match the form inputs.
  * Casuals are always paid hourly and have no set weekly hours, as on step 1 of the pay run.
  */
@@ -266,6 +276,7 @@ export function checkNewEmployee(raw: Record<string, unknown>): NewEmployeeCheck
   } else {
     const v = amount(raw.hourly);
     if (v === null || Number.isNaN(v) || v <= 0) errors.hourly = ["Enter the hourly rate in dollars, e.g. 28.50."];
+    else if (finerThanCents(raw.hourly)) errors.hourly = [HOURLY_CENTS];
     else if (v > 1000) errors.hourly = ["That hourly rate looks too high. Check it is per hour, not per week."];
     else hourly = r2(v);
   }
@@ -296,7 +307,7 @@ export function checkNewEmployee(raw: Record<string, unknown>): NewEmployeeCheck
  */
 export function addEmployeeToState(state: AppState, input: NewEmployeeInput): Employee {
   // Casuals get no paid leave, so no leave loading (as in the sample data).
-  const e: Employee = { ...newEmployee(state.emps), ...input, loadOn: input.type !== "cas", inc: true };
+  const e: Employee = { ...newEmployee(state.emps, state.empSeq), ...input, loadOn: input.type !== "cas", inc: true };
   state.emps.push(e);
   if (state.run) {
     if (!state.run.ids.includes(e.id)) state.run.ids.push(e.id);
@@ -343,6 +354,7 @@ export function checkPayRates(state: AppState, raw: Record<string, unknown>): Pa
     const v = amount(raw[e.id]);
     if (v === null) continue;
     if (Number.isNaN(v) || v <= 0) errors[`rate_${e.id}`] = [e.basis === "salary" ? "Enter the annual salary in dollars, e.g. 63232." : "Enter the hourly rate in dollars, e.g. 28.50."];
+    else if (e.basis !== "salary" && finerThanCents(raw[e.id])) errors[`rate_${e.id}`] = [HOURLY_CENTS];
     else if (e.basis !== "salary" && v > 1000) errors[`rate_${e.id}`] = ["That hourly rate looks too high. Check it is per hour, not per week."];
     else rates[e.id] = e.basis === "salary" ? Math.round(v) : r2(v);
   }

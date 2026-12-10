@@ -88,7 +88,7 @@ export function nextNewEmployeeName(s: AppState): string {
 
 /** Add a blank employee and select them. With a pay run, they join it and step 1 opens. */
 export function addEmployee(s: AppState): void {
-  const e = newEmployee(s.emps);
+  const e = newEmployee(s.emps, s.empSeq);
   e.name = nextNewEmployeeName(s);
   e.inc = true;
   s.emps.push(e);
@@ -99,6 +99,19 @@ export function addEmployee(s: AppState): void {
     s.view = "wizard";
     s.step = 1;
   }
+}
+
+/**
+ * Discard the draft pay run (Payroll addition 2026-12-10: there was no way back from "Generate pay run" short of
+ * "Reset sample data"). The business is back to "no pay run"; the employees, and the hours and details typed for
+ * them, stay on file, as they do when a new pay run is generated. A confirmed pay run is not discarded.
+ */
+export function discardRun(s: AppState): void {
+  if (!s.run || s.run.status === "gross") return;
+  s.run = null;
+  s.view = "runs";
+  s.step = 1;
+  s.showIssues = false;
 }
 
 export function removeFromRun(s: AppState): void {

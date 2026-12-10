@@ -43,8 +43,14 @@ export function upgradeState(s: AppState): AppState {
     if (invites.length) s.invites = invites;
     else delete s.invites;
   }
+  // the highest employee number ever deleted: a whole number above 0, or nothing
+  const seq = seqOf(s.empSeq);
+  if (seq) s.empSeq = seq;
+  else delete s.empSeq;
   return s;
 }
+
+const seqOf = (v: unknown): number => (typeof v === "number" && Number.isSafeInteger(v) && v > 0 ? v : 0);
 
 /**
  * What only the server keeps (2026-12-09, with self-onboarding): the Onboarding invites, which hold each private
@@ -76,5 +82,9 @@ export function keepServerOwned(body: AppState, saved: AppState): AppState {
     if (bank) e.bank = bank;
     else delete e.bank;
   }
+  // the highest deleted employee number only ever goes up: a tab opened before a Delete must not bring it down
+  const seq = Math.max(seqOf(saved.empSeq), seqOf(body.empSeq));
+  if (seq) body.empSeq = seq;
+  else delete body.empSeq;
   return body;
 }

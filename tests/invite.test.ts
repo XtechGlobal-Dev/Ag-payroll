@@ -114,6 +114,25 @@ describe("invites kept on the business's document", () => {
     assert.equal(s.invites?.length, 1);
   });
 
+  // 2026-12-10: before it, this invite was kept, and reviewing it put the same person on file twice
+  it("refuses an invite to an email address that belongs to someone already on file, whatever its capitals", () => {
+    const s = emptyState();
+    const person = checkPersonal({ first: "Rohan", last: "Sharma", email: "Rohan@Example.com" }, TODAY);
+    assert.ok(person.ok);
+    addPersonToState(s, person.input);
+    const refused = addInviteToState(s, input(), by("a1"));
+    assert.ok(!refused.ok);
+    assert.deepEqual(Object.keys(refused.fieldErrors), ["email"]);
+    assert.match(refused.fieldErrors.email[0], /Rohan Sharma.*already on file/);
+    assert.equal((s.invites ?? []).length, 0);
+    // someone else's address is still fine, and so is an employee with no email on file
+    const other = checkPersonal({ first: "No", last: "Email" }, TODAY);
+    assert.ok(other.ok);
+    addPersonToState(s, other.input);
+    assert.ok(addInviteToState(s, input({ email: "anika@example.com" }), by("a2")).ok);
+    assert.equal(s.invites?.length, 1);
+  });
+
   it("lists them A to Z, waiting for details until the due date has passed", () => {
     const s = emptyState();
     addInviteToState(s, input(), by("a1"));

@@ -20,6 +20,7 @@ import {
   updateEmployeeInState,
   type NewEmployeeInput,
 } from "../server/payroll/index.ts";
+import { addEmployee, discardRun, generateRun } from "../src/state/transitions.ts";
 
 const form = (over: Record<string, string> = {}) => ({ name: "Sam Lee", title: "", type: "ft", cls: "", basis: "hourly", salary: "", hourly: "30", hpw: "", tfn: "", fund: "", member: "", ...over });
 
@@ -270,9 +271,36 @@ describe("setEmployeesActive (the selection)", () => {
 describe("Update pay rates", () => {
   it("takes a salary for salaried staff and an hourly rate for the rest; a blank keeps the rate", () => {
     const s = defaultState();
-    const r = checkPayRates(s, { E001: "$65,000.40", E002: "34.555", E003: " ", E999: "50" });
+    const r = checkPayRates(s, { E001: "$65,000.40", E002: "34.55", E003: " ", E999: "50" });
     assert.ok(r.ok);
-    assert.deepEqual(r.rates, { E001: 65000, E002: 34.56 });
+    assert.deepEqual(r.rates, { E001: 65000, E002: 34.55 });
+  });
+
+  // 2026-12-10: before it, "34.555" was rounded to 34.56 without a word (this test's first case used to say so)
+  it("refuses an hourly rate with a third decimal place, and says so before anything else", () => {
+    const r = checkPayRates(defaultState(), { E002: "34.555", E003: "1,234.567" });
+    assert.ok(!r.ok);
+    assert.deepEqual(Object.keys(r.fieldErrors), ["rate_E002", "rate_E003"]);
+    assert.match(r.fieldErrors.rate_E002[0], /two decimal places/);
+    assert.match(r.fieldErrors.rate_E003[0], /two decimal places/);
+    // zeros at the end are not a third decimal place, and a salary is still rounded to whole dollars
+    const fine = checkPayRates(defaultState(), { E001: "65000.456", E002: "34.500", E003: "$31.10" });
+    assert.ok(fine.ok);
+    assert.deepEqual(fine.rates, { E001: 65000, E002: 34.5, E003: 31.1 });
+    // too high is still caught when the cents are right
+    const high = checkPayRates(defaultState(), { E002: "1,234.56" });
+    assert.ok(!high.ok);
+    assert.match(high.fieldErrors.rate_E002[0], /too high/);
+  });
+
+  it("refuses a third decimal place on the Add and Update form's hourly rate too", () => {
+    const form = (hourly: string) => checkNewEmployee({ name: "Sam Lee", type: "ft", basis: "hourly", hourly });
+    const fine = form("28.500");
+    assert.ok(fine.ok);
+    assert.equal(fine.input.hourly, 28.5);
+    const bad = form("28.505");
+    assert.ok(!bad.ok);
+    assert.match(bad.fieldErrors.hourly[0], /two decimal places/);
   });
 
   it("names the field of a rate that can't be right", () => {
@@ -302,5 +330,44 @@ describe("the Action required pill", async () => {
     assert.equal(todoNote(["pay"]), "Needs a pay rate");
     assert.equal(todoNote(["tfn", "fund"]), "Needs a TFN and a super fund");
     assert.equal(todoNote(["pay", "tfn-check", "fund"]), "Needs a pay rate, a TFN that passes the check and a super fund");
+  });
+});
+
+// Payroll addition 2026-12-10: there was no way back from "Generate pay run" short of "Reset sample data"
+describe("Discard draft (the pay runs page)", () => {
+  it("puts the business back to no pay run and keeps the employees and their hours", () => {
+    const s = defaultState();
+    const before = JSON.parse(JSON.stringify(s.emps));
+    generateRun(s, ["E001", "E002"]);
+    s.run!.confirmed.E001 = true;
+    s.step = 4;
+    s.showIssues = true;
+    discardRun(s);
+    assert.equal(s.run, null);
+    assert.equal(s.view, "runs");
+    assert.equal(s.step, 1);
+    assert.equal(s.showIssues, false);
+    assert.deepEqual(s.emps, before);
+    assert.equal(payCycleOf(s, "2026-12-01").stage, "none");
+    // with no run there is nothing to discard
+    discardRun(s);
+    assert.equal(s.run, null);
+  });
+
+  it("leaves a confirmed pay run alone", () => {
+    const s = defaultState();
+    generateRun(s, ["E001"]);
+    s.run!.confirmed.E001 = true;
+    s.run!.status = "gross";
+    s.view = "runs";
+    discardRun(s);
+    assert.deepEqual(s.run, { ids: ["E001"], confirmed: { E001: true }, status: "gross" });
+  });
+
+  it("the pay run screen's + Add employee never reuses a deleted employee's ID either", () => {
+    const s = defaultState();
+    s.empSeq = 9;
+    addEmployee(s);
+    assert.equal(s.emps[s.emps.length - 1].id, "E010");
   });
 });

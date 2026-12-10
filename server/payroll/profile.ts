@@ -14,6 +14,7 @@ import { fyStartOf } from "./overview";
 import { extraLines } from "./onboard";
 import { taxScaleFor } from "./payg";
 import { addEmployeeToState, DEFAULT_CLASSIFICATION, FULL_TIME_HOURS, nameParts, rosterOf, type RosterEntry } from "./roster";
+import { employeeNumber } from "./sample-data";
 import type { AppState, Employee, HistoryEntry, PersonalDetails } from "./types";
 
 /** The Personal details form's "Title" list. */
@@ -316,6 +317,9 @@ export function removeEmployeeFromState(state: AppState, id: string): RemoveResu
           : `${e.name} is in the open pay run. Take them out of it on the pay run screen first, or leave them out of pay runs instead.`,
     };
   state.emps.splice(at, 1);
+  // their ID is never given to someone new
+  const seq = Math.max(state.empSeq ?? 0, employeeNumber(e.id));
+  if (seq > 0) state.empSeq = seq;
   return { ok: true, employee: e };
 }
 

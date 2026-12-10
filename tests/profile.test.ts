@@ -13,6 +13,7 @@ import {
   employeeFileOf,
   HISTORY_MAX,
   historyOf,
+  keepServerOwned,
   logChange,
   nameParts,
   parseAddress,
@@ -23,6 +24,7 @@ import {
   setPhotoInState,
   todoOf,
   updatePersonalInState,
+  upgradeState,
 } from "../server/payroll/index.ts";
 
 const TODAY = "2026-12-09";
@@ -51,7 +53,11 @@ describe("checkPersonal", () => {
     assert.ok(bad("2026-12-10"));
     assert.ok(bad("1900-01-01"));
     assert.ok(checkPersonal({ first: "Sam", last: "Lee", dob: "1990-03-24" }, TODAY).ok);
-    assert.ok(checkPersonal({ first: "Sam", last: "Lee", dob: TODAY }, TODAY).ok);
+  });
+
+  // a minimum age of 13 was built and removed the same day (user decision 2026-12-10): any age may be on file
+  it("takes any date of birth up to today, whatever the age", () => {
+    for (const dob of [TODAY, "2026-01-01", "2014-06-01", "2013-12-10", "1990-03-24"]) assert.ok(checkPersonal({ first: "Sam", last: "Lee", dob }, TODAY).ok, dob);
   });
 
   it("checks the state, postcode, phones and emails only when they are filled in", () => {
@@ -243,6 +249,48 @@ describe("removeEmployeeFromState (Delete)", () => {
     // someone outside the run can still be deleted
     assert.ok(removeEmployeeFromState(s, b.id).ok);
     assert.ok(!removeEmployeeFromState(s, "nobody").ok);
+  });
+
+  // 2026-12-10: before it, deleting the newest employee handed their ID to the next person added
+  it("never gives a deleted employee's ID to someone new", () => {
+    const person = (first: string) => {
+      const c = checkPersonal({ first, last: "Lee" }, TODAY);
+      assert.ok(c.ok);
+      return c.input;
+    };
+    const s = defaultState();
+    assert.equal(s.empSeq, undefined);
+    const five = addPersonToState(s, person("Five"));
+    assert.equal(five.id, "E005");
+    assert.ok(removeEmployeeFromState(s, "E005").ok);
+    assert.equal(s.empSeq, 5);
+    assert.equal(addPersonToState(s, person("Six")).id, "E006");
+    // deleting someone from the middle doesn't bring the number down
+    assert.ok(removeEmployeeFromState(s, "E002").ok);
+    assert.equal(s.empSeq, 5);
+    assert.equal(addPersonToState(s, person("Seven")).id, "E007");
+    // everyone deleted: the next person is still new
+    for (const e of [...s.emps]) assert.ok(removeEmployeeFromState(s, e.id).ok);
+    assert.equal(s.emps.length, 0);
+    assert.equal(s.empSeq, 7);
+    assert.equal(addPersonToState(s, person("Eight")).id, "E008");
+  });
+
+  it("keeps that number when the pay run screen saves the document, and drops one that isn't a number", () => {
+    const saved = defaultState();
+    saved.empSeq = 9;
+    // a tab opened before the Delete sends the document without it, or with an older one
+    const stale = JSON.parse(JSON.stringify(defaultState()));
+    assert.equal(keepServerOwned(upgradeState(stale), saved).empSeq, 9);
+    const older = { ...JSON.parse(JSON.stringify(defaultState())), empSeq: 4 };
+    assert.equal(keepServerOwned(upgradeState(older), saved).empSeq, 9);
+    const newer = { ...JSON.parse(JSON.stringify(defaultState())), empSeq: 12 };
+    assert.equal(keepServerOwned(upgradeState(newer), saved).empSeq, 12);
+    for (const junk of [-3, 2.5, "7", null, Number.NaN]) {
+      const doc = { ...JSON.parse(JSON.stringify(defaultState())), empSeq: junk };
+      assert.equal("empSeq" in upgradeState(doc), false);
+    }
+    assert.equal("empSeq" in keepServerOwned(upgradeState(JSON.parse(JSON.stringify(defaultState()))), defaultState()), false);
   });
 });
 

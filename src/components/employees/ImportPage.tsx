@@ -699,7 +699,8 @@ function ImportFlow({ companyId, today, listHref, hasRun, onFile, create = impor
           <div className="edt-actions imp-foot">
             <span />
             {cancel}
-            <button type="button" className="bbtn primary" disabled={reading} onClick={() => (file ? go("map") : setFileError("Choose your file first, then press Next."))}>
+            {/* with no file yet it looks switched off, but still answers a press by saying what is missing */}
+            <button type="button" className="bbtn primary" disabled={reading} aria-disabled={!file || undefined} onClick={() => (file ? go("map") : setFileError("Choose your file first, then press Next."))}>
               Next
               <Duo name="arrowr" size={17} stroke={2.3} />
             </button>
