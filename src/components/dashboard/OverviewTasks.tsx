@@ -42,7 +42,7 @@ export function OverviewTasks({ companyId, payRunsHref, hasRun }: { companyId: s
       </button>
       {menu && (
         <div className="ov-menu">
-          <Link href={payRunsHref} className="ov-menu-item" onClick={() => setMenu(false)}>
+          <Link href={hasRun ? payRunsHref : `${payRunsHref}?new=1`} className="ov-menu-item" onClick={() => setMenu(false)}>
             <Duo name="note" size={19} />
             {hasRun ? "Open the pay run" : "New pay run"}
           </Link>

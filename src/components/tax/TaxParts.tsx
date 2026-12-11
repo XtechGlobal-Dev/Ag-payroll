@@ -29,8 +29,20 @@ export function ScaleGrid({ sc, who }: { sc: TaxScale; who?: string }) {
 }
 
 /** "Tax scale from this declaration" block on step 2 (artifact `scaleBlockInner`). */
-export function ScaleBlock({ e }: { e: Employee }) {
+export function ScaleBlock({ e, p }: { e: Employee; p: Payg }) {
   const sc = taxScaleFor(e);
+  // their Taxes tab says something other than a scale decides it (Payroll addition 2026-12-11)
+  if (p.how.method !== "scale")
+    return (
+      <>
+        <h4>
+          How their tax is set: <span style={{ color: "var(--blue-dark)" }}>{p.how.name}</span>
+        </h4>
+        <div className="msg info">
+          {p.how.why} It comes from the Taxes tab of their employee page.
+        </div>
+      </>
+    );
   return (
     <>
       <h4>
@@ -43,6 +55,9 @@ export function ScaleBlock({ e }: { e: Employee }) {
     </>
   );
 }
+
+/** What comes off the tax or goes on it after the scale: an offset, a study loan, extra tax. */
+export const partText = (n: number): string => (n < 0 ? `− ${money(-n)}` : `+ ${money(n)}`);
 
 /** The scale's rows of the tax table, with the employee's row highlighted (artifact `rateTable`). */
 export function TaxRateTable({ p }: { p: Payg }) {
@@ -105,14 +120,32 @@ export function FormulaBox({ e, c, p, settings }: { e: Employee; c: Computation;
         <S n={n} t={`Turn it into a ${per}ly amount`} />
         <C
           k={p.F === "F" ? `${hfd(p.weekly)} × 2 weeks` : `${hfd(p.weekly)} × 13 ÷ 3`}
-          v={hfd(p.tax)}
+          v={hfd(p.baseTax)}
           f={p.F === "M" ? `= $${((p.weekly * 13) / 3).toFixed(2)}, to the nearest dollar` : undefined}
         />
       </>
     );
 
+  const parts = p.parts.map((x) => <C key={x.k} k={x.l} v={partText(x.amt)} f={x.expr} />);
   let how: ReactNode;
-  if (p.code4) {
+  if (p.flat) {
+    how = (
+      <>
+        <div className="fxb-h">How {first}&apos;s tax is worked out</div>
+        {p.rate ? (
+          <>
+            <div className="fxb-eq">tax = {p.rate}% × earnings</div>
+            <C k={`Taxable pay ${money(p.taxable)}`} v={hfd(p.whole ?? 0)} f={p.convText} />
+            <C k={p.formulaText} v={hfd(p.baseTax)} />
+          </>
+        ) : (
+          <C k="Nothing to withhold" v={hfd(0)} />
+        )}
+        {parts}
+        <C k={`PAYG tax this ${per}`} v={money(p.tax)} cls="fxb-res" />
+      </>
+    );
+  } else if (p.code4) {
     const alt = payg({ ...e, tfn: "123456782" }, c, settings);
     how = (
       <>
@@ -128,7 +161,8 @@ export function FormulaBox({ e, c, p, settings }: { e: Employee; c: Computation;
         <C k={`Taxable pay ${money(p.taxable)}`} v={hfd(p.whole ?? 0)} f={p.convText} />
         <S n={2} t={`Take ${p.rate}%`} />
         <C k={`${p.rate}% × ${hfd(p.whole ?? 0)}`} v={`$${(((p.whole ?? 0) * (p.rate ?? 0)) / 100).toFixed(2)}`} />
-        <C k="Drop the cents" v={hfd(p.tax)} />
+        <C k="Drop the cents" v={hfd(p.baseTax)} />
+        {parts}
         <C k={`PAYG tax this ${per}`} v={money(p.tax)} cls="fxb-res" />
         {alt.ok && !alt.code4 && (
           <div className="fxb-note">
@@ -164,7 +198,7 @@ export function FormulaBox({ e, c, p, settings }: { e: Employee; c: Computation;
         <S n={1} t="Find x" />
         <C k={`Taxable pay ${money(p.taxable)}`} v={hfd(p.wk)} f={p.convText} />
         <C k={`${hfd(p.wk)} + 99 cents`} v={`x = ${xs(p.wk)}`} />
-        <S n={2} t={`Find a and b · ${p.sc.short}`} />
+        <S n={2} t={`Find a and b · ${p.how.short}`} />
         <TaxRateTable p={p} />
         {p.nil ? (
           <C k={`${hfd(p.wk)} a week is under ${hfd(p.rows?.[0][0] ?? 0)}`} v="no tax" />
@@ -192,6 +226,7 @@ export function FormulaBox({ e, c, p, settings }: { e: Employee; c: Computation;
           </>
         )}
         {back(p.nil ? 3 : 4)}
+        {parts}
         <C k={`PAYG tax this ${per}`} v={money(p.tax)} cls="fxb-res" />
       </>
     );
@@ -200,15 +235,24 @@ export function FormulaBox({ e, c, p, settings }: { e: Employee; c: Computation;
   return (
     <>
       <div className="fxb">
-        <div className="fxb-h">
-          Which tax scale?{" "}
-          <span>
-            {first} is on Scale {p.sc.num}
-          </span>
-        </div>
-        <ScaleGrid sc={p.sc} who={first} />
+        {p.how.method === "scale" ? (
+          <>
+            <div className="fxb-h">
+              Which tax scale?{" "}
+              <span>
+                {first} is on Scale {p.sc.num}
+              </span>
+            </div>
+            <ScaleGrid sc={p.sc} who={first} />
+          </>
+        ) : (
+          <div className="fxb-h">
+            How is it taxed? <span>{p.how.name}</span>
+          </div>
+        )}
         <div className="fxb-leg">
-          <div>{p.sc.why}</div>
+          <div>{p.how.why}</div>
+          {p.missing && <div>{p.missing}</div>}
         </div>
       </div>
       <div className="fxb">{how}</div>

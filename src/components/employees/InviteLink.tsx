@@ -17,6 +17,7 @@ export function InviteLink({
   business,
   due,
   emailed = false,
+  portal = false,
 }: {
   url: string;
   email: string;
@@ -26,6 +27,8 @@ export function InviteLink({
   due?: string;
   /** Payroll emailed this link to them. */
   emailed?: boolean;
+  /** It is their staff portal link, not a self-onboarding one. */
+  portal?: boolean;
 }) {
   const id = useId();
   const box = useRef<HTMLInputElement>(null);
@@ -53,8 +56,9 @@ export function InviteLink({
     if (done) timer.current = setTimeout(() => setCopied(false), 2600);
   };
 
-  const subject = `Your details for ${business}`;
-  const body = [
+  const subject = portal ? `Your payslips and leave at ${business}` : `Your details for ${business}`;
+  const again = portal ? "invite them to the staff portal again" : `use "Resend invite" in ${name}'s menu under Onboarding`;
+  const body = (portal ? [`Hi ${name},`, "", `${business} has set up a page for you: your payslips, your leave and your timesheets. Open it here:`, url, "", "Choose a password the first time, and keep this link: it is how you get back in. Please don't pass it on."] : [
     `Hi ${name},`,
     "",
     `${business} needs a few details from you before your first pay: your address and contact details, your tax file number, your super fund and your bank account.`,
@@ -63,7 +67,7 @@ export function InviteLink({
     url,
     "",
     "The link is private to you, so please don't pass it on. It takes about five minutes.",
-  ].join("\n");
+  ]).join("\n");
   const mailto = `mailto:${encodeURIComponent(email).replace(/%40/g, "@")}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 
   return (
@@ -84,12 +88,11 @@ export function InviteLink({
       <p className="inv-share-d" id={`${id}-d`}>
         {emailed ? (
           <>
-            This is the same link as in the email to {email}, in case you want to pass it on another way. Payroll keeps no copy of it, so it can&apos;t be shown again; &quot;Resend invite&quot; in {name}&apos;s menu under
-            Onboarding emails a new one, and the old link then stops working.
+            This is the same link as in the email to {email}, in case you want to pass it on another way. Payroll keeps no copy of it, so it can&apos;t be shown again. To send a new one, {again}; the old link then stops working.
           </>
         ) : (
           <>
-            <b>Copy it now.</b> Payroll keeps no copy of this link, so it can&apos;t be shown again. If it gets lost, make a new one with &quot;Resend invite&quot; in {name}&apos;s menu under Onboarding; the old link then stops working. &quot;Email it&quot;
+            <b>Copy it now.</b> Payroll keeps no copy of this link, so it can&apos;t be shown again. If it gets lost, {again} to make a new one; the old link then stops working. &quot;Email it&quot;
             opens your own mail app with a message to {email}.
           </>
         )}

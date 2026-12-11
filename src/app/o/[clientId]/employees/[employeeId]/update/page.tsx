@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { requireOrg } from "@server/auth/dal";
-import { stpFormOf } from "@server/payroll";
+import { runOpen, stpFormOf } from "@server/payroll";
 import { loadState } from "@server/store/payrun-store";
 import { UpdateDetailsPage } from "@/components/employees/UpdateDetailsPage";
 import { AppShell } from "@/components/shell/AppShell";
@@ -36,7 +36,7 @@ export default async function UpdateEmployeeRoute({ params, searchParams }: { pa
   if (!form) notFound();
   return (
     <AppShell user={user} org={{ id: access.id, name: access.name }} active={`/o/${access.id}/employees`}>
-      <UpdateDetailsPage companyId={access.id} form={form} backHref={from === "file" ? file : list} listHref={list} fileHref={file} hasRun={!!state.run?.ids.includes(form.id)} />
+      <UpdateDetailsPage companyId={access.id} form={form} backHref={from === "file" ? file : list} listHref={list} fileHref={file} hasRun={runOpen(state) && !!state.run?.ids.includes(form.id)} />
     </AppShell>
   );
 }

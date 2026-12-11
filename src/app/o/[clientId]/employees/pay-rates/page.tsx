@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { requireOrg } from "@server/auth/dal";
-import { rosterOf } from "@server/payroll";
+import { rosterOf, runOpen } from "@server/payroll";
 import { loadState } from "@server/store/payrun-store";
 import { PayRatesPage, type RateRow } from "@/components/employees/PayRatesPage";
 import { AppShell } from "@/components/shell/AppShell";
@@ -29,7 +29,7 @@ export default async function PayRatesRoute({ params, searchParams }: { params: 
   const state = await loadState(access.id);
   const employees: RateRow[] = rosterOf(state)
     .all.filter((e) => e.active && wanted.has(e.id))
-    .map((e) => ({ id: e.id, name: e.name, short: [e.first, e.last].filter(Boolean).join(" ") || e.name, first: e.first || e.name, cls: e.cls, basis: e.basis, rate: e.rate, inRun: e.inRun, photo: e.photo }));
+    .map((e) => ({ id: e.id, name: e.name, short: [e.first, e.last].filter(Boolean).join(" ") || e.name, first: e.first || e.name, cls: e.cls, basis: e.basis, rate: e.rate, inRun: e.inRun && runOpen(state), photo: e.photo }));
   if (!employees.length) redirect(list);
   return (
     <AppShell user={user} org={{ id: access.id, name: access.name }} active={list}>

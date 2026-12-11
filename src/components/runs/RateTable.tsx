@@ -7,7 +7,7 @@ import { setRate } from "@/state/transitions";
 
 /** Collapsible award rate table: edit the % for each hour type. */
 export function RateTable() {
-  const { state, update } = usePayroll();
+  const { live: state, update } = usePayroll();
   const rates = state.settings.rates;
   return (
     <details>

@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useId, useRef, useState, type CSSProperties, type FocusEvent, type PointerEvent } from "react";
 import { Duo, type DuoName } from "@/components/ui/duo-icons";
 import { BellIcon } from "@/components/ui/icons";
 import { LAST_ORG_COOKIE, SIDE_COOKIE, type ShellNav } from "./nav-types";
 import { SessionWatch } from "./SessionWatch";
-import { SideGlide, sideMemo } from "./SideGlide";
+import { groupStart, SideGlide, sideMemo } from "./SideGlide";
 import { UserMenu, type MenuUser } from "./UserMenu";
 
 /** Accountant Genie's address, for the link back (public: it's only a link). Unset = no link. */
@@ -17,16 +18,24 @@ export interface SideItem {
   label: string;
   icon: DuoName;
   tag?: string;
+  /** Makes the row an accordion (as Xero's menu): its own page first, then these. */
+  pages?: readonly { href: string; label: string }[];
+  /** The accordion's own name; `label` is its first page's. */
+  group?: string;
 }
 
 /** The staff row, and a business's pages. The loading outline (`ShellSkeleton`) draws the same rows. */
 export const SIDE_ADMIN: SideItem = { href: "/admin", label: "Admin", icon: "sliders", tag: "staff" };
 export const sidePages = (base: string): SideItem[] => [
   { href: base, label: "Overview", icon: "grid" },
-  { href: `${base}/employees`, label: "Employees", icon: "users" },
-  { href: `${base}/pay-runs`, label: "Payroll", icon: "note" },
+  { href: `${base}/employees`, label: "Employees", group: "Employee management", icon: "users", pages: [{ href: `${base}/leave`, label: "Leave" }, { href: `${base}/timesheets`, label: "Timesheets" }] },
+  // Xero's "Payroll processing" (user request 2026-12-11)
+  { href: `${base}/pay-runs/all`, label: "Pay employees", group: "Payroll processing", icon: "note", pages: [{ href: `${base}/super`, label: "Superannuation" }, { href: `${base}/stp`, label: "Single Touch Payroll" }] },
+  { href: `${base}/reports`, label: "Payroll reports", group: "Reports", icon: "trend", pages: [{ href: `${base}/history`, label: "Payroll history" }] },
+  { href: `${base}/settings`, label: "Payroll settings", icon: "sliders" },
 ];
-export const SIDE_SOON = { label: "Reporting", icon: "draft" as DuoName };
+/** The row's own page or one of its list's is the one open. */
+export const inItem = (item: SideItem, href: string): boolean => item.href === href || !!item.pages?.some((p) => p.href === href);
 
 /** A link's icon: a plain line drawing in the text's colour, no tile (user request 2026-12-08). */
 export function SideIcon({ name }: { name: DuoName }) {
@@ -57,6 +66,111 @@ function NavLink({ item, active, onPick }: { item: SideItem; active: string; onP
   );
 }
 
+const CHEVRON = (
+  <svg className="side-chev" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M6 9l6 6 6-6" />
+  </svg>
+);
+
+/**
+ * A row that opens into a list, as Xero's "Employee management" does (user request 2026-12-11): Employees, then
+ * Leave and Timesheets (real pages since the same day). Closed, the row itself is highlighted when one of its pages
+ * is open; folded to icons there is no list, so the row goes to its page. `still` is the loading outline's: the same
+ * rows, not to be pressed.
+ * Its motion is the user's design file (2026-12-11): the rows slide in one by one, and a white pill, a dot and a blue
+ * line follow the pointer (or the keyboard) from row to row, then go back to the open page's row.
+ */
+export function SideGroup({ item, active, open, rail, still, onToggle, onPick }: { item: SideItem; active: string; open: boolean; rail?: boolean; still?: boolean; onToggle?: () => void; onPick?: (href: string) => void }) {
+  const id = useId();
+  const router = useRouter();
+  const rows = [{ href: item.href, label: item.label }, ...(item.pages ?? [])];
+  const at = rows.findIndex((r) => r.href === active);
+  const on = at >= 0;
+  const name = item.group ?? item.label;
+  // The row the pointer or the keyboard is on (0 is the group's own page), and where the pill last was: with no row to
+  // mark it fades out there.
+  const [over, setOver] = useState<number | null>(null);
+  const [last, setLast] = useState(0);
+  const go = (i: number) => {
+    setOver(i);
+    setLast(i);
+  };
+  const leave = () => setOver(null);
+  const marked = over ?? (on ? at : null);
+  // what every row in the list answers to
+  const row = (i: number) => ({
+    style: { "--i": i } as CSSProperties,
+    onPointerEnter: (e: PointerEvent) => e.pointerType === "mouse" && go(i),
+    onFocus: (e: FocusEvent) => e.currentTarget.matches(":focus-visible") && go(i),
+    onBlur: leave,
+  });
+  const cls = `side-link side-group-h${on ? " in" : ""}${on && !open ? " active" : ""}`;
+  const head = (
+    <>
+      <SideIcon name={item.icon} />
+      <span className="side-text">{name}</span>
+      {CHEVRON}
+    </>
+  );
+  return (
+    <div className={`side-group${open ? " open" : ""}`}>
+      {still ? (
+        <span className={cls}>{head}</span>
+      ) : (
+        <button
+          type="button"
+          className={cls}
+          title={name}
+          aria-expanded={open}
+          aria-controls={id}
+          onClick={(e) => {
+            // pressed with the mouse, it doesn't keep the focus: a key pressed later would draw the keyboard's ring on it
+            if (e.detail > 0) e.currentTarget.blur();
+            leave();
+            // the fold is for wide windows only: the phone's drawer always has the list
+            if (!rail || window.matchMedia("(max-width: 1000px)").matches) return onToggle?.();
+            onPick?.(item.href);
+            router.push(item.href);
+          }}
+        >
+          {head}
+        </button>
+      )}
+      <div className="side-sub" id={id}>
+        <div className="side-sub-in">
+        <div className={`side-list${marked === null ? "" : " on"}`} style={{ "--at": marked ?? last } as CSSProperties} onPointerLeave={leave}>
+          <i className="side-track" aria-hidden="true" />
+          <i className="side-fill" aria-hidden="true" />
+          <i className="side-dot" aria-hidden="true" />
+          <i className="side-pill" aria-hidden="true" />
+          {rows.map(({ href, label }, i) => {
+            const cls = `side-link${i === at ? " active" : ""}`;
+            return still ? (
+              <span key={href} className={cls} style={{ "--i": i } as CSSProperties}>
+                <span className="side-text">{label}</span>
+              </span>
+            ) : (
+              <Link
+                key={href}
+                href={href}
+                className={cls}
+                {...row(i)}
+                aria-current={i === at ? "page" : undefined}
+                onClick={(e) => {
+                  if (!e.defaultPrevented && e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) onPick?.(href);
+                }}
+              >
+                <span className="side-text">{label}</span>
+              </Link>
+            );
+          })}
+        </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /** The bell: a red dot when something needs attention; the words are its title and for screen readers. */
 function Bell({ alerts, label }: { alerts: number; label: string }) {
   return (
@@ -71,7 +185,7 @@ function Bell({ alerts, label }: { alerts: number; label: string }) {
  * The side bar (user request 2026-12-08: the navigation moved here from the top bar; its structure follows a
  * reference image the same day). Two floating white cards on the grey ground: the top card (logo, the bell and the
  * user menu), as tall as the page header card beside it; and the menu card (Admin for staff; under a "PAYROLL"
- * label, the open business's pages: Home, Employees, Payroll, Reporting; at its foot "Accountant Genie" as a light blue button),
+ * label, the open business's pages: Overview, Employee management, Payroll processing, Reports, Payroll settings; at its foot "Accountant Genie" as a light blue button),
  * with the round blue fold button on its right edge. The business chooser lives in the page header
  * (`BusinessSwitcher`). It folds to a rail of icons (the choice is kept in a cookie, so the server draws it right
  * the first time); folded, the bell and user menu move to the menu card's foot. Under 1000px it is a drawer opened
@@ -94,6 +208,20 @@ export function SideNav({ nav, user, alerts, alertsLabel = "Items that need atte
   const base = nav.org ? `/o/${nav.org.id}` : null;
   const top: SideItem[] = nav.staff ? [SIDE_ADMIN] : [];
   const pages: SideItem[] = base ? sidePages(base) : [];
+  // One accordion is open at a time (user request 2026-12-11): the open page's, or the one opened by hand. A press on
+  // another module's row closes it at once.
+  const inGroup = pages.find((p) => p.pages && inItem(p, shown))?.group ?? "";
+  const [openGroup, setOpenGroup] = useState(() => groupStart(inGroup));
+  const [wasIn, setWasIn] = useState(inGroup);
+  if (wasIn !== inGroup) {
+    setWasIn(inGroup);
+    setOpenGroup(inGroup);
+  }
+  const toggleGroup = (name: string) => {
+    const next = openGroup === name ? "" : name;
+    sideMemo.group = { in: inGroup, open: next };
+    setOpenGroup(next);
+  };
   const back = AG_URL ? (nav.org ? `${AG_URL}/clients/${encodeURIComponent(nav.org.id)}` : AG_URL) : null;
   const attention = alerts ? `${alerts} ${alertsLabel.charAt(0).toLowerCase()}${alertsLabel.slice(1)}` : "Nothing needs attention";
 
@@ -217,14 +345,13 @@ export function SideNav({ nav, user, alerts, alertsLabel = "Items that need atte
         </p>
         {base ? (
           <nav className="side-nav" aria-labelledby="side-business">
-            {pages.map((item) => (
-              <NavLink key={item.href} item={item} active={shown} onPick={pick} />
-            ))}
-            <span className="side-link soon" aria-disabled="true" title="Reporting: coming soon">
-              <SideIcon name={SIDE_SOON.icon} />
-              <span className="side-text">{SIDE_SOON.label}</span>
-              <em>Soon</em>
-            </span>
+            {pages.map((item) =>
+              item.pages ? (
+                <SideGroup key={item.href} item={item} active={shown} open={openGroup === item.group} rail={rail} onToggle={() => toggleGroup(item.group ?? "")} onPick={pick} />
+              ) : (
+                <NavLink key={item.href} item={item} active={shown} onPick={pick} />
+              ),
+            )}
           </nav>
         ) : (
           <p className="side-hint">Open a business to see its home, employees and payroll.</p>
@@ -246,7 +373,7 @@ export function SideNav({ nav, user, alerts, alertsLabel = "Items that need atte
           </a>
         )}
         {/* the moving highlights behind the rows */}
-        <SideGlide at={shown} rail={rail} />
+        <SideGlide at={shown} rail={rail} open={openGroup} />
         </div>
       </aside>
       <SessionWatch userId={user.id} />

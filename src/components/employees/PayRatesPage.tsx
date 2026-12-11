@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useActionState, useEffect, useMemo, useRef, useState } from "react";
+import { startTransition, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -25,7 +25,7 @@ import {
 import { updatePayRatesAction } from "@/app/employee-actions";
 import { Svg } from "@/components/employees/PersonalFields";
 import { Duo } from "@/components/ui/duo-icons";
-import { EMPTY_FORM } from "@/lib/form-state";
+import { useSave } from "@/lib/use-save";
 
 /** One employee whose pay rate is being updated: what the page needs of them, and no more. */
 export interface RateRow {
@@ -164,7 +164,7 @@ export function PayRatesPage({
   const [alertOff, setAlertOff] = useState(false);
   /** Said in the foot bar when Next or Apply was refused. */
   const [refused, setRefused] = useState("");
-  const [state, action, pending] = useActionState(save, EMPTY_FORM);
+  const [state, action, pending] = useSave(save);
   /** The lines as they were confirmed, once saved: the "Rates updated" screen. */
   const [done, setDone] = useState<DoneLine[] | null>(null);
   /** What was sent to be saved, until the server answers. */
@@ -755,7 +755,7 @@ export function PayRatesPage({
             <Duo name="info" size={18} stroke={2} />
             <p>
               These rates apply to all new pay runs.
-              {changing.some((r) => r.inRun) && " A pay run is open: anyone in it whose rate changes is un-confirmed there, and the run goes back to draft so their pay can be checked."}
+              {changing.some((r) => r.inRun) && " A draft pay run is open: anyone in it whose rate changes is un-confirmed there, so their pay can be checked."}
             </p>
           </div>
           {kept.length > 0 && (
@@ -840,7 +840,7 @@ export function PayRatesPage({
             {doneChanged.length
               ? `${count(doneChanged.length, "rate")} updated for ${count(doneChanged.length, "employee")}. Changes are effective immediately.${doneKept ? ` ${count(doneKept, "rate")} stayed the same.` : ""}`
               : `${count(doneKept, "rate")} confirmed for ${count(doneKept, "employee")}, the same as before. Nothing was changed.`}
-            {doneChanged.some((l) => l.inRun) && " The open pay run is back in draft: check their pay there."}
+            {doneChanged.some((l) => l.inRun) && " Check their pay in the open pay run."}
           </p>
           <ul className="prt-done-list" aria-label="Pay lines confirmed">
             {done.map((l) => (

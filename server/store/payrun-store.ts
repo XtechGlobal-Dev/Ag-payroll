@@ -1,6 +1,6 @@
 import "server-only";
 import { query } from "@server/db/client";
-import { defaultState, emptyState, isAppState, syncPayslips, upgradeState, type AppState } from "../payroll";
+import { defaultState, emptyState, isAppState, keepCalendar, sealRun, syncPayslips, tidyParked, upgradeState, type AppState } from "../payroll";
 
 /**
  * Pay run persistence in Neon: one document per business (table `org_payruns`, keyed by the Accountant
@@ -19,6 +19,9 @@ export async function loadState(orgId: string): Promise<AppState> {
  * confirmed pay run's payslips are kept, and taken back when it returns to draft (`syncPayslips`).
  */
 export async function saveState(orgId: string, state: AppState, userId: string): Promise<void> {
+  keepCalendar(state);
+  tidyParked(state);
+  sealRun(state);
   syncPayslips(state);
   await query`
     INSERT INTO org_payruns (organisation_id, state, updated_by, updated_at)

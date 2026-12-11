@@ -3,6 +3,7 @@ import { EMPLOYMENT_TYPE_NAME, STEP_COUNT } from "./award";
 import { addDays, formatDate, shortRange } from "./dates";
 import { compute, doneCount, employeeState, issuesFor, listEmployees, stepStates } from "./engine";
 import { cap, r2 } from "./format";
+import { sealedView } from "./locked-run";
 import { payg } from "./payg";
 import type { AppState, EmployeeStatus, PayFrequency, StepState } from "./types";
 
@@ -56,7 +57,8 @@ export interface RunSummary {
 const zeroParts = (): Record<PayPart, number> => ({ ordinary: 0, penalty: 0, overtime: 0, other: 0 });
 const round1 = (x: number) => Math.round(x * 100) / 100;
 
-export function summariseRun(state: AppState): RunSummary {
+export function summariseRun(saved: AppState): RunSummary {
+  const state = sealedView(saved);
   const employees: EmployeeSummary[] = listEmployees(state).map((e) => {
     const c = compute(e, state.settings);
     const p = payg(e, c, state.settings);

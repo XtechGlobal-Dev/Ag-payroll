@@ -323,12 +323,11 @@ describe("addPersonToState (the New employee page)", () => {
     assert.ok(!("email" in e));
   });
 
-  it("joins an open pay run, which goes back to draft, and the engine asks for the pay rate", () => {
+  it("joins an open pay run, and the engine asks for the pay rate", () => {
     const s = defaultState();
-    s.run = { ids: [s.emps[0].id], confirmed: { [s.emps[0].id]: true }, status: "gross" };
+    s.run = { ids: [s.emps[0].id], confirmed: { [s.emps[0].id]: true }, status: "draft" };
     const e = addPersonToState(s, input());
     assert.ok(s.run.ids.includes(e.id));
-    assert.equal(s.run.status, "draft");
     const c = compute(e, s.settings);
     assert.equal(c.gross, 0);
     assert.ok(c.checks.some((k) => k.t === "bad" && /Base rate is [$]0/.test(k.m)));

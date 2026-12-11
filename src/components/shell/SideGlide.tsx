@@ -15,14 +15,37 @@ interface Box {
  * between, so the highlight's last place lives here: the next side bar starts its highlight there and slides on to
  * the open page's row. `left` is when it was left there: only a side bar drawn straight after picks it up, so a
  * place from some earlier page is never used. `staff` lets the loading outline keep the Admin row, so the rows
- * under it don't jump.
+ * under it don't jump. `group` is the accordion the person opened by hand ("" for none), while the open page was in the accordion `in`.
  */
-export const sideMemo: { box: Box | null; left: number; staff: boolean } = { box: null, left: 0, staff: false };
+export const sideMemo: { box: Box | null; left: number; staff: boolean; group: { in: string; open: string } | null } = { box: null, left: 0, staff: false, group: null };
+/** The accordion a side bar just drawn has open: the open page's (`inGroup`), unless they opened another or closed it there. */
+export const groupStart = (inGroup: string): string => (sideMemo.group?.in === inGroup ? sideMemo.group.open : inGroup);
 /** How long a place left behind counts (ms): one side bar goes and the next is drawn in the same moment. */
 const HANDOVER = 1500;
 
-const boxOf = (row: HTMLElement): Box => ({ x: row.offsetLeft, y: row.offsetTop, w: row.offsetWidth, h: row.offsetHeight });
+const boxOf = (row: HTMLElement): Box => {
+  let x = 0;
+  let y = 0;
+  // a row may sit in something that is placed itself, so add up to the menu card
+  for (let el: HTMLElement | null = row; el && !el.classList.contains("side-body"); el = el.offsetParent as HTMLElement | null) {
+    x += el.offsetLeft;
+    y += el.offsetTop;
+  }
+  return { x, y, w: row.offsetWidth, h: row.offsetHeight };
+};
 const same = (a: Box | null, b: Box | null) => !!a && !!b && Math.abs(a.x - b.x) < 0.5 && Math.abs(a.y - b.y) < 0.5 && Math.abs(a.w - b.w) < 0.5 && Math.abs(a.h - b.h) < 0.5;
+
+/**
+ * The open page's row. A page inside an open accordion has none: the list marks it itself, with its white pill. Folded
+ * to icons the list isn't there, so the accordion's own row stands in for it.
+ */
+const activeRow = (body: HTMLElement): HTMLElement | null => {
+  const row = [...body.querySelectorAll<HTMLElement>(".side-link.active")].find((x) => x.offsetParent && !x.closest(".side-sub"));
+  if (row) return row;
+  const head = body.querySelector<HTMLElement>(".side-link.in");
+  const list = head?.parentElement?.querySelector<HTMLElement>(".side-sub");
+  return head?.offsetParent && !list?.offsetParent ? head : null;
+};
 
 function put(el: HTMLElement, b: Box) {
   el.style.transform = `translate(${b.x}px,${b.y}px)`;
@@ -46,9 +69,10 @@ function jump(el: HTMLElement, b: Box) {
  * - a lighter block that follows the pointer from row to row.
  * The rows keep their own colours, so without this script (or before it runs) the menu looks as it did.
  *
- * `at` is the open row (a change slides to it); `rail` is the fold (a change moves the block with the layout).
+ * `at` is the open row (a change slides to it); `rail` is the fold (a change moves the block with the layout); `open`
+ * is which accordions are open (a closed one's row is highlighted; open, its list marks the page itself).
  */
-export function SideGlide({ at, rail }: { at: string; rail: boolean }) {
+export function SideGlide({ at, rail, open = "" }: { at: string; rail: boolean; open?: string }) {
   const pill = useRef<HTMLSpanElement>(null);
   const hover = useRef<HTMLSpanElement>(null);
   const goal = useRef<Box | null>(null);
@@ -76,7 +100,7 @@ export function SideGlide({ at, rail }: { at: string; rail: boolean }) {
     const el = pill.current;
     const body = el?.parentElement;
     if (!el || !body) return;
-    const row = body.querySelector<HTMLElement>(".side-link.active");
+    const row = activeRow(body);
     const to = row ? boxOf(row) : null;
     goal.current = to;
     if (!to) {
@@ -100,7 +124,7 @@ export function SideGlide({ at, rail }: { at: string; rail: boolean }) {
       jump(el, to);
     }
     el.classList.add("on");
-  }, [at]);
+  }, [at, open]);
 
   // The layout moved under it (the fold, the window's size): stay on the row, frame by frame, with no slide of its own.
   useLayoutEffect(() => {
@@ -108,11 +132,17 @@ export function SideGlide({ at, rail }: { at: string; rail: boolean }) {
     const body = el?.parentElement;
     if (!el || !body) return;
     const follow = () => {
-      const row = body.querySelector<HTMLElement>(".side-link.active");
+      const row = activeRow(body);
       const to = row ? boxOf(row) : null;
-      if (!to || same(to, goal.current)) return;
+      if (!to) {
+        goal.current = null;
+        el.classList.remove("on");
+        return;
+      }
+      if (same(to, goal.current)) return;
       goal.current = to;
       jump(el, to);
+      el.classList.add("on");
       hover.current?.classList.remove("on");
     };
     let frame = 0;
@@ -132,7 +162,7 @@ export function SideGlide({ at, rail }: { at: string; rail: boolean }) {
       watch.disconnect();
       parts.disconnect();
     };
-  }, [rail]);
+  }, [rail, open]);
 
   // The lighter block under the pointer: it appears on the row the pointer enters, then follows it from row to row.
   useEffect(() => {
@@ -143,10 +173,11 @@ export function SideGlide({ at, rail }: { at: string; rail: boolean }) {
     const over = (e: PointerEvent) => {
       if (e.pointerType !== "mouse") return;
       const target = e.target as Element;
-      if (!target.closest(".side-nav")) return hide();
+      // the accordion's list has its own highlight
+      if (!target.closest(".side-nav") || target.closest(".side-sub")) return hide();
       const row = target.closest<HTMLElement>(".side-link");
       if (!row) return; // the gap between two rows: stay
-      if (!row.matches("a") || row.classList.contains("active")) return hide();
+      if (!row.matches("a, button") || row.classList.contains("active")) return hide();
       const b = boxOf(row);
       if (el.classList.contains("on")) put(el, b);
       else jump(el, b);

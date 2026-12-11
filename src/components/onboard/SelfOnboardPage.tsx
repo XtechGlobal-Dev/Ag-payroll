@@ -94,13 +94,13 @@ export interface OnboardContact {
 /* ---------------------------------------------------------------- frames */
 
 /** The overview's and the end screens' top bar: the logo, what this is and the business, then help and their initials. */
-function HomeTop({ business, name, contact }: { business: string; name?: string; contact?: OnboardContact | null }) {
+function HomeTop({ business, name, contact, title = "Employee onboarding" }: { business: string; title?: string; name?: string; contact?: OnboardContact | null }) {
   return (
     <header className="ob-top">
       {/* eslint-disable-next-line @next/next/no-img-element -- static brand file, already the right size */}
       <img className="ob-logo" src="/images/logo-full.png" alt="Accountant Genie" width={84} height={32} />
       <p className="ob-what">
-        <b>Employee onboarding</b>
+        <b>{title}</b>
         {business && <span>{business}</span>}
       </p>
       {/* with no contact person on the invite, it still says who to ask: the business itself (never on a link that opens nothing, which has no business) */}
@@ -162,17 +162,17 @@ function Help({ contact, business }: { contact: OnboardContact | null; business:
 /* ---------------------------------------------------------------- end screens */
 
 /** A link that opens nothing. One answer for every reason, so it tells a stranger nothing. */
-export function OnboardGone() {
+export function OnboardGone({ staff = false }: { /** A staff portal link. */ staff?: boolean }) {
   return (
     <div className="ob">
-      <HomeTop business="" />
+      <HomeTop business="" {...(staff ? { title: "Staff portal" } : {})} />
       <main className="ob-main mid">
         <section className="ob-card ob-fin">
           <span className="ob-badge warn">
             <Duo name="alert" size={26} />
           </span>
           <h1>This link doesn&apos;t work any more</h1>
-          <p className="ob-fin-lead">It may have been replaced by a newer one, or your details may already be on file. Ask the person who invited you for a new link.</p>
+          <p className="ob-fin-lead">{staff ? "It may have been replaced by a newer one. Ask your employer for a new link." : "It may have been replaced by a newer one, or your details may already be on file. Ask the person who invited you for a new link."}</p>
         </section>
       </main>
     </div>
@@ -293,7 +293,7 @@ const Doc = ({ href, children }: { href: string; children: string }) =>
  * The link's first screen (Xero's "Activate your account"): the logo over one card, in the middle of the window, with a password, a phone
  * number, the terms tick and one wide button. Opened again in another browser, the same card asks for the password.
  */
-function Gate({ mode, link, business, act, onOpen }: { mode: "activate" | "signin"; link: Record<string, string>; business: string; act: (d: FormData) => Promise<OnboardAnswer>; onOpen: (values: Values, done: OnboardStep[]) => void }) {
+export function Gate({ mode, link, business, act, onOpen, words }: { /** The staff portal's own words; it asks for no phone number. */ words?: { title: string; lead?: string; button: string; foot: string }; mode: "activate" | "signin"; link: Record<string, string>; business: string; act: (d: FormData) => Promise<OnboardAnswer>; onOpen: (values: Values, done: OnboardStep[]) => void }) {
   const [errors, setErrors] = useState<Errors>();
   const [error, setError] = useState("");
   const [busy, start] = useTransition();
@@ -326,8 +326,8 @@ function Gate({ mode, link, business, act, onOpen }: { mode: "activate" | "signi
           });
         }}
       >
-        <h1>{activate ? "Activate your account" : "Welcome back"}</h1>
-        <p className="ob-gate-lead">{activate ? PASSWORD_RULE : `Enter your password to carry on with your details for ${business}.`}</p>
+        <h1>{words?.title ?? (activate ? "Activate your account" : "Welcome back")}</h1>
+        <p className="ob-gate-lead">{words?.lead ?? (activate ? PASSWORD_RULE : `Enter your password to carry on with your details for ${business}.`)}</p>
         {error && (
           <p className="ob-gate-error" role="alert">
             {error}
@@ -367,7 +367,7 @@ function Gate({ mode, link, business, act, onOpen }: { mode: "activate" | "signi
           </div>
           {err("password")}
         </div>
-        {activate && (
+        {activate && !words && (
           <>
             <div className="ob-gate-field">
               <input
@@ -395,9 +395,9 @@ function Gate({ mode, link, business, act, onOpen }: { mode: "activate" | "signi
           </>
         )}
         <button type="submit" className="bbtn primary" disabled={busy} aria-disabled={busy}>
-          {activate ? (busy ? "Activating…" : "Activate your account") : busy ? "Checking…" : "Log in"}
+          {busy ? (activate ? "Activating…" : "Checking…") : (words?.button ?? (activate ? "Activate your account" : "Log in"))}
         </button>
-        {!activate && <p className="ob-gate-foot">Forgot your password? Ask {business} to send you a new invite.</p>}
+        {!activate && <p className="ob-gate-foot">{words?.foot ?? `Forgot your password? Ask ${business} to send you a new invite.`}</p>}
       </form>
     </div>
   );

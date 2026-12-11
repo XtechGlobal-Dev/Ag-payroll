@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { requireOrg } from "@server/auth/dal";
-import { employeeFileOf, payCycleOf, todayIso } from "@server/payroll";
+import { mailOn } from "@server/mail/mail";
+import { employeeFileOf, employerOf, payCycleOf, todayIso } from "@server/payroll";
 import { listFiles } from "@server/store/file-store";
 import { loadState } from "@server/store/payrun-store";
 import { EmployeeDetail } from "@/components/employees/EmployeeDetail";
@@ -54,8 +55,9 @@ export default async function EmployeePage({ params }: { params: Promise<{ clien
         canEdit={access.canEdit}
         listHref={`/o/${access.id}/employees`}
         payrollHref={`/o/${access.id}/pay-runs`}
-        employer={{ name: access.name, abn: access.abn }}
+        employer={employerOf(state, access)}
         me={user.name || user.email}
+        mailOn={mailOn()}
         files={files}
       />
     </AppShell>
