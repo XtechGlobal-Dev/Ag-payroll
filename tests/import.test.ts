@@ -322,13 +322,12 @@ describe("importPeopleToState", () => {
     assert.equal(rosterOf(state).all.length, 2);
     assert.equal(employeeFileOf(state, mia.id, TODAY)?.started, "2026-08-03");
   });
-  it("adds them to an open pay run, which goes back to draft", () => {
+  it("adds them to an open pay run", () => {
     const state = defaultState();
-    state.run = { ids: ["E001", "E002"], confirmed: { E001: true, E002: true }, status: "gross" };
+    state.run = { ids: ["E001", "E002"], confirmed: { E001: true, E002: true }, status: "draft" };
     const checked = checkImportRows([row(), row({ first: "Mia", last: "Chen" })], TODAY);
     assert.ok(checked.ok);
     const [a, b] = importPeopleToState(state, checked.people, { today: TODAY, who: "Sam" });
     assert.deepEqual(state.run.ids, ["E001", "E002", a.id, b.id]);
-    assert.equal(state.run.status, "draft");
   });
 });

@@ -61,15 +61,14 @@ describe("the Update page (STP details)", () => {
     assert.ok(!none.ok && none.fieldErrors.payee);
   });
 
-  it("a contractor is kept on the record their Employment tab shows, and is left out of pay runs", () => {
+  it("a contractor is kept on the record their Employment tab shows, and stays in pay runs", () => {
     const { state, e } = onFile();
     e.tfn = TFN;
     const c = checkStpDetails(form({ payee: "contractor", income: "LAB" }), e);
     assert.ok(c.ok);
     const done = applyStpDetails(state, e.id, c.input);
     assert.equal(done?.reopened, false);
-    assert.equal(done?.leftOut, true);
-    assert.equal(e.inc, false);
+    assert.notEqual(e.inc, false);
     assert.equal(employmentOf(e).payee, "contractor");
     assert.equal(employmentOf(e).income, "LAB");
     assert.equal(payeeOf(e), "contractor");
@@ -80,23 +79,22 @@ describe("the Update page (STP details)", () => {
     assert.equal(rosterOf(state).all[0].stp, false);
     // the Employment tab reads the same record
     assert.equal(employeeTabsOf(state, e).employment.payee, "contractor");
-    // back to an employee: the record follows, and they stay left out until they are included again
+    // back to an employee: the record follows
     const back = checkStpDetails(form(), e);
     assert.ok(back.ok);
-    assert.equal(applyStpDetails(state, e.id, back.input)?.leftOut, false);
+    assert.ok(applyStpDetails(state, e.id, back.input));
     assert.equal(payeeOf(e), "employee");
     assert.equal(incomeNameOf(e), "Salary and wages");
-    assert.equal(e.inc, false);
   });
 
-  it("someone in the pay run can't be made a contractor", () => {
+  it("making someone in the open pay run a contractor un-confirms them", () => {
     const { state, e } = onFile();
     e.tfn = TFN;
-    state.run = { ids: [e.id], confirmed: { [e.id]: true }, status: "gross" };
-    const c = checkStpDetails(form({ payee: "contractor", income: "LAB" }), e, true);
-    assert.ok(!c.ok);
-    assert.match(c.fieldErrors.payee[0], /Robin Mishra is in the pay run/);
-    assert.ok(checkStpDetails(form(), e, true).ok);
+    state.run = { ids: [e.id], confirmed: { [e.id]: true }, status: "draft" };
+    const c = checkStpDetails(form({ payee: "contractor", income: "LAB" }), e);
+    assert.ok(c.ok);
+    assert.equal(applyStpDetails(state, e.id, c.input)?.reopened, true);
+    assert.deepEqual(state.run.confirmed, {});
   });
 
   it("keeps what the Employment tab holds beside the two answers", () => {
@@ -129,21 +127,20 @@ describe("the Update page (STP details)", () => {
     assert.ok(!ex.ok && ex.fieldErrors.exemption);
   });
 
-  it("saves the income type and the TFN, and a new TFN puts an open pay run back to draft", () => {
+  it("saves the income type and the TFN, and a new TFN un-confirms them in an open pay run", () => {
     const { state, e } = onFile();
-    state.run = { ids: [e.id], confirmed: { [e.id]: true }, status: "gross" };
-    const c = checkStpDetails(form({ income: "WHM", tfn: TFN }), e, true);
+    state.run = { ids: [e.id], confirmed: { [e.id]: true }, status: "draft" };
+    const c = checkStpDetails(form({ income: "WHM", tfn: TFN }), e);
     assert.ok(c.ok);
     const done = applyStpDetails(state, e.id, c.input);
     assert.ok(done?.reopened);
     assert.equal(e.tfn, TFN);
     assert.equal(incomeSetOf(e), "WHM");
-    assert.equal(state.run.status, "draft");
     assert.equal(state.run.confirmed[e.id], undefined);
     // saving the same again changes no tax, so the run is left alone
-    state.run.status = "gross";
+    state.run.confirmed[e.id] = true;
     assert.equal(applyStpDetails(state, e.id, { payee: "employee", income: "WHM", tfn: "", exemption: "" })?.reopened, false);
-    assert.equal(state.run.status, "gross");
+    assert.equal(state.run.confirmed[e.id], true);
     assert.equal(applyStpDetails(state, "nope", c.input), null);
   });
 

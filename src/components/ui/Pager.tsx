@@ -22,6 +22,7 @@ export function Pager({
   nouns,
   onPage,
   onPer,
+  stop = ".",
   children,
 }: {
   /** How many rows the list has, after its search. */
@@ -32,6 +33,8 @@ export function Pager({
   nouns: readonly [string, string];
   onPage: (page: number) => void;
   onPer: (per: PageSize) => void;
+  /** What ends "Showing …": a full stop, or nothing. */
+  stop?: string;
   /** More words after "Showing …" (a note, how many are ticked). */
   children?: ReactNode;
 }) {
@@ -40,7 +43,7 @@ export function Pager({
   return (
     <div className="pgr">
       <p className="pgr-info" role="status">
-        <b>{total > per ? `Showing ${from + 1}–${to} of ${total} ${what}.` : `Showing ${total} ${what}.`}</b>
+        <b>{total > per ? `Showing ${from + 1}–${to} of ${total} ${what}${stop}` : `Showing ${total} ${what}${stop}`}</b>
         {children}
       </p>
       {total > 0 && (

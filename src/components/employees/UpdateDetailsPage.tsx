@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { startTransition, useActionState, useEffect, useId, useRef, useState } from "react";
+import { startTransition, useEffect, useId, useRef, useState } from "react";
 import { PAYEE_INCOME, TAX_SCALE_TYPES, TFN_EXEMPTIONS, type PayeeType, type StpForm } from "@server/payroll";
 import { updateStpAction } from "@/app/employee-actions";
 import { Ico } from "@/components/employees/InvitePage";
 import { ARROW_LEFT, Svg } from "@/components/employees/PersonalFields";
 import { Duo } from "@/components/ui/duo-icons";
-import { EMPTY_FORM, type FormState } from "@/lib/form-state";
+import type { FormState } from "@/lib/form-state";
+import { useSave } from "@/lib/use-save";
 
 const ATO_EMPLOYEE_OR_CONTRACTOR = "https://www.ato.gov.au/businesses-and-organisations/hiring-and-paying-your-workers/employee-or-independent-contractor";
 const ATO_INCOME_TYPES = "https://www.ato.gov.au/businesses-and-organisations/hiring-and-paying-your-workers/single-touch-payroll/reporting-the-amounts-you-have-paid/income-types";
@@ -48,8 +49,7 @@ const initials = (name: string) => (name.match(/[A-Za-z0-9]+/g) ?? []).slice(0, 
  * Nothing on it is switched off (user request 2026-12-10: "some things are disabled on Update, let them change
  * everything"; Contractor used to be greyed out). Real data in Xero's places (rules in
  * server/payroll/stp-details.ts): Employee or Contractor is kept on the file and changes the income types on
- * offer, but pay runs still treat everyone as an employee, and the card says so when Contractor is chosen; the
- * income type is kept on the file and used by nothing yet; the TFN box
+ * offer, and both count in pay runs (a contractor's tax and super follow it); the TFN box
  * never receives the TFN on file (a blank keeps it); the tax scale type is "Regular" alone, and the right card says
  * which scale the figures use. The outside links go to the ATO, not Xero Central.
  */
@@ -74,7 +74,7 @@ export function UpdateDetailsPage({
   /** The form's action (a prop so a preview page can pass one without the sign-in). */
   save?: (prev: FormState, formData: FormData) => Promise<FormState>;
 }) {
-  const [sent, action, saving] = useActionState(save, EMPTY_FORM);
+  const [sent, action, saving] = useSave(save);
   // kept here, not read back from the answer: a refused Save leaves every choice as it was
   const [payee, setPayee] = useState<PayeeType>(form.payee);
   const [income, setIncome] = useState(form.income);
@@ -197,7 +197,7 @@ export function UpdateDetailsPage({
                 <Err name="payee" />
                 {payee === "contractor" && (
                   <span className="inv-hint upd2-under" role="status">
-                    Contractors are left out of pay runs: Payroll has no contractor payments yet.{hasRun && " They are in the pay run now, so take them out of it there first."}
+                    Contractors are paid in pay runs. Super isn&apos;t added unless their pay template has a line for it, and a non-employee has no tax taken.
                   </span>
                 )}
               </fieldset>
@@ -271,7 +271,7 @@ export function UpdateDetailsPage({
               </div>
               <span className="inv-hint upd2-under">
                 {form.tfnMask ? `Their TFN is on file (${form.tfnMask}). Leave the box empty to keep it.` : "Give their TFN, or choose why there isn't one."}
-                {hasRun && " They are in the open pay run: a new TFN puts it back to draft."}
+                {hasRun && " They are in the open pay run: a new TFN changes their pay there."}
               </span>
 
               <div className="inv-field inv2-income">
@@ -330,7 +330,7 @@ export function UpdateDetailsPage({
                     {form.scaleWhy && <span>{form.scaleWhy.replace(/\.$/, "")}.</span>}
                     <span>
                       Worked out from their TFN declaration in the pay run.
-                      {form.special ? ` They answered "${form.special}" when onboarding; that schedule isn't used yet.` : ""}
+                      {form.special ? ` They answered "${form.special}" when onboarding: choose that tax scale on their Taxes tab.` : ""}
                     </span>
                   </span>
                 </div>

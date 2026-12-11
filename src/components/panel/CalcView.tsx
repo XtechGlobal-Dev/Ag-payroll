@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { formatDate, hours, money, r2, sumAmounts, type Computation, type Employee, type PayLine, type PayFrequency, type Payg, type Settings } from "@server/payroll";
+import { formatDate, hours, isFinalLine, money, r2, sumAmounts, type Computation, type Employee, type PayLine, type PayFrequency, type Payg, type Settings } from "@server/payroll";
 import { FormulaBox } from "@/components/tax/TaxParts";
 
 /** Calculation view: eight plain steps, always open (steps 6–8: tax, net pay and super). */
@@ -42,30 +42,39 @@ function TaxSteps({ e, c, p, settings, first }: { e: Employee; c: Computation; p
   if (!p.ok) return <Step n={6} t="PAYG tax" d="No ATO tax table for this payment date. Choose one on or after 1 July 2024." />;
   return (
     <>
-      <Step n={6} t="Pick the scale and taxable pay" d={`From ${first}'s TFN declaration: ${p.sc.name}.`}>
+      <Step n={6} t="Pick the scale and taxable pay" d={p.how.method === "scale" ? `From ${first}'s TFN declaration: ${p.sc.name}.` : `From ${first}'s employee page: ${p.how.name}.`}>
         <div className="cx-box">
           <Row k="Gross pay" v={money(c.gross)} />
           {p.noWh.map((L) => (
-            <Row key={L.k} k={"Less: " + L.l} f="no tax withheld (ATO limit)" v={"− " + money(L.amt)} cls="no" />
+            <Row key={L.k} k={"Less: " + L.l} f={isFinalLine(L.k) ? "taxed on its own, with the final pay" : "no tax withheld (ATO limit)"} v={"− " + money(L.amt)} cls="no" />
+          ))}
+          {p.adds.filter((x) => x.kind === "pre").map((x, i) => (
+            <Row key={i} k={"Less: " + x.l} f={x.expr} v={"− " + money(x.amt)} cls="no" />
           ))}
           <Row k="Taxable pay" v={money(p.taxable)} cls="res" />
         </div>
-        <div className={`cx-note ${p.code4 ? "warn" : "info"}`}>{p.sc.why}</div>
+        <div className={`cx-note ${p.code4 ? "warn" : "info"}`}>{p.how.why}</div>
+        {p.missing && <div className="cx-note warn">{p.missing}</div>}
       </Step>
-      <Step n={7} t="Work out the PAYG tax" d={p.code4 ? `No valid TFN, so ${p.rate}% of the pay, cents ignored.` : "ATO Schedule 1 formula on the weekly earnings: y = a × x − b."}>
+      <Step n={7} t="Work out the PAYG tax" d={p.flat ? `${p.how.name}.` : p.code4 ? `No valid TFN, so ${p.rate}% of the pay, cents ignored.` : "ATO Schedule 1 formula on the weekly earnings: y = a × x − b."}>
         <FormulaBox e={e} c={c} p={p} settings={settings} />
       </Step>
       <Step n={8} t="Net pay and super" d={`What ${first} takes home, and what the employer pays on top.`}>
         <div className="cx-box">
           <Row k="Gross pay" v={money(c.gross)} />
           <Row k="Less: PAYG tax" v={"− " + money(p.tax)} cls="no" />
-          <Row k="Net pay" f={`${money(c.gross)} − ${money(p.tax)}`} v={money(p.net)} cls="res" />
+          {p.adds.filter((x) => x.kind !== "super").map((x, i) => (
+            <Row key={i} k={(x.kind === "reimb" ? "Plus: " : "Less: ") + x.l} f={x.expr} v={`${x.kind === "reimb" ? "+" : "−"} ${money(x.amt)}`} cls={x.kind === "reimb" ? "" : "no"} />
+          ))}
+          <Row k="Net pay" f={p.pre || p.post || p.reimb ? undefined : `${money(c.gross)} − ${money(p.tax)}`} v={money(p.net)} cls="res" />
         </div>
         <div className="cx-box" style={{ marginTop: 8 }}>
-          <Row k={`Super ${p.superPct}% of OTE`} f={`${money(c.ote)} × ${p.superPct}% · due ${formatDate(p.superDue)}`} v={money(p.sup)} cls="yes" />
-          <Row k="Cost to the employer" f={`${money(c.gross)} + ${money(p.sup)}`} v={money(p.cost)} />
+          <Row k={`Super ${p.superPct}% of OTE`} f={`${money(p.superBase)} × ${p.superPct}% · due ${formatDate(p.superDue)}`} v={money(p.sup)} cls="yes" />
+          {p.adds.filter((x) => x.fund).map((x, i) => (
+            <Row key={i} k={x.l} f={x.expr} v={money(x.amt)} cls="yes" />
+          ))}
+          <Row k="Cost to the employer" f={p.adds.length ? undefined : `${money(c.gross)} + ${money(p.sup)}`} v={money(p.cost)} />
         </div>
-        {e.help && <div className="cx-note warn">HELP / study loan: extra withholding (Schedule 8) isn&apos;t added yet.</div>}
       </Step>
     </>
   );
@@ -165,6 +174,7 @@ function GrossStep({ c }: { c: Computation }) {
       ["Leave loading", c.loading ? c.loading.amt : 0],
       ["Bonuses", sumAmounts(c.bonuses)],
       ["Allowances", sumAmounts(c.allows)],
+      ["Pay template, leave cashed out and final pay", sumAmounts(c.items)],
     ] as Array<[string, number]>
   ).filter((x) => x[1] > 0);
   return (

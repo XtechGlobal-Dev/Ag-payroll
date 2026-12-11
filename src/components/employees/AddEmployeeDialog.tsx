@@ -1,11 +1,12 @@
 "use client";
 
-import { useActionState, useEffect, useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import type { RosterEntry } from "@server/payroll";
 import { addEmployeeAction, updateEmployeeAction } from "@/app/employee-actions";
 import { Field, FormMessage, SubmitButton } from "@/components/ui/fields";
 import { PeopleIcon } from "@/components/ui/icons";
-import { EMPTY_FORM, type FormState } from "@/lib/form-state";
+import type { FormState } from "@/lib/form-state";
+import { useSave } from "@/lib/use-save";
 
 /**
  * "+ Add employee" form state, shared by the dashboard panel and the Employees page. The dialog closes when the
@@ -13,7 +14,7 @@ import { EMPTY_FORM, type FormState } from "@/lib/form-state";
  */
 export function useAddEmployeeForm() {
   const [open, setOpen] = useState(false);
-  const [state, action] = useActionState(addEmployeeAction, EMPTY_FORM);
+  const [state, action] = useSave(addEmployeeAction);
   useEffect(() => {
     if (state.notice) setOpen(false);
   }, [state]);
@@ -38,7 +39,7 @@ export function EditEmployeeDialog({
   onClose: () => void;
   onSaved: (notice: string) => void;
 }) {
-  const [state, action] = useActionState(updateEmployeeAction, EMPTY_FORM);
+  const [state, action] = useSave(updateEmployeeAction);
   useEffect(() => {
     if (state.notice) onSaved(state.notice);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new answer from the server matters

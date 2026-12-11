@@ -23,14 +23,14 @@ export default async function BusinessEmployeesPage({ params }: { params: Promis
       active={`/o/${access.id}/employees`}
       actions={
         <>
-          <EndOfYearReports />
+          <EndOfYearReports companyId={access.id} />
           {access.canEdit ? <NewEmployeeButton companyId={access.id} menu /> : <span className="badge badge-amber">View only</span>}
         </>
       }
     >
       <EmployeesPage
         companyId={access.id}
-        roster={rosterOf(state)}
+        roster={rosterOf(state, today)}
         invites={invitesOf(state)}
         cycle={payCycleOf(state, today)}
         canEdit={access.canEdit}

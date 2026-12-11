@@ -1,11 +1,15 @@
 /**
  * The business Overview page's figures (user request 2026-12-08, from the "Payroll overview (one business)" board
  * of the user's design file). Pure, and built only from what is saved: the one pay run document (its settings and
- * run) and its figures from `summariseRun`. There is no pay run history, leave request or timesheet store yet, so
- * nothing here invents them. Dates are ISO strings (yyyy-mm-dd) worked in UTC so the time zone never moves a day.
+ * run) and its figures from `summariseRun`. What waits for approval comes from the
+ * leave requests and timesheets (`waitingOf`). Dates are ISO strings (yyyy-mm-dd) worked in UTC so the time zone never moves a day.
  */
 import type { RunSummary } from "./dashboard";
-import type { PayFrequency, Settings } from "./types";
+import { hours, r2 } from "./format";
+import { leaveDatesText } from "./leave-book";
+import { syncPayslips } from "./payslips";
+import { sheetDates, sheetHours, sheetStage } from "./timesheets";
+import type { AppState, Employee, PayFrequency, Payslip, Settings } from "./types";
 
 /** What the calendar needs from the settings: the frequency, the saved period's start and its pay date. */
 export type PaySchedule = Pick<Settings, "freq" | "start" | "pay">;
@@ -93,18 +97,62 @@ export interface Overview {
   daysLate: number;
   /** Days until the pay date (0 on the day, negative once past). */
   daysToPay: number;
+  /** The pay run that comes next: the saved one, or the one after it once that is confirmed and its pay date has passed. */
+  next: { pay: string; stage: RunStage; daysLate: number; daysToPay: number };
   /** The period's last day. */
   periodEnd: string;
-  /** Confirmed gross pay with its pay date in last calendar month, and in this financial year up to today. */
+  /** Gross pay on everyone's payslips with a pay date in last calendar month, and in this financial year up to today. */
   lastMonth: { label: string; amount: number };
   yearToDate: { from: string; amount: number };
+  /** Some pay run has been confirmed before. */
+  paidBefore: boolean;
 }
 
-/** Everything the Overview needs beyond `RunSummary`. `today` is yyyy-mm-dd. */
-export function overviewOf(s: PaySchedule, run: RunSummary, today: string): Overview {
+/** One leave request or timesheet waiting for approval. It never says what kind of leave: a dashboard is seen over a shoulder. */
+export interface WaitingItem {
+  /** The timesheet's own id, or the request's. */
+  id: string;
+  name: string;
+  photo: string;
+  line: string;
+}
+/** What the Overview lists under "Leave to approve" and "Timesheets to approve", soonest first. */
+export function waitingOf(state: AppState): { leave: WaitingItem[]; sheets: WaitingItem[] } {
+  const who = (e: Employee) => ({ name: e.name || "Unnamed employee", photo: typeof e.photo === "string" ? e.photo : "" });
+  const soonest = (a: { start: string }, b: { start: string }) => a.start.localeCompare(b.start);
+  const leave = state.emps.flatMap((e) => (e.rec?.leave?.requests ?? []).filter((r) => r.status === "requested").map((r) => ({ e, r, start: r.start }))).sort(soonest);
+  const sheets = (state.timesheets ?? []).flatMap((t) => {
+    const e = state.emps.find((x) => x.id === t.emp);
+    return e && sheetStage(t, e) === "pending" ? [{ e, t, start: t.start }] : [];
+  }).sort(soonest);
+  return {
+    leave: leave.map(({ e, r }) => ({ id: r.id, ...who(e), line: `${leaveDatesText(r.start, r.end)} · ${hours(r.total)} h${r.kind === "cash" ? ", cash out" : ""}` })),
+    sheets: sheets.map(({ e, t }) => ({ id: t.id, ...who(e), line: `${sheetDates(t.start, t.end)} · ${hours(sheetHours(t))} h` })),
+  };
+}
+
+/** One pay that has been confirmed: its pay date and gross. */
+export type PaidPay = Pick<Payslip, "pay" | "gross">;
+/** Every confirmed pay on file, from everyone's payslips: they stay when the next pay run is generated. */
+export function paidPays(state: AppState): PaidPay[] {
+  const copy = { ...state, emps: state.emps.map((e) => ({ ...e })) };
+  syncPayslips(copy); // a run confirmed before payslips were kept
+  return copy.emps.flatMap((e) => e.rec?.slips ?? []);
+}
+
+/** The pay date that comes next: `pay`, or the one a period later once `pay` has passed and was paid (`done`). */
+export const payAfter = (pay: string, freq: PayFrequency, done: boolean): string => (done ? shiftPeriods(pay, freq, 1) : pay);
+
+/** Everything the Overview needs beyond `RunSummary`. `today` is yyyy-mm-dd; `paid` is every confirmed pay (`paidPays`). */
+export function overviewOf(s: PaySchedule & Pick<Settings, "back">, run: RunSummary, today: string, paid: readonly PaidPay[]): Overview {
   const stage: RunStage = run.runStatus;
   const payDate = valid(s.pay) ? s.pay : today;
   const daysToPay = daysBetween(today, payDate);
+  const done = stage === "gross" && daysToPay < 0;
+  // after an unscheduled pay run, the calendar's own dates
+  const nextPay = done && s.back && valid(s.back.pay) ? s.back.pay : payAfter(payDate, s.freq, done);
+  const nextStage: RunStage = done ? "none" : stage;
+  const nextDays = daysBetween(today, nextPay);
   const end = valid(s.start) ? iso(ms(shiftPeriods(s.start, s.freq, 1)) - DAY) : payDate;
 
   const y = +today.slice(0, 4);
@@ -112,9 +160,7 @@ export function overviewOf(s: PaySchedule, run: RunSummary, today: string): Over
   const lmStart = iso(Date.UTC(y, m - 1, 1));
   const lmEnd = iso(Date.UTC(y, m, 0));
   const fyStart = fyStartOf(today);
-  // only a confirmed run counts as payroll; there is one saved run, so these are that run or nothing
-  const counted = stage === "gross" ? run.totals.gross : 0;
-  const within = (a: string, b: string) => payDate >= a && payDate <= b;
+  const total = (a: string, b: string) => r2(paid.reduce((n, p) => (p.pay >= a && p.pay <= b ? n + p.gross : n), 0));
 
   return {
     today,
@@ -122,8 +168,10 @@ export function overviewOf(s: PaySchedule, run: RunSummary, today: string): Over
     payDate,
     daysLate: stage !== "gross" && daysToPay < 0 ? -daysToPay : 0,
     daysToPay,
+    next: { pay: nextPay, stage: nextStage, daysLate: nextStage !== "gross" && nextDays < 0 ? -nextDays : 0, daysToPay: nextDays },
     periodEnd: end,
-    lastMonth: { label: monthTitle(+lmStart.slice(0, 4), +lmStart.slice(5, 7) - 1), amount: within(lmStart, lmEnd) ? counted : 0 },
-    yearToDate: { from: fyStart, amount: within(fyStart, today) ? counted : 0 },
+    lastMonth: { label: monthTitle(+lmStart.slice(0, 4), +lmStart.slice(5, 7) - 1), amount: total(lmStart, lmEnd) },
+    yearToDate: { from: fyStart, amount: total(fyStart, today) },
+    paidBefore: paid.length > 0,
   };
 }

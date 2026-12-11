@@ -23,6 +23,9 @@ export interface FormState {
    * so nothing went out) or "failed" (the mail server refused it).
    */
   mail?: "sent" | "logged" | "failed";
+  /** A file the server made, for the browser to save, and what was left out of it. */
+  file?: { name: string; text: string };
+  left?: { id: string; name: string; needs: string[] }[];
   /** Bulk import: how many employees were put on file. */
   imported?: number;
   /** Bulk import: the first few of them, for the closing screen's row of initials (each opens their own page). */

@@ -7,7 +7,7 @@ export function addDays(iso: string, n: number): Date | null {
   return d;
 }
 
-export function periodEnd(s: Settings): Date | null {
+export function periodEnd(s: Pick<Settings, "freq" | "start">): Date | null {
   if (s.freq === "weekly") return addDays(s.start, 6);
   if (s.freq === "fortnightly") return addDays(s.start, 13);
   const d = new Date(s.start + "T00:00:00");

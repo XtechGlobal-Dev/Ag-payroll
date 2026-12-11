@@ -2,25 +2,28 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { startTransition, useActionState, useCallback, useEffect, useId, useRef, useState, useTransition } from "react";
+import { startTransition, useCallback, useEffect, useId, useRef, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 import { dayMonthYear, initials, money, PHOTO_MAX_CHARS, todoNote, type EmployeeFile, type EmployeeFileRow, type EmployeeTabKey, type PayCycle } from "@server/payroll";
 import { deleteEmployeeAction, employeeTabAction, setPhotoAction, updatePersonalAction } from "@/app/employee-actions";
 import { BankTab } from "@/components/employees/BankTab";
 import { TodoPill } from "@/components/employees/EmployeesPage";
 import { useMenu } from "@/components/employees/NewEmployeeButton";
+import { PortalDialog, PortalRemove, portalText } from "@/components/employees/PortalDialog";
 import { ARROW_LEFT, CHEVRON, PersonalFields, Svg, UPLOAD } from "@/components/employees/PersonalFields";
 import { EmploymentTab } from "@/components/employees/tabs/EmploymentTab";
 import { filesApi, FilesTab, type FilesApi } from "@/components/employees/tabs/FilesTab";
-import { Ask, History, type RunOp, type TabProps } from "@/components/employees/tabs/kit";
+import { Ask, CardHead, History, type RunOp, type TabProps } from "@/components/employees/tabs/kit";
 import { LeaveTab } from "@/components/employees/tabs/LeaveTab";
 import { NotesTab } from "@/components/employees/tabs/NotesTab";
 import { OpeningTab } from "@/components/employees/tabs/OpeningTab";
-import { PayslipsTab, type Employer } from "@/components/employees/tabs/PayslipsTab";
+import { PayslipsTab } from "@/components/employees/tabs/PayslipsTab";
+import type { Employer } from "@/components/payslip/Slip";
 import { TaxesTab } from "@/components/employees/tabs/TaxesTab";
 import { TemplateTab } from "@/components/employees/tabs/TemplateTab";
 import { Duo, type DuoName } from "@/components/ui/duo-icons";
 import { EMPTY_FORM, type FormState } from "@/lib/form-state";
+import { useSave } from "@/lib/use-save";
 
 type Tab = EmployeeTabKey | "files" | "notes";
 /** The tabs, in the design's order. The address keeps the open one (`?tab`); Details is the page without it. */
@@ -63,9 +66,10 @@ function Hidden({ icon, label, value }: { icon: DuoName; label: string; value: s
       </span>
       <span className="edt-fig-text">
         <small>{label}</small>
-        <b className="num">{shown ? value : "••••••"}</b>
+        <b className={shown ? "num" : "edt-dots"}>{shown ? value : "••••••"}</b>
       </span>
       <button type="button" className="edt-view" aria-pressed={shown} aria-label={`${shown ? "Hide" : "View"} ${label.toLowerCase()}`} onClick={() => setShown(!shown)}>
+        <Duo name="eye" size={15} />
         {shown ? "Hide" : "View"}
       </button>
     </div>
@@ -118,8 +122,7 @@ async function squarePhoto(file: File): Promise<string> {
  *
  * Details is the design's Personal details card, each section's name on the left and its fields in two columns:
  * Basic information (with the photo and Upload photo), Contact information (with Address search and the staff
- * portal box) and Emergency contact, then Delete, Cancel and Save. The staff portal doesn't exist, so its box only
- * says so. The other nine tabs work as Xero's do (user request 2026-12-10), each in `tabs/`; their Saves go through
+ * portal, where they can be invited) and Emergency contact, then Delete, Cancel and Save. The other nine tabs work as Xero's do (user request 2026-12-10), each in `tabs/`; their Saves go through
  * one action (`employeeTabAction`), and what a tab keeps that the pay run doesn't use yet, it says. "Update
  * details" opens the tab of the first missing detail. Leaving a tab with something typed but not saved asks first.
  * View-only people see everything and can change nothing.
@@ -134,6 +137,7 @@ export function EmployeeDetail({
   payrollHref,
   employer,
   me,
+  mailOn = false,
   files,
   save = updatePersonalAction,
   runTab,
@@ -155,6 +159,8 @@ export function EmployeeDetail({
   employer: Employer;
   /** The signed-in person's name. */
   me: string;
+  /** Payroll can send email. */
+  mailOn?: boolean;
   /** What is on the Files tab; null until the database has a place for files. */
   files: EmployeeFileRow[] | null;
   /** The other tabs' Saves, and the files (props for the same reason). */
@@ -165,22 +171,30 @@ export function EmployeeDetail({
   const params = useSearchParams();
   const tabParam = params.get("tab");
   const tab: Tab = TABS.find(([key]) => key === tabParam)?.[0] ?? "details";
-  const [sent, action, saving] = useActionState(save, EMPTY_FORM);
-  const [gone, remove, removing] = useActionState(deleteEmployeeAction, EMPTY_FORM);
+  const [sent, action, saving] = useSave(save);
+  const [gone, remove, removing] = useSave(deleteEmployeeAction);
   const [dob, setDob] = useState(file.personal.dob);
   /** Cancel: the answer being set aside, and a fresh form (`n`) showing what is on file. */
   const [fresh, setFresh] = useState<{ dropped: FormState; n: number }>({ dropped: EMPTY_FORM, n: 0 });
   /** Where they were going when something typed wasn't saved: another tab, or another page. */
   const [leaving, setLeaving] = useState<{ tab: Tab } | { href: string } | null>(null);
   const [asking, setAsking] = useState(false);
+  const [portal, setPortal] = useState<"invite" | "remove" | null>(null);
   const [toast, setToast] = useState("");
   const [busy, start] = useTransition();
   const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const dirty = useRef(false);
+  /** The same, for the card's head to show. */
+  const [unsaved, setUnsaved] = useState(false);
   const router = useRouter();
   const photoInput = useRef<HTMLInputElement>(null);
   const who = useMenu();
   const ids = useId();
+
+  const onDirty = useCallback((on: boolean) => {
+    dirty.current = on;
+    setUnsaved(on);
+  }, []);
 
   // what was typed comes back after a refused Save; otherwise the form shows what is on file
   const refused = sent !== fresh.dropped && !!(sent.fieldErrors || sent.error);
@@ -188,7 +202,7 @@ export function EmployeeDetail({
   const cancel = () => {
     setFresh({ dropped: sent, n: fresh.n + 1 });
     setDob(file.personal.dob);
-    dirty.current = false;
+    onDirty(false);
   };
 
   const say = (msg: string, ms = 3500) => {
@@ -200,7 +214,7 @@ export function EmployeeDetail({
   useEffect(() => {
     if (sent.notice) {
       say(sent.notice);
-      dirty.current = false;
+      onDirty(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new answer from the server matters
   }, [sent]);
@@ -215,12 +229,11 @@ export function EmployeeDetail({
     if (!added && next.get("updated") !== "1") return;
     const needs = todoNote(e.todo).replace(/^Needs /, "");
     const still = needs ? ` They still need ${needs}: press Update details to add ${e.todo.length > 1 ? "them" : "it"}.` : "";
-    if (added) say(`${e.name} is added${e.inRun ? " and joined the open pay run, which is back to draft" : ""}.${still}`);
-    else say(`${e.name}'s details are saved.${next.get("left") === "1" ? " Contractors are left out of pay runs." : ""}${next.get("run") === "1" ? " The open pay run is back in draft: check their pay there." : ""}${still}`, 6000);
+    if (added) say(`${e.name} is added${e.inRun ? " and joined the open pay run" : ""}.${still}`);
+    else say(`${e.name}'s details are saved.${next.get("run") === "1" ? " The open pay run is back in draft: check their pay there." : ""}${still}`, 6000);
     next.delete("added");
     next.delete("updated");
     next.delete("run");
-    next.delete("left");
     window.history.replaceState(null, "", `?${next}`);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the page opens
   }, []);
@@ -232,9 +245,6 @@ export function EmployeeDetail({
     return () => window.removeEventListener("keydown", onKey);
   }, [asking, removing]);
 
-  const onDirty = useCallback((on: boolean) => {
-    dirty.current = on;
-  }, []);
   useEffect(() => {
     const onLeave = (ev: BeforeUnloadEvent) => dirty.current && ev.preventDefault();
     window.addEventListener("beforeunload", onLeave);
@@ -250,7 +260,7 @@ export function EmployeeDetail({
   };
   const leave = () => {
     const to = leaving;
-    dirty.current = false;
+    onDirty(false);
     setLeaving(null);
     if (!to) return;
     if ("href" in to) return router.push(to.href);
@@ -314,97 +324,95 @@ export function EmployeeDetail({
     router.push(updateHref);
   };
 
-  const tabProps: TabProps = { file, run: runTab ?? ((op, data) => employeeTabAction(companyId, e.id, op, data)), canEdit, today, say, onDirty };
+  const history = tab !== "files" && tab !== "notes" && <History key={tab} entries={file.history} tab={tab} />;
+  const tabProps: TabProps = { file, run: runTab ?? ((op, data) => employeeTabAction(companyId, e.id, op, data)), canEdit, today, say, onDirty, history };
   const api = fileApi ?? filesApi(companyId, e.id, () => router.refresh());
 
   return (
-    <div className="edt" aria-busy={busy || saving || removing} onClickCapture={guardLink}>
-      {/* one card for the page's head: where you are, the summary and the tabs */}
-      <div className="edt-hero">
-        <header className="edt-top">
-          <Link href={listHref} className="edt-back" aria-label="Back to employees">
-            <Svg d={ARROW_LEFT} size={18} />
-          </Link>
-          <div className="edt-top-text">
-            <nav className="edt-crumbs" aria-label="Breadcrumb">
-              <Link href={listHref}>Employees</Link>
-              <span aria-hidden="true">›</span>
-              <b aria-current="page">{e.name}</b>
-            </nav>
-            <h2>{TITLE[tab]}</h2>
-          </div>
-          {/* the row's right side: how they are employed, and what the Employees list says under "Action required" */}
-          <div className="edt-status" role="group" aria-label="Status">
-            <span className="emp-pill off">{file.typeLabel}</span>
-            <TodoPill active={e.active} todo={e.todo} onOpen={canEdit ? fix : undefined} />
-          </div>
-        </header>
-
-        <section className="edt-strip" aria-label="Summary">
-          <div className="edt-who" ref={who.wrap}>
-            {file.others.length ? (
-              <button ref={who.button} type="button" className="edt-pick" aria-haspopup="menu" aria-expanded={who.open} onClick={() => who.setOpen(!who.open)}>
-                <Face photo={e.photo} name={e.name} className="edt-av" />
-                <span className="edt-pick-text">
-                  <small>Employee name</small>
-                  <b>{e.name}</b>
-                </span>
-                <Svg d={CHEVRON} size={15} stroke={2.2} />
-              </button>
-            ) : (
-              <div className="edt-pick">
-                <Face photo={e.photo} name={e.name} className="edt-av" />
-                <span className="edt-pick-text">
-                  <small>Employee name</small>
-                  <b>{e.name}</b>
-                </span>
-              </div>
-            )}
-            {who.open && (
-              <div ref={who.list} className="ov-menu emp-opts edt-others" role="menu" aria-label="Other employees">
-                {file.others.map((o) => (
-                  <Link key={o.id} role="menuitem" className="emp-opt" href={`${listHref}/${encodeURIComponent(o.id)}`} onClick={() => who.setOpen(false)}>
-                    <b>{o.name}</b>
-                    {!o.active && <small>Left out of pay runs</small>}
-                  </Link>
-                ))}
-              </div>
-            )}
-          </div>
-          <Hidden icon="card" label={e.basis === "salary" ? "Annual salary" : "Hourly rate"} value={money(e.rate)} />
-          <Hidden icon="trend" label="Earnings YTD" value={money(file.ytd.amount)} />
-          <div className="edt-fig">
-            <span className="edt-ic">
-              <Duo name="cal" size={18} line />
-            </span>
-            <span className="edt-fig-text">
-              <small>Next pay day</small>
-              <b className={e.nextPay ? "num" : undefined}>
-                {e.nextPay ? dayMonthYear(e.nextPay) : "Not set"}
-                {e.nextPay && cycle.daysLate > 0 && (
-                  <em className="late">
-                    {cycle.daysLate} {cycle.daysLate === 1 ? "day" : "days"} late
-                  </em>
-                )}
-              </b>
-            </span>
-          </div>
-        </section>
-
-        <div className="edt-tabs" role="tablist" aria-label="Employee" onKeyDown={onTabKey}>
-          {TABS.map(([key, label]) => (
-            <button key={key} type="button" role="tab" id={`${ids}-t-${key}`} aria-selected={tab === key} aria-controls={`${ids}-p`} tabIndex={tab === key ? 0 : -1} onClick={() => openTab(key)}>
-              {label}
-            </button>
-          ))}
+    <div className="edt empx" aria-busy={busy || saving || removing} onClickCapture={guardLink}>
+      {portal === "invite" && <PortalDialog companyId={companyId} business={employer.name} people={[e]} mailOn={mailOn} onClose={() => setPortal(null)} />}
+      {portal === "remove" && <PortalRemove companyId={companyId} person={e} say={say} onClose={() => setPortal(null)} />}
+      <header className="edt-top">
+        <Link href={listHref} className="edt-back" aria-label="Back to employees">
+          <Svg d={ARROW_LEFT} size={18} />
+        </Link>
+        <div className="edt-top-text">
+          <nav className="edt-crumbs" aria-label="Breadcrumb">
+            <Link href={listHref}>Employees</Link>
+            <span aria-hidden="true">›</span>
+            <b aria-current="page">{e.name}</b>
+          </nav>
+          <h2>{TITLE[tab]}</h2>
         </div>
+        {/* the row's right side: how they are employed, and what the Employees list says under "Action required" */}
+        <div className="edt-status" role="group" aria-label="Status">
+          <span className="emp-pill off">{file.typeLabel}</span>
+          <TodoPill active={e.active} todo={e.todo} onOpen={canEdit ? fix : undefined} />
+        </div>
+      </header>
+
+      <section className="edt-strip" aria-label="Summary">
+        <div className="edt-who" ref={who.wrap}>
+          {file.others.length ? (
+            <button ref={who.button} type="button" className="edt-pick" aria-haspopup="menu" aria-expanded={who.open} onClick={() => who.setOpen(!who.open)}>
+              <Face photo={e.photo} name={e.name} className="edt-av" />
+              <span className="edt-pick-text">
+                <small>Employee</small>
+                <b>{e.name}</b>
+              </span>
+              <Svg d={CHEVRON} size={15} stroke={2.2} />
+            </button>
+          ) : (
+            <div className="edt-pick">
+              <Face photo={e.photo} name={e.name} className="edt-av" />
+              <span className="edt-pick-text">
+                <small>Employee</small>
+                <b>{e.name}</b>
+              </span>
+            </div>
+          )}
+          {who.open && (
+            <div ref={who.list} className="ov-menu emp-opts edt-others" role="menu" aria-label="Other employees">
+              {file.others.map((o) => (
+                <Link key={o.id} role="menuitem" className="emp-opt" href={`${listHref}/${encodeURIComponent(o.id)}`} onClick={() => who.setOpen(false)}>
+                  <b>{o.name}</b>
+                  {!o.active && <small>Left out of pay runs</small>}
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
+        <Hidden icon="note" label={e.basis === "salary" ? "Annual salary" : "Hourly rate"} value={money(e.rate)} />
+        <Hidden icon="up" label="Earnings YTD" value={money(file.ytd.amount)} />
+        <div className="edt-fig">
+          <span className="edt-ic">
+            <Duo name="cal" size={18} line />
+          </span>
+          <span className="edt-fig-text">
+            <small>Next pay day</small>
+            <b className={e.nextPay ? "num" : undefined}>{e.nextPay ? dayMonthYear(e.nextPay) : "Not set"}</b>
+          </span>
+          {e.nextPay && e.onCycle && (cycle.daysLate > 0 || cycle.daysToPay >= 0) && (
+            <span className={`edt-when${cycle.daysLate > 0 ? " late" : ""}`}>
+              {cycle.daysLate > 0 ? `${cycle.daysLate} ${cycle.daysLate === 1 ? "day" : "days"} late` : cycle.daysToPay === 0 ? "Today" : cycle.daysToPay === 1 ? "Tomorrow" : `In ${cycle.daysToPay} days`}
+            </span>
+          )}
+        </div>
+      </section>
+
+      <div className="edt-tabs" role="tablist" aria-label="Employee" onKeyDown={onTabKey}>
+        {TABS.map(([key, label]) => (
+          <button key={key} type="button" role="tab" id={`${ids}-t-${key}`} aria-selected={tab === key} aria-controls={`${ids}-p`} tabIndex={tab === key ? 0 : -1} onClick={() => openTab(key)}>
+            {label}
+          </button>
+        ))}
       </div>
 
       <div className="edt-panel" role="tabpanel" id={`${ids}-p`} aria-labelledby={`${ids}-t-${tab}`}>
         {tab === "details" && (
           <form
             key={fresh.n}
-            className="edt-card"
+            className="edt-form"
             noValidate
             onInput={() => onDirty(true)}
             onSubmit={(ev) => {
@@ -416,44 +424,71 @@ export function EmployeeDetail({
           >
             <input type="hidden" name="companyId" value={companyId} />
             <input type="hidden" name="id" value={e.id} />
-            <h3 className="edt-card-h">Personal details</h3>
-            {state.error && (
-              <p className="edt-msg" role="alert">
-                {state.error}
-              </p>
-            )}
+            <div className="edt-card">
+              <CardHead title="Personal details" dirty={canEdit ? unsaved : undefined} />
+              {state.error && (
+                <p className="edt-msg" role="alert">
+                  {state.error}
+                </p>
+              )}
 
-            <PersonalFields
-              state={state}
-              today={today}
-              dob={dob}
-              onDob={(d) => (setDob(d), onDirty(true))}
-              firstName={file.personal.first || e.name}
-              canEdit={canEdit}
-              say={say}
-              photo={
-                <>
-                    <Face photo={e.photo} name={e.name} className="edt-photo" />
+              <PersonalFields
+                state={state}
+                today={today}
+                dob={dob}
+                onDob={(d) => (setDob(d), onDirty(true))}
+                firstName={file.personal.first || e.name}
+                canEdit={canEdit}
+                say={say}
+                portal={
+                  <div className="edt-full st-portal">
+                    <span>
+                      <b>Staff portal</b>
+                      {portalText(e)}
+                    </span>
                     {canEdit && (
                       <>
-                        <input ref={photoInput} type="file" accept="image/jpeg,image/png,image/webp" className="sr" tabIndex={-1} aria-hidden="true" onChange={(ev) => choosePhoto(ev.target.files?.[0])} />
-                        <button type="button" className="bbtn edt-upload" disabled={busy} onClick={() => photoInput.current?.click()}>
-                          <Svg d={UPLOAD} size={16} />
-                          {e.photo ? "Change photo" : "Upload photo"}
+                        <button type="button" className="bbtn" onClick={() => (e.email ? setPortal("invite") : say("Add their email address and save it first."))}>
+                          {e.portal.state === "none" ? "Invite to staff portal" : "New link"}
                         </button>
-                        {e.photo && (
-                          <button type="button" className="edt-unphoto" disabled={busy} onClick={() => send((data) => setPhotoAction(EMPTY_FORM, data), { photo: "" })}>
-                            Remove photo
+                        {e.portal.state !== "none" && (
+                          <button type="button" className="bbtn danger" onClick={() => setPortal("remove")}>
+                            Remove access
                           </button>
                         )}
                       </>
                     )}
-                </>
-              }
-            />
+                  </div>
+                }
+                photo={
+                  <div className="edt-photo-card">
+                    <Face photo={e.photo} name={e.name} className="edt-photo" />
+                    {canEdit && (
+                      <div className="edt-photo-do">
+                        {/* saved as soon as it is chosen, so it never counts as something typed and not saved */}
+                        <input ref={photoInput} type="file" accept="image/jpeg,image/png,image/webp" className="sr" tabIndex={-1} aria-hidden="true" onInput={(ev) => ev.stopPropagation()} onChange={(ev) => choosePhoto(ev.target.files?.[0])} />
+                        <button type="button" className="bbtn edt-upload" disabled={busy} onClick={() => photoInput.current?.click()}>
+                          <Svg d={UPLOAD} size={16} />
+                          {busy ? "Saving…" : e.photo ? "Change photo" : "Upload photo"}
+                        </button>
+                        {e.photo ? (
+                          <button type="button" className="edt-unphoto" disabled={busy} onClick={() => send((data) => setPhotoAction(EMPTY_FORM, data), { photo: "" })}>
+                            Remove photo
+                          </button>
+                        ) : (
+                          <small>JPEG, PNG or WebP</small>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                }
+              />
+            </div>
+
+            {history}
 
             {canEdit && (
-              <div className="edt-actions">
+              <div className="edt-card edt-actions edt-bar">
                 <button type="button" className="bbtn danger" disabled={saving} onClick={() => setAsking(true)}>
                   Delete
                 </button>
@@ -469,18 +504,17 @@ export function EmployeeDetail({
           </form>
         )}
 
-        {tab === "employment" && <EmploymentTab {...tabProps} freqLabel={cycle.freqLabel} me={me} payrollHref={payrollHref} openTemplate={() => openTab("template")} />}
+        {tab === "employment" && <EmploymentTab {...tabProps} me={me} payrollHref={payrollHref} settingsHref={`/o/${companyId}/settings`} openTemplate={() => openTab("template")} />}
         {tab === "taxes" && <TaxesTab {...tabProps} />}
-        {tab === "leave" && <LeaveTab {...tabProps} payrollHref={payrollHref} />}
+        {tab === "leave" && <LeaveTab {...tabProps} payrollHref={payrollHref} state={employer.state ?? ""} />}
         {tab === "bank" && <BankTab {...tabProps} />}
         {tab === "payslips" && <PayslipsTab file={file} today={today} employer={employer} payrollHref={payrollHref} />}
-        {tab === "template" && <TemplateTab {...tabProps} />}
+        {(tab === "leave" || tab === "payslips") && history}
+        {tab === "template" && <TemplateTab {...tabProps} companyId={companyId} />}
         {tab === "opening" && <OpeningTab {...tabProps} openEmployment={() => openTab("employment")} />}
         {tab === "files" && <FilesTab files={files} api={api} canEdit={canEdit} say={say} />}
         {tab === "notes" && <NotesTab {...tabProps} />}
       </div>
-
-      {tab !== "files" && tab !== "notes" && <History key={tab} entries={file.history} tab={tab} />}
 
       {leaving && <Ask title="Leave without saving?" text="What you typed on this tab isn't saved. It is lost if you leave." yes="Leave without saving" onYes={leave} onClose={() => setLeaving(null)} />}
       {asking &&

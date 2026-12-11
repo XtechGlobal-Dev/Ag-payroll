@@ -13,12 +13,12 @@ import { StepTfn } from "./steps/StepTfn";
 import { StepTimesheet } from "./steps/StepTimesheet";
 
 export function Wizard() {
-  const { state, readOnly } = usePayroll();
+  const { state, locked } = usePayroll();
   return (
     <>
       <StepScale />
-      {/* View only (super admin): every input and button inside the step is disabled. */}
-      <fieldset className="ro-fieldset" disabled={readOnly}>
+      {/* View only: every input and button inside the step is disabled. */}
+      <fieldset className="ro-fieldset" disabled={locked}>
         {renderStep(state.step)}
       </fieldset>
     </>

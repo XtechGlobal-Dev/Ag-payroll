@@ -12,9 +12,13 @@ import { bankOf } from "./bank";
 import { changeLines, employeeTabsOf, ytdGross, type EmployeeTabs } from "./employee-tabs";
 import { dayMonthYear, fyStartOf } from "./overview";
 import { extraLines } from "./onboard";
-import { taxScaleFor } from "./payg";
+import { settingsFor } from "./calendars";
+import { compute } from "./engine";
+import { inParked, slipCount } from "./pay-runs";
+import { payg } from "./payg";
 import { addEmployeeToState, DEFAULT_CLASSIFICATION, FULL_TIME_HOURS, nameParts, rosterOf, type RosterEntry } from "./roster";
 import { employeeNumber } from "./sample-data";
+import { AU_STATES, STATE_NAME } from "./states";
 import type { AppState, Employee, HistoryEntry, PersonalDetails } from "./types";
 
 /** The Personal details form's "Title" list. */
@@ -25,17 +29,7 @@ export const GENDERS: readonly { code: string; label: string }[] = [
   { code: "x", label: "Non-binary" },
   { code: "n", label: "Prefer not to say" },
 ];
-export const AU_STATES = ["ACT", "NSW", "NT", "QLD", "SA", "TAS", "VIC", "WA"] as const;
-export const STATE_NAME: Record<(typeof AU_STATES)[number], string> = {
-  ACT: "Australian Capital Territory",
-  NSW: "New South Wales",
-  NT: "Northern Territory",
-  QLD: "Queensland",
-  SA: "South Australia",
-  TAS: "Tasmania",
-  VIC: "Victoria",
-  WA: "Western Australia",
-};
+export { AU_STATES, STATE_NAME };
 
 /** The Personal details form's fields, by input name. `title` is the job title; `email` the employee's email. */
 export const PERSONAL_FIELDS = [
@@ -326,7 +320,12 @@ export function removeEmployeeFromState(state: AppState, id: string): RemoveResu
           ? `${e.name} is in the confirmed pay run, so they can't be deleted. Leave them out of pay runs instead.`
           : `${e.name} is in the open pay run. Take them out of it on the pay run screen first, or leave them out of pay runs instead.`,
     };
+  if (inParked(state, id)) return { ok: false, error: `${e.name} is in a draft pay run that isn't finished. Open it from Pay employees and take them out of it first.` };
+  // a past pay is a record that has to be kept
+  const pays = slipCount(state, id);
+  if (pays) return { ok: false, error: `${e.name} has ${pays === 1 ? "a payslip" : `${pays} payslips`}, which have to be kept, so they can't be deleted. End their employment instead.` };
   state.emps.splice(at, 1);
+  if (state.timesheets) state.timesheets = state.timesheets.filter((t) => t.emp !== id);
   // their ID is never given to someone new
   const seq = Math.max(state.empSeq ?? 0, employeeNumber(e.id));
   if (seq > 0) state.empSeq = seq;
@@ -360,10 +359,11 @@ export interface EmployeeFile {
 /** `today` is yyyy-mm-dd. Null when the id is not on file. */
 export function employeeFileOf(state: AppState, id: string, today: string): EmployeeFile | null {
   const e = state.emps.find((x) => x.id === id);
-  const roster = rosterOf(state);
+  const roster = rosterOf(state, today);
   const entry = roster.all.find((x) => x.id === id);
   if (!e || !entry) return null;
-  const scale = taxScaleFor(e);
+  const settings = settingsFor(state, e);
+  const p = payg(e, compute(e, settings), settings);
   const from = fyStartOf(today);
   const tabs = employeeTabsOf(state, e);
   return {
@@ -372,7 +372,7 @@ export function employeeFileOf(state: AppState, id: string, today: string): Empl
     history: historyOf(e),
     typeLabel: EMPLOYMENT_TYPE_NAME[e.type],
     started: e.started ?? "",
-    tax: { scale: scale.name, why: scale.why, resident: e.resident, tft: e.tft, help: e.help, medicare: e.medicare || "none", member: e.member },
+    tax: { scale: p.how.name, why: p.missing || p.how.why, resident: e.resident, tft: e.tft, help: e.help, medicare: e.medicare || "none", member: e.member },
     ytd: { from, amount: ytdGross(tabs.slips, tabs.opening, from, today) },
     bank: bankOf(e),
     onboarded: e.onboarded ? extraLines(e.onboarded) : [],

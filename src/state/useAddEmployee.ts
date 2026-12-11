@@ -1,5 +1,6 @@
 "use client";
 
+import { runOpen } from "@server/payroll";
 import { scrollToTop, usePayroll } from "./PayrollProvider";
 import { addEmployee, nextNewEmployeeName } from "./transitions";
 
@@ -9,13 +10,13 @@ export function useAddEmployee() {
   return () => {
     const name = nextNewEmployeeName(state);
     update(addEmployee);
-    if (state.run) {
+    if (runOpen(state)) {
       setGenOpen(false);
       scrollToTop();
       focusAfter("e-name", true);
       showToast(`${name} added to this pay run. Fill in their details.`);
     } else {
-      showToast(`${name} added. Generate a pay run to set up their pay.`);
+      showToast(state.run ? `${name} added. They're paid from the next pay run.` : `${name} added. Generate a pay run to set up their pay.`);
     }
   };
 }

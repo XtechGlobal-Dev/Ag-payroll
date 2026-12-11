@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { memo, startTransition, useActionState, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { memo, startTransition, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   AU_STATES,
@@ -30,7 +30,8 @@ import { ARROW_LEFT, Svg } from "@/components/employees/PersonalFields";
 import { DatePicker } from "@/components/ui/DatePicker";
 import { Duo } from "@/components/ui/duo-icons";
 import { readDay } from "@/lib/day-text";
-import { EMPTY_FORM, type FormState } from "@/lib/form-state";
+import type { FormState } from "@/lib/form-state";
+import { useSave } from "@/lib/use-save";
 
 /**
  * "Import employees" (`/o/[clientId]/employees/import`; user request 2026-12-09, from four design images): where
@@ -318,7 +319,7 @@ export function ImportPage(props: ImportPageProps) {
 }
 
 function ImportFlow({ companyId, today, listHref, hasRun, onFile, create = importEmployeesAction, again }: ImportPageProps & { again: () => void }) {
-  const [sent, action, sending] = useActionState(create, EMPTY_FORM);
+  const [sent, action, sending] = useSave(create);
   const [step, setStep] = useState<Step>("upload");
   const [file, setFile] = useState<Picked | null>(null);
   const [fileError, setFileError] = useState("");
@@ -548,7 +549,7 @@ function ImportFlow({ companyId, today, listHref, hasRun, onFile, create = impor
                 Read the import guide
                 <Duo name="ext" size={14} line />
               </button>
-              {hasRun && <small>A pay run is open: they joined it, and it went back to draft.</small>}
+              {hasRun && <small>A draft pay run is open: they joined it.</small>}
             </div>
           </div>
           <div className="imp-done-foot">
@@ -849,7 +850,7 @@ function ImportFlow({ companyId, today, listHref, hasRun, onFile, create = impor
               Back
             </button>
             <span className={`edt-note${atError ? " imp-why" : ""}`} role="status">
-              {atError ? `Row ${atRow + 1}, ${atLabel}: ${atError}` : hasRun ? "A pay run is open: they join it, and it goes back to draft." : ""}
+              {atError ? `Row ${atRow + 1}, ${atLabel}: ${atError}` : hasRun ? "A draft pay run is open: they join it." : ""}
             </span>
             {cancel}
             <button type="button" className="bbtn primary" disabled={sending || !lines.length} onClick={send}>

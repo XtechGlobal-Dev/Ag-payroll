@@ -24,13 +24,15 @@ export const COOKIE = {
   oidc: "agp_oidc",
   /** Signed, 12 hours, path /onboard: an invited person activated their link, or gave its password, in this browser (holds the invite id). */
   onboard: "agp_onb",
+  /** Signed, 12 hours, path /staff: an employee gave their staff portal password in this browser (server/onboard/staff.ts). */
+  staff: "agp_staff",
 } as const;
 
 /**
  * Paths anyone can open without a session: the sign-in round trip with Accountant Genie, and an invited person's
- * self-onboarding page, whose link carries its own secret (server/onboard/link.ts).
+ * self-onboarding page and an employee's staff portal, whose links carry their own secret (server/onboard).
  */
-export const PUBLIC_PATHS = ["/auth", "/onboard"];
+export const PUBLIC_PATHS = ["/auth", "/onboard", "/staff"];
 
 export const LIMITS = {
   /** Payroll's own session. When it ends, /auth/login brings the person back silently if Accountant Genie still has them. */

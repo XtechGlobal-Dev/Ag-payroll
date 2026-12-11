@@ -97,13 +97,10 @@ export function LeaveRule({ c, where }: { c: Computation; where: "leave" | "time
   );
 }
 
-/** One earnings or leave line: rate, hours input, amount, super badge, remove. */
-export function LineRow({ e, c, t }: { e: Employee; c: Computation; t: HourType }) {
+/** Sets a line's hours; on a leave line, weekday ordinary hours move so the period does not double-count the day. */
+export function useSetHours(e: Employee): (t: HourType, v: number, remove?: boolean) => void {
   const { state, update, showToast } = usePayroll();
-  const L = c.lines.find((z) => z.k === t.k)!;
-
-  /** Set this line's hours; on a leave line, weekday ordinary hours move so the period does not double-count the day. */
-  const setLine = (v: number, remove = false) => {
+  return (t, v, remove = false) => {
     if (t.sec !== "leave") {
       update((d) => (remove ? removeLine(d, t.k) : setHours(d, t.k, v)));
       return;
@@ -117,6 +114,13 @@ export function LineRow({ e, c, t }: { e: Employee; c: Computation; t: HourType 
       );
     }
   };
+}
+
+/** One earnings or leave line: rate, hours input, amount, super badge, remove. */
+export function LineRow({ e, c, t }: { e: Employee; c: Computation; t: HourType }) {
+  const setHrs = useSetHours(e);
+  const L = c.lines.find((z) => z.k === t.k)!;
+  const setLine = (v: number, remove = false) => setHrs(t, v, remove);
 
   return (
     <tr className={`line ${stripeClass(L)}`}>

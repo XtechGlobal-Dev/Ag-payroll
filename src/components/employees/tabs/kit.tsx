@@ -3,9 +3,9 @@
 import { useEffect, useId, useRef, useState, useTransition, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { dayMonthYear, type EmployeeFile, type EmployeeTabKey, type HistoryEntry } from "@server/payroll";
-import { Svg } from "@/components/employees/PersonalFields";
+import { CHEVRON, SideHead, Svg, Tile, type Tone } from "@/components/employees/PersonalFields";
 import { DatePicker } from "@/components/ui/DatePicker";
-import { Duo } from "@/components/ui/duo-icons";
+import { Duo, type DuoName } from "@/components/ui/duo-icons";
 import { InfoMark, Tip } from "@/components/ui/Tip";
 import type { FormState } from "@/lib/form-state";
 
@@ -25,6 +25,8 @@ export interface TabProps {
   say: (msg: string) => void;
   /** Tell the page whether something typed isn't saved yet. */
   onDirty: (dirty: boolean) => void;
+  /** The History card: between the tab's card and the bar with Save. */
+  history: ReactNode;
 }
 
 export type Errors = Record<string, string[]>;
@@ -96,14 +98,29 @@ export function Field({ label, optional, tip, hint, error, className = "", child
 
 type InputProps = Omit<React.InputHTMLAttributes<HTMLInputElement>, "value" | "onChange" | "id" | "className">;
 
-/** A text box. `unit` sits inside it: "$" before the figure, anything else after. */
-export function Text({ label, optional, tip, hint, error, className, value, onChange, unit, ...rest }: LabelProps & InputProps & { value: string; onChange: (v: string) => void; unit?: string }) {
+/** A text box. `unit` sits inside it: "$" before the figure, anything else after. `lock` puts a lock before what is kept on file. */
+export function Text({ label, optional, tip, hint, error, className, value, onChange, unit, lock, ...rest }: LabelProps & InputProps & { value: string; onChange: (v: string) => void; unit?: string; lock?: boolean }) {
   return (
     <Field {...{ label, optional, tip, hint, error, className }}>
       {(a) => (
-        <span className={unit ? `et-unit${unit === "$" ? " before" : ""}` : "et-plain"}>
+        <span className={unit ? `et-unit${unit === "$" ? " before" : ""}` : lock ? "et-kept" : "et-plain"}>
+          {lock && <Duo name="lock" size={15} />}
           {unit && <em aria-hidden="true">{unit}</em>}
           <input {...a} {...rest} className={`inv-input${error ? " invalid" : ""}${unit ? " num" : ""}`} value={value} autoComplete="off" onChange={(ev) => onChange(ev.target.value)} />
+        </span>
+      )}
+    </Field>
+  );
+}
+
+/** Something shown in a field's place that isn't changed here: grey, with a lock. */
+export function Locked({ label, optional, tip, hint, className, value }: LabelProps & { value: string }) {
+  return (
+    <Field {...{ label, optional, tip, hint, className }}>
+      {(a) => (
+        <span className="et-lock">
+          <input {...a} className="inv-input" value={value} readOnly />
+          <Duo name="lock" size={16} />
         </span>
       )}
     </Field>
@@ -137,14 +154,21 @@ export function Day({ label, optional, tip, hint, error, className, value, onCha
   );
 }
 
-/** A tick box, and what it opens while it is ticked. */
-export function Check({ label, tip, checked, onChange, disabled, children }: { label: string; tip?: string; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean; children?: ReactNode }) {
+/** A tick box (drawn as a switch on an employee's page), and what it opens while it is ticked. `box` puts it in a frame. */
+export function Check({ label, line, tip, checked, onChange, disabled, box, children }: { label: string; /** A line about it, under its name. */ line?: string; tip?: string; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean; box?: boolean; children?: ReactNode }) {
   return (
-    <div className={`et-check${disabled ? " off" : ""}`}>
+    <div className={`et-check${disabled ? " off" : ""}${box ? " box" : ""}`}>
       <div className="et-check-row">
         <label>
           <input type="checkbox" checked={checked} disabled={disabled} onChange={(ev) => onChange(ev.target.checked)} />
-          {label}
+          {line ? (
+            <span>
+              {label}
+              <small>{line}</small>
+            </span>
+          ) : (
+            label
+          )}
         </label>
         {tip && <Tip text={tip} />}
       </div>
@@ -153,19 +177,39 @@ export function Check({ label, tip, checked, onChange, disabled, children }: { l
   );
 }
 
+/** A name (and a link) over a boxed `Check`, so it lines up with the fields beside it. */
+export function Named({ name, end, children }: { name: string; end?: ReactNode; children: ReactNode }) {
+  const id = useId();
+  return (
+    <div className="et-named" role="group" aria-labelledby={id}>
+      <div className="edt-lab">
+        <b id={id}>{name}</b>
+        {end}
+      </div>
+      {children}
+    </div>
+  );
+}
+
 /** Two choices side by side as cards. */
-export function Cards<T extends string>({ name, value, onChange, options }: { name: string; value: T; onChange: (v: T) => void; options: readonly (readonly [T, string, string])[] }) {
+export function Cards<T extends string>({ name, value, onChange, options }: { name: string; value: T; onChange: (v: T) => void; options: readonly (readonly [T, string, string, DuoName])[] }) {
   const id = useId();
   return (
     <fieldset className="inv-set edt-full">
       <legend className="sr">{name}</legend>
-      <div className="inv-choices">
-        {options.map(([v, title, line]) => (
-          <label key={v} className="inv-choice">
+      <div className="inv2-choices">
+        {options.map(([v, title, line, icon]) => (
+          <label key={v} className="inv2-choice">
             <input type="radio" name={id} checked={value === v} onChange={() => onChange(v)} />
-            <span>
+            <span className="inv2-choice-ic">
+              <Duo name={icon} size={20} />
+            </span>
+            <span className="inv2-choice-t">
               <b>{title}</b>
               {line && <small>{line}</small>}
+            </span>
+            <span className="inv2-mark">
+              <Duo name="check" size={12} />
             </span>
           </label>
         ))}
@@ -174,13 +218,64 @@ export function Cards<T extends string>({ name, value, onChange, options }: { na
   );
 }
 
-/** One part of a tab's card: its name (and a line) on the left, its fields on the right. */
-export function Section({ title, lead, children, disabled, plain }: { title: string; lead?: ReactNode; children: ReactNode; disabled?: boolean; /** No two-column grid: the part lays itself out. */ plain?: boolean }) {
+/** The head of a tab's card: its name (with an icon on its tile where the design has one), and at the end whether what is typed is saved (`dirty`; leave out for neither) or a word or two (`end`). */
+export function CardHead({ title, dirty, icon, tone = "blue", end }: { title: string; dirty?: boolean; icon?: DuoName; tone?: Tone; end?: ReactNode }) {
+  return (
+    <div className="edt-card-h edt-head">
+      <h3 className={icon ? "edt-h4" : undefined}>
+        {icon && <Tile icon={icon} tone={tone} />}
+        {title}
+      </h3>
+      {end && <span className="et-head-end">{end}</span>}
+      {dirty !== undefined && (
+        <span className={`edt-state${dirty ? " on" : ""}`} role="status">
+          {dirty ? "Unsaved changes" : "Up to date"}
+        </span>
+      )}
+    </div>
+  );
+}
+
+/** The name of a part that runs the card's whole width: its icon and name, and what it comes to at the end. */
+export function PartHead({ icon, tone, title, total }: { icon: DuoName; tone: Tone; title: string; total: string }) {
+  return (
+    <div className="et-sh">
+      <h4 className="edt-h4">
+        <Tile icon={icon} tone={tone} />
+        {title}
+      </h4>
+      <b>{total}</b>
+    </div>
+  );
+}
+
+/** A few figures side by side: a name, the figure and a line under it. `plain` leaves out the tinted ground. */
+export function Figures({ items, plain }: { items: readonly (readonly [name: string, figure: string, line?: string])[]; plain?: boolean }) {
+  return (
+    <dl className={`et-figs n${items.length}${plain ? " plain" : ""}`}>
+      {items.map(([name, figure, line]) => (
+        <div key={name}>
+          <dt>{name}</dt>
+          <dd>{figure}</dd>
+          {line && <dd className="l">{line}</dd>}
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** What the Save bar says at its left: what is wrong, that something isn't saved, or else `rest`. */
+export function SaveNote({ errors, dirty, rest }: { errors: Errors; dirty: boolean; rest: string }) {
+  const wrong = Object.keys(errors).length;
+  return <span className={`edt-note${wrong ? " imp-why" : ""}`}>{wrong ? `Fix the ${wrong === 1 ? "field" : `${wrong} fields`} marked in red` : dirty ? "Save to keep what you changed" : rest}</span>;
+}
+
+/** One part of a tab's card: its icon and name (and a line) on the left, its fields on the right. */
+export function Section({ icon, tone, title, lead, children, disabled, plain }: { icon: DuoName; tone: Tone; title: string; lead?: ReactNode; children: ReactNode; disabled?: boolean; /** No two-column grid: the part lays itself out. */ plain?: boolean }) {
   return (
     <div className="edt-sec et-sec">
       <div className="edt-side">
-        <h4>{title}</h4>
-        {lead && <p>{lead}</p>}
+        <SideHead icon={icon} tone={tone} title={title} lead={lead} />
       </div>
       <fieldset className={plain ? "et-part" : "edt-fields"} disabled={disabled}>
         <legend className="sr">{title}</legend>
@@ -216,10 +311,10 @@ export function Problem({ error }: { error?: string }) {
   ) : null;
 }
 
-/** A tab card's foot: what is on the left, then Cancel and Save. */
+/** The bar that stays at the foot of the window: what is on the left, then Cancel and Save. */
 export function SaveBar({ busy, dirty, onCancel, onSave, left }: { busy: boolean; dirty: boolean; onCancel: () => void; onSave: () => void; left?: ReactNode }) {
   return (
-    <div className="edt-actions">
+    <div className="edt-card edt-actions edt-bar">
       {left}
       <span />
       <button type="button" className="bbtn" disabled={busy || !dirty} onClick={onCancel}>
@@ -328,8 +423,10 @@ export function History({ entries, tab }: { entries: readonly HistoryEntry[]; ta
   return (
     <section className="edt-card edt-history">
       <button type="button" className="edt-history-h" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
-        <Svg d="M9 5l7 7-7 7" size={15} stroke={2.2} />
+        <Tile icon="history" tone="grey" />
         <h3>History</h3>
+        <small>{mine.length === 1 ? "1 change" : `${mine.length} changes`}</small>
+        <Svg d={CHEVRON} size={16} />
       </button>
       {open && (
         <div id={id} className="et-scroll">

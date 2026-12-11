@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { requireOrg } from "@server/auth/dal";
-import { todayIso } from "@server/payroll";
+import { runOpen, todayIso } from "@server/payroll";
 import { loadState } from "@server/store/payrun-store";
 import { NewEmployeePage } from "@/components/employees/NewEmployeePage";
 import { AppShell } from "@/components/shell/AppShell";
@@ -22,7 +22,7 @@ export default async function NewEmployeeRoute({ params }: { params: Promise<{ c
   const state = await loadState(access.id);
   return (
     <AppShell user={user} org={{ id: access.id, name: access.name }} active={list}>
-      <NewEmployeePage companyId={access.id} today={todayIso()} listHref={list} hasRun={!!state.run} />
+      <NewEmployeePage companyId={access.id} today={todayIso()} listHref={list} hasRun={runOpen(state)} />
     </AppShell>
   );
 }

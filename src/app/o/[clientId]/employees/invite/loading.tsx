@@ -1,10 +1,4 @@
-import { InviteSkeleton, ShellSkeleton } from "@/components/shell/Skeletons";
+import { PageLoading } from "@/components/shell/Skeletons";
 
-/** While the self-onboarding invite loads: its outline (side bar, header, the title and the form's sections). */
-export default function Loading() {
-  return (
-    <ShellSkeleton pages>
-      <InviteSkeleton />
-    </ShellSkeleton>
-  );
-}
+/** While the page loads: its outline, beside the side bar, which stays. */
+export default PageLoading;

@@ -233,6 +233,8 @@ The run is fortnightly, 16 to 29 November 2026, paid 2 December 2026, so the 1 J
 
 The artifact leaves these out. They are kept here so they can be added later as Payroll additions (like leave balancing), or picked up if the artifact adds them first.
 
+**Built on 2026-12-11** (user request: "saved but the pay run ignores it: fix all"): **A** salary sacrifice, as a pay template super line; **C** study loans; **F** public holidays in the super due date. See `docs/research/withholding-schedules.md`. **B, D, E and G are still pending**; don't build them unprompted.
+
 ### Where each one fits in the flow
 
 `●` marks what phase 3 builds from the artifact. `○` marks a pending addition, with its letter from the list below.

@@ -5,8 +5,8 @@ import { scrollToTop, usePayroll } from "@/state/PayrollProvider";
 import { back, next, selectedEmployee } from "@/state/transitions";
 
 /** Sticky Back / Next bar shown on every wizard step. */
-export function WizardFooter() {
-  const { state, update, readOnly } = usePayroll();
+export function WizardFooter({ onBack }: { /** From the first step: back to the payslip. */ onBack: () => void }) {
+  const { state, update, locked } = usePayroll();
   const e = selectedEmployee(state);
   const s = state.step;
 
@@ -28,13 +28,14 @@ export function WizardFooter() {
           className="btn"
           type="button"
           onClick={() => {
-            update(back);
-            if (s > 1) scrollToTop();
+            if (s === 1) onBack();
+            else update(back);
+            scrollToTop();
           }}
         >
-          {s === 1 ? "‹ Pay runs" : "‹ Back"}
+          {s === 1 ? "‹ Payslip" : "‹ Back"}
         </button>
-        {!(readOnly && s === STEP_COUNT) && (
+        {!(locked && s === STEP_COUNT) && (
           <button
             className="btn btn-primary"
             type="button"

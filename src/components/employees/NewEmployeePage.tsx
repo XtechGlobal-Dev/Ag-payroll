@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { startTransition, useActionState, useEffect, useRef, useState } from "react";
+import { startTransition, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { createEmployeeAction } from "@/app/employee-actions";
 import { ARROW_LEFT, PersonalFields, Svg } from "@/components/employees/PersonalFields";
-import { EMPTY_FORM, type FormState } from "@/lib/form-state";
+import type { FormState } from "@/lib/form-state";
+import { useSave } from "@/lib/use-save";
 
 /**
  * "New employee" (`/o/[clientId]/employees/new`, user request 2026-12-09 from a reference image): where "Add
@@ -31,7 +32,7 @@ export function NewEmployeePage({
   /** The form's action (a prop so a preview page can pass one without the sign-in). */
   save?: (prev: FormState, formData: FormData) => Promise<FormState>;
 }) {
-  const [sent, action, saving] = useActionState(save, EMPTY_FORM);
+  const [sent, action, saving] = useSave(save);
   const [dob, setDob] = useState("");
   const [first, setFirst] = useState("");
   const [toast, setToast] = useState("");
@@ -91,7 +92,7 @@ export function NewEmployeePage({
         <PersonalFields state={sent} today={today} dob={dob} onDob={setDob} firstName={first} canEdit foldAddress say={say} />
 
         <div className="edt-actions">
-          <span className="edt-note">{hasRun && "A pay run is open: they join it, and it goes back to draft."}</span>
+          <span className="edt-note">{hasRun && "A draft pay run is open: they join it."}</span>
           <Link href={listHref} className="bbtn">
             Cancel
           </Link>

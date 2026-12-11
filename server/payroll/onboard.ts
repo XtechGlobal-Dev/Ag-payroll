@@ -564,6 +564,13 @@ export const SIGNIN_LOCK_MINUTES = 15;
 
 export type ActivationCheck = { ok: true; password: string; phone: string } | { ok: false; fieldErrors: Errors };
 
+/** A password someone chooses for their own link: 8 characters with a number. */
+export function checkPassword(raw: unknown): { ok: true; password: string } | { ok: false; fieldErrors: Errors } {
+  const password = String(raw ?? "");
+  const why = !password ? "Password is required" : password.length < 8 || !/\d/.test(password) ? "Your password needs at least 8 characters, including one or more numbers" : password.length > 200 ? "Use 200 characters or fewer" : "";
+  return why ? { ok: false, fieldErrors: { password: [why] } } : { ok: true, password };
+}
+
 /** "Activate your account": a password (8 characters with a number), a phone number and the terms tick (`agree` = "on"). */
 export function checkActivation(raw: Record<string, unknown>): ActivationCheck {
   const errors: Errors = {};

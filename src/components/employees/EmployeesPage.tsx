@@ -4,9 +4,10 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { dayMonthYear, initials, INVITE_STATUS_LABEL, TODO_FIELD, TODO_PILL, todoNote, type EmployeeTodo, type InviteRow, type PayCycle, type Roster } from "@server/payroll";
+import { dayMonthYear, initials, INVITE_STATUS_LABEL, TODO_FIELD, TODO_PILL, todoNote, type EmployeeTodo, type InviteRow, type PayCycle, type Roster, type RosterEntry } from "@server/payroll";
 import { EditEmployeeDialog } from "@/components/employees/AddEmployeeDialog";
 import { InviteAsk, type InviteAskKind } from "@/components/employees/InviteAsk";
+import { PortalDialog } from "@/components/employees/PortalDialog";
 import { NewEmployeeButton } from "@/components/employees/NewEmployeeButton";
 import { Duo } from "@/components/ui/duo-icons";
 import { Pager } from "@/components/ui/Pager";
@@ -214,7 +215,7 @@ function AddEmployeesWays({ companyId }: { companyId: string }) {
  * The figures are real. A business has one pay frequency and pay date (its pay run settings), so everyone current
  * is paid at it. There are no employee groups ("None"). "Action required" is
  * what an employee's file is missing (TFN, super fund). Past is everyone left out of pay runs. Nobody is ever
- * onboarding and nobody can be invited, because there is no staff portal yet. View-only people get the list
+ * onboarding here. View-only people get the list
  * without the controls that change it.
  *
  * The Past tab (a third design image, 2026-12-09) is "Past employees": the search only, no tick boxes, and the
@@ -272,6 +273,8 @@ export function EmployeesPage({
   /** The row whose menu is open, and whether it opens upwards (near the foot of the window). */
   const [menu, setMenu] = useState<{ id: string; up: boolean } | null>(null);
   const [picked, setPicked] = useState<ReadonlySet<string>>(() => new Set());
+  /** The people being invited to the staff portal. */
+  const [portal, setPortal] = useState<RosterEntry[] | null>(null);
   /** The dialog that is open; `n` makes each opening a fresh form. */
   const [dialog, setDialog] = useState<{ kind: "edit"; id: string; focus?: string; n: number } | null>(null);
   /** The question open for an invite (Switch to manual, Delete employee, Resend invite); the row as it was when asked. */
@@ -458,6 +461,9 @@ export function EmployeesPage({
   const total = listing ? invites.length : shown.length;
   const count = listing ? invited.length : rows.length;
 
+  /** Not for this list: out of sight, but its room is kept. */
+  const away = onboard || pastTab ? " emp-away" : "";
+
   const sortHead = (key: SortKey, label: string) => {
     const on = sort.key === key;
     return (
@@ -492,13 +498,14 @@ export function EmployeesPage({
               <input ref={search} type="search" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search employees" placeholder="Search name or email" />
             </div>
           )}
-          {canEdit && !onboard && !pastTab && (
+          {/* on the other lists they keep their room, so the search doesn't change size from tab to tab */}
+          {canEdit && !adding && (
             <>
-              <button type="button" className="bbtn" onClick={() => say("The staff portal isn't available yet, so no invitation was sent.")}>
+              <button type="button" className={`bbtn${away}`} aria-disabled={!chosen.length || undefined} title={chosen.length ? undefined : "Tick an employee first"} onClick={() => (chosen.length ? setPortal(chosen) : say("Tick the employees you want to invite first."))}>
                 Invite to staff portal
               </button>
               {/* switched off until an employee is ticked; a press then only says to tick one */}
-              <button type="button" className="bbtn" aria-disabled={!chosen.length || undefined} title={chosen.length ? undefined : "Tick an employee first"} onClick={openRates}>
+              <button type="button" className={`bbtn${away}`} aria-disabled={!chosen.length || undefined} title={chosen.length ? undefined : "Tick an employee first"} onClick={openRates}>
                 Update pay rates
               </button>
             </>
@@ -514,9 +521,9 @@ export function EmployeesPage({
                 {sortHead("first", "First name")}
                 {sortHead("last", "Last name")}
                 <th scope="col">Email</th>
-                <th scope="col">Invite sent</th>
-                <th scope="col">Due date</th>
-                <th scope="col">Status</th>
+                <th scope="col" className="c-date">Invite sent</th>
+                <th scope="col" className="c-date">Due date</th>
+                <th scope="col" className="c-stat">Status</th>
                 <th scope="col" className="c-more">
                   <span className="sr">More</span>
                 </th>
@@ -614,14 +621,14 @@ export function EmployeesPage({
               {sortHead("first", "First name")}
               {sortHead("last", "Last name")}
               <th scope="col">Email</th>
-              <th scope="col">Employee group</th>
-              <th scope="col">Pay frequency</th>
+              <th scope="col" className="c-group">Employee group</th>
+              <th scope="col" className="c-freq">Pay frequency</th>
               {pastTab ? (
-                <th scope="col">Termination date</th>
+                <th scope="col" className="c-date">Termination date</th>
               ) : (
                 <>
-                  <th scope="col">Next payment date</th>
-                  <th scope="col">Action required</th>
+                  <th scope="col" className="c-date">Next payment date</th>
+                  <th scope="col" className="c-need">Action required</th>
                 </>
               )}
               <th scope="col" className="c-more">
@@ -669,13 +676,13 @@ export function EmployeesPage({
                   <td data-label="Employee group">
                     {e.group || <span className="emp-none">None</span>}
                   </td>
-                  <td data-label="Pay frequency">{e.active ? cycle.freqLabel : <span className="emp-none">Not set</span>}</td>
+                  <td data-label="Pay frequency">{e.active ? e.freqLabel : <span className="emp-none">Not set</span>}</td>
                   {pastTab && <td data-label="Termination date">{e.leftOn ? dayMonthYear(e.leftOn) : <span className="emp-none">Not recorded</span>}</td>}
                   <td data-label="Next payment date" hidden={pastTab}>
                     {e.nextPay ? (
                       <span className="emp-two">
                         {dayMonthYear(e.nextPay)}
-                        {cycle.daysLate > 0 && <small className="late">{plural(cycle.daysLate, "day", "days")} late</small>}
+                        {e.onCycle && cycle.daysLate > 0 && <small className="late">{plural(cycle.daysLate, "day", "days")} late</small>}
                       </span>
                     ) : (
                       <span className="emp-none">None yet</span>
@@ -754,6 +761,7 @@ export function EmployeesPage({
       </section>
 
       {editing && createPortal(<EditEmployeeDialog key={dialog?.n} companyId={companyId} employee={editing} focus={editFocus} onClose={() => setDialog(null)} onSaved={saved} />, document.body)}
+      {portal && <PortalDialog companyId={companyId} business={business} people={portal} mailOn={mailOn} onClose={() => (setPortal(null), setPicked(new Set()))} />}
       {ask &&
         createPortal(
           <InviteAsk

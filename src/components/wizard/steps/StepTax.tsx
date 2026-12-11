@@ -13,8 +13,9 @@ import {
   STEP_COUNT,
   stepStates,
   wholeDollars as hfd,
+  isFinalLine,
 } from "@server/payroll";
-import { firstName, periodWord, ScaleGrid, TaxRateTable } from "@/components/tax/TaxParts";
+import { firstName, partText, periodWord, ScaleGrid, TaxRateTable } from "@/components/tax/TaxParts";
 import { Avatar } from "@/components/ui/badges";
 import { scrollToTop, usePayroll } from "@/state/PayrollProvider";
 import { goToStep, selectedEmployee } from "@/state/transitions";
@@ -74,11 +75,11 @@ export function StepTax() {
           <div className="two-col">
             <div className="explain">
               <h4>How {first}&apos;s tax is worked out</h4>
-              <TStep n={1} t={`Pick the tax scale (1–6): ${first} is on Scale ${p.sc.num}`}>
-                <ScaleGrid sc={p.sc} who={first} />
+              <TStep n={1} t={p.how.method === "scale" ? `Pick the tax scale (1–6): ${first} is on Scale ${p.sc.num}` : `How ${first} is taxed: ${p.how.short}`}>
+                {p.how.method === "scale" && <ScaleGrid sc={p.sc} who={first} />}
                 <div className="row">
                   <span>
-                    {p.sc.name}
+                    {p.how.name}
                     <div className="f">
                       TFN {maskTfn(e.tfn)} · {e.resident ? "resident" : "foreign resident"} · tax-free threshold {e.tft ? "claimed" : "not claimed"}
                     </div>
@@ -89,7 +90,8 @@ export function StepTax() {
                     </button>
                   </b>
                 </div>
-                <div className={`msg ${p.code4 ? "warn" : "info"}`}>{p.sc.why}</div>
+                <div className={`msg ${p.code4 ? "warn" : "info"}`}>{p.how.why}</div>
+                {p.missing && <div className="msg warn">{p.missing}</div>}
               </TStep>
               <TStep n={2} t="Work out the taxable pay">
                 <div className="row">
@@ -100,19 +102,47 @@ export function StepTax() {
                   <div className="row" key={L.k}>
                     <span>
                       Less: {L.l}
-                      <div className="f">{NO_WITHHOLDING[L.k]}: no tax withheld</div>
+                      <div className="f">{isFinalLine(L.k) ? "final pay: taxed on its own below" : `${NO_WITHHOLDING[L.k] ?? "the pay item is set to no tax"}: no tax withheld`}</div>
                     </span>
                     <b>− {money(L.amt)}</b>
                   </div>
                 ))}
+                {p.adds
+                  .filter((x) => x.kind === "pre")
+                  .map((x, i) => (
+                    <div className="row" key={i}>
+                      <span>
+                        Less: {x.l}
+                        <div className="f">{x.expr}</div>
+                      </span>
+                      <b>− {money(x.amt)}</b>
+                    </div>
+                  ))}
                 <div className="row">
                   <span>
                     <b style={{ color: "var(--ink)" }}>Taxable pay</b>
                   </span>
                   <b>{money(p.taxable)}</b>
                 </div>
+                {p.before && (
+                  <>
+                    <div className="row">
+                      <span>
+                        Already paid for this pay period
+                        <div className="f">everything paid for one period is taxed together</div>
+                      </span>
+                      <b>+ {money(p.before.taxable)}</b>
+                    </div>
+                    <div className="row">
+                      <span>
+                        <b style={{ color: "var(--ink)" }}>Taxed together</b>
+                      </span>
+                      <b>{money(p.taxable + p.before.taxable)}</b>
+                    </div>
+                  </>
+                )}
               </TStep>
-              {p.code4 ? (
+              {p.code4 || p.flat ? (
                 <TStep n={3} t={`Take the ${per}'s earnings in whole dollars`}>
                   <div className="fx">
                     {p.convText} → <b>{hfd(p.whole ?? 0)}</b>
@@ -125,7 +155,14 @@ export function StepTax() {
                   </div>
                 </TStep>
               )}
-              {p.code4 ? (
+              {p.flat ? (
+                <TStep n={4} t={p.rate ? `Take ${p.rate}%` : "Nothing to withhold"}>
+                  <div className="fx">
+                    <b>{p.formulaText}</b>
+                    {p.rate ? ` this ${per}` : ""}
+                  </div>
+                </TStep>
+              ) : p.code4 ? (
                 <TStep n={4} t={`No TFN: take ${p.rate}% of every dollar`}>
                   <div className="fx">
                     <b>{p.formulaText}</b> this {per}
@@ -139,7 +176,7 @@ export function StepTax() {
                   <TStep n={4} t={`Find the row for ${hfd(p.wk)} a week`}>
                     <TaxRateTable p={p} />
                     <p className="muted small" style={{ margin: 0 }}>
-                      {p.tbl?.name} · {p.tbl?.src}
+                      {p.tbl?.name} · {p.src}
                     </p>
                   </TStep>
                   <TStep n={5} t={p.nil ? "Nothing to withhold" : "Apply y = a × x − b"}>
@@ -150,10 +187,36 @@ export function StepTax() {
                   </TStep>
                 </>
               )}
-              {p.F !== "W" && !p.code4 && (
+              {p.F !== "W" && !p.code4 && !p.flat && (
                 <TStep n={6} t={`Turn it back into a ${per}ly amount`}>
                   <div className="fx">
                     <b>{p.backText}</b>
+                  </div>
+                </TStep>
+              )}
+              {p.parts.length > 0 && (
+                <TStep n={p.code4 || p.flat ? 5 : p.F === "W" ? 6 : 7} t={p.final ? "Then, the rest of their tax" : "Then, from their Taxes tab"}>
+                  {p.parts.map((x) => (
+                    <div className="row" key={x.k}>
+                      <span>
+                        {x.l}
+                        <div className="f">{x.expr}</div>
+                      </span>
+                      <b>{partText(x.amt)}</b>
+                    </div>
+                  ))}
+                  <div className="row">
+                    <span>
+                      <b style={{ color: "var(--ink)" }}>PAYG tax</b>
+                    </span>
+                    <b>{money(p.tax)}</b>
+                  </div>
+                </TStep>
+              )}
+              {p.before && (
+                <TStep n={(p.code4 || p.flat ? 5 : p.F === "W" ? 6 : 7) + (p.parts.length ? 1 : 0)} t="Take off the tax already withheld for this pay period">
+                  <div className="fx">
+                    less {money(p.before.tax)} = <b>{money(p.tax)}</b>
                   </div>
                 </TStep>
               )}
@@ -168,11 +231,27 @@ export function StepTax() {
                 <span>PAYG tax withheld</span>
                 <b style={{ color: "var(--red)" }}>− {money(p.tax)}</b>
               </div>
+              {p.adds
+                .filter((x) => x.kind !== "super")
+                .map((x, i) => (
+                  <div className="row" key={i}>
+                    <span>
+                      {x.l}
+                      <div className="f">{x.expr}</div>
+                    </span>
+                    <b style={x.kind === "reimb" ? undefined : { color: "var(--red)" }}>
+                      {x.kind === "reimb" ? "+" : "−"} {money(x.amt)}
+                    </b>
+                  </div>
+                ))}
               <div className="row" style={{ borderTop: "2px solid var(--ink)", paddingTop: 8 }}>
                 <span>
                   <b style={{ color: "var(--ink)" }}>Net pay to {first}</b>
                   <div className="f">
-                    {money(c.gross)} − {money(p.tax)}
+                    {money(c.gross)}
+                    {p.pre > 0 && ` − ${money(p.pre)}`} − {money(p.tax)}
+                    {p.post > 0 && ` − ${money(p.post)}`}
+                    {p.reimb > 0 && ` + ${money(p.reimb)}`}
                   </div>
                 </span>
                 <b style={{ fontSize: 17 }}>{money(p.net)}</b>
@@ -186,11 +265,23 @@ export function StepTax() {
                 <span>
                   Super {p.superPct}% of OTE
                   <div className="f">
-                    {money(c.ote)} × {p.superPct}%
+                    {p.superBase !== c.ote && `(${money(c.ote)} − ${money(c.ote - p.superBase)} deducted) = `}
+                    {money(p.superBase)} × {p.superPct}%
                   </div>
                 </span>
                 <b style={{ color: "var(--green)" }}>{money(p.sup)}</b>
               </div>
+              {p.adds
+                .filter((x) => x.kind === "super")
+                .map((x, i) => (
+                  <div className="row" key={i}>
+                    <span>
+                      {x.l}
+                      <div className="f">{x.expr}</div>
+                    </span>
+                    <b style={{ color: "var(--green)" }}>{money(x.amt)}</b>
+                  </div>
+                ))}
               <div className="row">
                 <span>Super due to the fund</span>
                 <b>{formatDate(p.superDue, true)}</b>
@@ -200,10 +291,14 @@ export function StepTax() {
                   Cost to the employer
                   <div className="f">
                     gross {money(c.gross)} + super {money(p.sup)}
+                    {p.reimb > 0 && ` + costs ${money(p.reimb)}`}
+                    {p.adds.some((x) => x.kind === "super") && " + extra super"}
                   </div>
                 </span>
                 <b>{money(p.cost)}</b>
               </div>
+              {!state.settings.back && (
+                <>
               <h4 style={{ marginTop: 10 }}>If every pay this year were like this one</h4>
               <div className="row">
                 <span>
@@ -223,10 +318,7 @@ export function StepTax() {
                 </span>
                 <b>{money(p.yearGross)}</b>
               </div>
-              {e.help && (
-                <div className="msg warn">
-                  {first} has a HELP / study loan. Extra tax for the loan (Schedule 8) is withheld on top of this, and this prototype doesn&apos;t add it yet.
-                </div>
+                </>
               )}
               {c.bonuses.length > 0 && <div className="msg info">The bonus is added to this pay and taxed with it. The ATO&apos;s Schedule 5 methods for bonuses are not used here.</div>}
               <div className="msg info">Withholding is a prepayment. {first}&apos;s real tax is settled in their tax return after 30 June.</div>
@@ -306,7 +398,7 @@ export function StepTax() {
                       {doneCount(stepStates(x, cx, state.run))}/{STEP_COUNT}
                     </td>
                     <td className="r num">{money(cx.gross)}</td>
-                    <td className="small">{px.sc.short}</td>
+                    <td className="small">{px.how.short}</td>
                     <td className="r num" style={{ color: "var(--red)" }}>
                       {money(px.tax)}
                     </td>

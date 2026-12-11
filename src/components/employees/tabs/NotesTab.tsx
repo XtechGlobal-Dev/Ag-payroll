@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { NOTE_MAX } from "@server/payroll";
+import { Tile } from "@/components/employees/PersonalFields";
 import { Duo } from "@/components/ui/duo-icons";
 import { Dialog, Empty, Problem, useOp, type TabProps } from "./kit";
 
@@ -34,7 +35,10 @@ export function NotesTab({ file, run, canEdit, say }: TabProps) {
   return (
     <div className="edt-card">
       <div className="edt-card-h edt-head">
-        <h3>Notes</h3>
+        <h3 className="edt-h4">
+          <Tile icon="pencil" tone="sky" />
+          Notes
+        </h3>
         <div className="et-head-tools">
           {notes.length > 0 && (
             <div className="dir-search">
