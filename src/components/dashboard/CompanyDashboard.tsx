@@ -1,10 +1,11 @@
 import type { SessionUser } from "@server/auth/dal";
 import type { OrgAccess } from "@server/auth/access";
 import Link from "next/link";
-import { dayMonth, dayMonthYear, money, type Overview, type PaySchedule, type RunSummary, type WaitingItem } from "@server/payroll";
+import { dayMonth, dayMonthYear, money, type Overview, type PaySchedule, type RunSummary, type Setup, type WaitingItem } from "@server/payroll";
 import { OverviewTasks } from "@/components/dashboard/OverviewTasks";
 import { PayCalendar } from "@/components/dashboard/PayCalendar";
 import { Face } from "@/components/leave/leave-kit";
+import { SetupNote } from "@/components/setup/SetupPage";
 import { AppShell } from "@/components/shell/AppShell";
 import { Duo, type DuoName } from "@/components/ui/duo-icons";
 
@@ -68,7 +69,7 @@ function Waiting({ items, more, hrefOf }: { items: WaitingItem[]; more: string; 
  * the pay run, leave and timesheet panels beside the payroll calendar. Every figure is real: the one saved pay
  * run and its settings, and the leave requests and timesheets waiting for approval.
  */
-export function CompanyDashboard({ user, org, run, schedule, overview, waiting }: { user: SessionUser; org: OrgAccess; run: RunSummary; schedule: PaySchedule; overview: Overview; waiting: { leave: WaitingItem[]; sheets: WaitingItem[] } }) {
+export function CompanyDashboard({ user, org, run, schedule, overview, waiting, setup }: { user: SessionUser; org: OrgAccess; run: RunSummary; schedule: PaySchedule; overview: Overview; waiting: { leave: WaitingItem[]; sheets: WaitingItem[] }; setup: Setup }) {
   const base = `/o/${org.id}`;
   const payRunsHref = `${base}/pay-runs`;
   const o = overview;
@@ -137,6 +138,8 @@ export function CompanyDashboard({ user, org, run, schedule, overview, waiting }
           </div>
         </section>
 
+        {/* until the first pay: an ordinary business has no banner */}
+        {org.canEdit && !setup.started && <SetupNote companyId={org.id} setup={setup} />}
         <div className="ov-body">
           <div className="ov-main">
             <section className="ov-card" aria-labelledby="ov-runs">

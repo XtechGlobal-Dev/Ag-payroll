@@ -700,13 +700,15 @@ fieldset.prx-cards:disabled .inv-input { border-color: transparent; background: 
   .prx-who-pick { width: 100% }
   .prx-who-pick .inv-input { flex: 1; width: auto }
   .prx-who-net { text-align: left }
-  .prx-line, .prx-line.two, .prx-line.off, .prx-line.two.off { grid-template-columns: minmax(0,1fr) minmax(0,1fr) auto 34px; padding: 12px 8px 12px 14px }
+  .prx-line, .prx-line.two, .prx-line.off, .prx-line.two.off { grid-template-columns: minmax(0,1fr) minmax(0,1fr) 62px 34px; padding: 12px 14px }
   .prx-line.prx-cols { display: none }
   .prx-line > .prx-name { grid-column: 1 / 4; grid-row: 1 }
   .prx-line > .prx-end { grid-column: 4; grid-row: 1 }
   .prx-line.off > .prx-end { grid-column: 3 / 5 }
   .prx-line.off > .prx-name { grid-column: 1 / 3 }
-  .prx-line.two > .prx-amt { grid-column: 2 / 4 }
+  /* the figures end where their total does */
+  .prx-line > .prx-amt { grid-column: 3 / 5 }
+  .prx-line.two > .prx-amt { grid-column: 2 / 5 }
   .prx-line:not(.two) > .num:nth-child(2) { grid-column: 1; text-align: left }
   .prx-line:not(.two) > .num:nth-child(3) { grid-column: 2 }
   .prx-line:not(.two) > .num:nth-child(2) .prx-in { text-align: left }
@@ -728,4 +730,55 @@ fieldset.prx-cards:disabled .inv-input { border-color: transparent; background: 
   .prx-setup { margin-left: 12px; margin-right: 12px; padding: 16px 14px }
   .prx-setup .bbtn { width: 100% }
   .prx-filter { padding-left: 12px; padding-right: 12px }
+}
+
+/* ---------- Payroll reports, Payroll history and the setup checklist (2026-12-11; a plain look, to be redesigned) ---------- */
+.rp-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,330px),1fr)); gap: 10px; margin: 0; padding: 0; list-style: none }
+.rp-grid a { display: flex; align-items: center; gap: 14px; height: 100%; min-height: 76px; padding: 12px 14px; border: 1px solid var(--rd-line); border-radius: var(--rd-r-lg); color: var(--rd-muted); text-decoration: none }
+.rp-grid a:hover { border-color: var(--rd-accent); background: var(--rd-wash) }
+.rp-grid a:focus-visible, .rp-back:focus-visible { outline: 2px solid var(--rd-accent); outline-offset: 2px }
+.rp-grid .edt-tile { width: 40px; height: 40px }
+.rp-grid a > svg { flex: none }
+.rp-back { display: grid; place-items: center; width: 38px; height: 38px; border: 1px solid var(--rd-line); border-radius: 10px; color: var(--rd-ink) }
+.rp-back:hover { background: var(--rd-wash) }
+.rp-back svg { transform: rotate(180deg) }
+.prx-filter.rp-ask > div { align-items: end; grid-template-columns: repeat(auto-fill,minmax(190px,1fr)) }
+@media (min-width: 1300px) { .prx-filter.rp-six > div { grid-template-columns: repeat(6,minmax(0,1fr)) } }
+.rp-ask .bbtn[type="submit"] { justify-self: start }
+.rp-find { display: grid; gap: 7px; color: var(--rd-ink); font-size: 13.5px; font-weight: 500 }
+.rp-when { margin: 0; padding: 14px 22px; color: var(--rd-ink); font-size: 14px }
+.rp-when b { font-weight: 600 }
+.rp-when small { display: block; margin-top: 3px; color: var(--rd-muted); font-size: 13px; line-height: 1.5 }
+.rp-table :is(th, td):first-child { padding-left: 22px }
+.rp-table :is(th, td):last-child { padding-right: 22px }
+.rp-table tr.sum td { color: var(--rd-ink); font-weight: 600 }
+.rp-history td { vertical-align: top; padding-top: 11px; padding-bottom: 11px }
+.rp-history td small { display: block; margin-top: 2px; color: var(--rd-muted); font-size: 12.5px; line-height: 1.5 }
+.rp-history td:first-child { white-space: nowrap }
+.rp-history td:last-child { min-width: 260px }
+.gs { display: grid; align-content: start; gap: 6px; width: min(100%,780px); margin: 0 auto; padding: 34px 20px 40px }
+.gs h2 { margin: 0; color: var(--rd-ink); font-size: 23px; font-weight: 600; letter-spacing: -.01em; text-wrap: balance }
+.gs > p { margin: 0 0 14px; color: var(--rd-text); font-size: 14.5px; line-height: 1.6 }
+.gs > small { color: var(--rd-muted); font-size: 13px }
+.gs-bar { height: 8px; margin-bottom: 2px; border-radius: 4px; overflow: hidden; background: var(--rd-tint) }
+.gs-bar i { display: block; height: 100%; border-radius: 4px; background: #1f9d63 }
+.gs ol { display: grid; gap: 10px; margin: 18px 0 0; padding: 0; list-style: none }
+.gs li { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px; min-height: 84px; padding: 14px 18px; border: 1px solid var(--rd-line); border-radius: var(--rd-r-lg); background: #fff }
+.gs li .ps-t { flex: 1 1 220px }
+.gs li .bbtn { min-width: 84px; justify-content: center }
+.gs-mark { display: grid; flex: none; place-items: center; width: 28px; height: 28px; border: 2px solid var(--rd-line); border-radius: 50%; color: #fff }
+.gs .done .gs-mark { border-color: #1f9d63; background: #1f9d63 }
+.gs-go { justify-self: start; margin-top: 16px }
+.gs-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 18px; margin-bottom: 12px; padding: 14px 18px; border: 1px solid var(--rd-line); border-radius: var(--rd-r-lg); background: #fff }
+.gs-banner > span { display: grid; gap: 2px }
+.gs-banner b { color: var(--rd-ink); font-size: 14.5px; font-weight: 600 }
+.gs-banner small { color: var(--rd-muted); font-size: 13px }
+.ov > .gs-banner { margin: 16px 0 0 }
+@media (max-width: 700px) {
+  .prx-filter.rp-ask > div { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px 12px }
+  .gs { padding: 24px 12px 28px }
+  .gs li { padding: 14px }
+  .gs li .ps-t { flex-basis: calc(100% - 42px) }
+  .gs-banner .bbtn { width: 100% }
+  .rp-when { padding: 14px 12px }
 }

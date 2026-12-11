@@ -7,6 +7,7 @@
  * as the payslip shows it, and a payslip must never name it.
  */
 import { HOUR_TYPES } from "./award";
+import { ALLOWANCE_KINDS, LUMP_E_YEARS, partOfItem } from "./earn-category";
 import { isFinalLine, type FinalTax } from "./final-pay";
 import type { Computation } from "./types";
 import { r2 } from "./format";
@@ -19,17 +20,18 @@ export const STP_PARTS: readonly (readonly [string, string])[] = [
   ["OT", "Overtime"],
   ["BC", "Bonuses and commissions"],
   ["LO", "Other paid leave"],
+  ["LP", "Paid parental leave"],
+  ["LW", "Workers' compensation"],
+  ["DF", "Directors' fees"],
   ["LC", "Leave cashed out"],
   ["LU", "Unused leave paid out"],
   ["LS:R", "Lump sum A: unused leave, redundancy or invalidity"],
   ["LS:D", "Lump sum D: redundancy, tax free"],
+  ...LUMP_E_YEARS.map((y) => [`LS:E${y}`, `Lump sum E: back pay for ${y - 1}–${String(y).slice(2)}`] as const),
+  ["LS:W", "Lump sum W: return to work"],
   ["E:R", "Termination payment: redundancy (code R)"],
   ["E:O", "Termination payment: other (code O)"],
-  ["A:CD", "Allowance: cents per kilometre"],
-  ["A:KN", "Allowance: tasks"],
-  ["A:LD", "Allowance: laundry"],
-  ["A:MD", "Allowance: overtime meals"],
-  ["A:OD", "Allowance: other"],
+  ...ALLOWANCE_KINDS.map(([k, l]) => [`A:${k}`, `Allowance: ${l.toLowerCase()}`] as const),
   ["SS:S", "Salary sacrifice: super"],
   ["SS:O", "Salary sacrifice: other benefits"],
   ["D:F", "Union and professional fees"],
@@ -52,8 +54,8 @@ function partOf(x: PayLine, e: Employee, items: readonly PayItem[]): string {
   if (x.k.startsWith("tpl-")) {
     const l = [...payInputsOf(e).lines, ...(e.once ?? [])].find((t) => `tpl-${t.id}` === x.k);
     const item = items.find((i) => i.id === l?.item);
-    if (item ? item.how === "multiple" && !item.ote : HOUR_TYPES.find((t) => t.l === l?.type)?.g === "ot") return "OT";
-    if (x.untaxed) return "A:OD";
+    if (item) return partOfItem(item);
+    if (HOUR_TYPES.find((t) => t.l === l?.type)?.g === "ot") return "OT";
   }
   return "G";
 }
@@ -90,8 +92,10 @@ export function partsOf(s: Payslip): Record<string, number> {
 }
 
 /** The opening balances' lines, in the same parts. */
-export function openingPart(l: { kind: string; type: string }): string {
+export function openingPart(l: { kind: string; type: string }, items: readonly PayItem[] = []): string {
   if (l.kind === "leave") return "LO";
+  const item = l.kind === "earn" ? items.find((i) => i.kind === "earn" && i.name === l.type) : undefined;
+  if (item) return partOfItem(item);
   if (l.kind === "earn") return HOUR_TYPES.find((t) => t.l === l.type)?.g === "ot" ? "OT" : "G";
   if (l.kind === "ded") return l.type === PRE_TAX_TYPE ? "SS:O" : l.type.startsWith("Union fees") ? "D:F" : "";
   return "";

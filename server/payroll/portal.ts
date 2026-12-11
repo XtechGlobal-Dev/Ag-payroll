@@ -6,6 +6,7 @@
  */
 import { applyTab, employmentOf, employeeTabsOf, type BankRow, type TabContext } from "./employee-tabs";
 import { dayHours, leaveDatesText, leaveLabel } from "./leave-book";
+import { logBiz, sheetItem, sheetWhat } from "./history";
 import { leavePersonOf, type LeavePerson } from "./leave-page";
 import { fyStartOf } from "./overview";
 import { payslipsOf } from "./payslips";
@@ -156,7 +157,7 @@ export function applyPortal(state: AppState, id: string, op: string, data: unkno
       return { ok: true, notice: "Your request is cancelled." };
     }
     case "create": {
-      const done = applySheet(state, "create", { emp: e.id, start: d.start }, ctx);
+      const done = sheetChange(state, "create", { emp: e.id, start: d.start }, ctx);
       return done.ok ? { ok: true, notice: "Your timesheet is ready. Enter your hours.", id: done.id } : done.error.includes("already has") ? no("You already have a timesheet for that pay period.") : done;
     }
     case "save":
@@ -168,7 +169,7 @@ export function applyPortal(state: AppState, id: string, op: string, data: unkno
       const waiting = t.status === "pending";
       if (sheetStage(t, e) === "processed" || t.status === "approved" || (waiting && op !== "draft")) return no(waiting ? "It's waiting for approval. Take it back first." : "It has been approved, so it can't be changed here.");
       if (op === "draft" && !waiting) return no("This timesheet isn't waiting for approval. Reload the page.");
-      const done = applySheet(state, op, { id: t.id, lines: d.lines }, ctx);
+      const done = sheetChange(state, op, { id: t.id, lines: d.lines }, ctx);
       return done.ok ? { ok: true, notice: { save: "Your timesheet is saved.", submit: "Your timesheet is sent.", draft: "Your timesheet is a draft again.", delete: "Your timesheet is deleted." }[op] } : done;
     }
     case "approve":
@@ -176,12 +177,20 @@ export function applyPortal(state: AppState, id: string, op: string, data: unkno
       const item = approvalsFor(state, e).find((x) => x.id === d.id && x.emp === d.emp && x.kind === d.kind);
       if (!item) return no("That has been answered already, or isn't yours to answer. Reload the page.");
       const yes = op === "approve";
-      const done = item.kind === "leave" ? applyTab(state, item.emp, yes ? "leave-approve" : "leave-reject", { id: item.id }, ctx) : applySheet(state, yes ? "approve" : "decline", { id: item.id }, ctx);
+      const done = item.kind === "leave" ? applyTab(state, item.emp, yes ? "leave-approve" : "leave-reject", { id: item.id }, ctx) : sheetChange(state, yes ? "approve" : "decline", { id: item.id }, ctx);
       return done.ok ? { ok: true, notice: `${item.name}'s ${item.kind === "leave" ? "leave" : "timesheet"} is ${yes ? "approved" : "declined"}.` } : done;
     }
     default:
       return no("That can't be done here. Reload the page.");
   }
+}
+
+/** A timesheet changed, and a line about it in the business's history. */
+function sheetChange(state: AppState, op: string, data: { id?: string; emp?: string; start?: unknown; lines?: unknown }, ctx: TabContext): ReturnType<typeof applySheet> {
+  const about = sheetItem(state, data);
+  const done = applySheet(state, op, data, ctx);
+  if (done.ok) logBiz(state, ctx, { type: "Timesheet", ...(done.id ? sheetItem(state, { id: done.id }) : about), what: sheetWhat(op) });
+  return done;
 }
 
 function saveDetails(state: AppState, e: Employee, d: Data, ctx: TabContext): PortalResult {

@@ -265,6 +265,9 @@ export interface PayCalendar {
   pay: string;
 }
 
+/** What a pay item of the firm's own is in the report to the ATO (Xero's earnings categories). */
+export type EarnCategory = "ord" | "ot" | "allow" | "bonus" | "dir" | "ppl" | "wc" | "lumpe" | "lumpw";
+
 /**
  * A pay item the firm added (Xero's pay items): an earnings rate, a deduction or a reimbursement that a pay
  * template can use beside Payroll's own.
@@ -277,6 +280,10 @@ export interface PayItem {
   how: "unit" | "fixed" | "multiple";
   /** Dollars, or how many times the ordinary rate. 0 for a deduction or a reimbursement. */
   rate: number;
+  /** Earnings: what it is to the ATO (earn-category.ts). Absent on ones from before categories. */
+  as?: EarnCategory;
+  /** An allowance's kind ("CD"), or the year ("2024" for 2023–24) back pay under Lump sum E was for. */
+  sub?: string;
   /** Earnings: counts for super. */
   ote: boolean;
   /** Earnings: PAYG is withheld from it. Deductions: it comes off before tax. */
@@ -728,6 +735,19 @@ export interface RunSent {
 }
 
 /** One line of a pay run's history (run-log.ts). */
+/** One line of the business's own history (history.ts): a change that isn't in an employee's or a pay run's. */
+export interface BizEvent {
+  /** The moment (ISO), and who. */
+  at: string;
+  by: string;
+  /** "Payroll settings", "Timesheet"… */
+  type: string;
+  /** What was changed: its name. */
+  item: string;
+  /** The employee it was about, by name; they may be off file now. */
+  emp?: string;
+  what: string;
+}
 export interface RunEvent {
   /** The moment (ISO), and who. */
   at: string;
@@ -764,6 +784,8 @@ export interface AppState {
   sent?: Record<string, RunSent>;
   /** Each pay run's history, by its id. Kept by the server alone. */
   runLog?: Record<string, RunEvent[]>;
+  /** The business's own history, newest first. Kept by the server alone. */
+  bizLog?: BizEvent[];
   /** Only on the pay run screen; never saved. */
   marks?: RunMark[];
   sel: string;

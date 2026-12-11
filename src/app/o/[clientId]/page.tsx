@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { requireOrg } from "@server/auth/dal";
-import { calendarsOf, openCalendarId, overviewOf, paidPays, summariseRun, todayIso, waitingOf } from "@server/payroll";
+import { calendarsOf, openCalendarId, overviewOf, paidPays, setupOf, summariseRun, todayIso, waitingOf } from "@server/payroll";
 import { loadState } from "@server/store/payrun-store";
 import { CompanyDashboard } from "@/components/dashboard/CompanyDashboard";
 
@@ -17,5 +17,5 @@ export default async function BusinessDashboardPage({ params }: { params: Promis
   // the calendar repeats the pay calendar's own dates, not an unscheduled run's
   const { start: next, pay: payDay } = calendarsOf(state).find((c) => c.id === openCalendarId(state))!;
   const schedule = { freq, start: next, pay: payDay };
-  return <CompanyDashboard user={user} org={access} run={run} schedule={schedule} overview={overviewOf({ freq, start, pay, back }, run, todayIso(), paidPays(state))} waiting={waitingOf(state)} />;
+  return <CompanyDashboard user={user} org={access} run={run} schedule={schedule} overview={overviewOf({ freq, start, pay, back }, run, todayIso(), paidPays(state))} waiting={waitingOf(state)} setup={setupOf(state, access)} />;
 }

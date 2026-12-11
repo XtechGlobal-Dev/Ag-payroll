@@ -15,11 +15,11 @@ interface Box {
  * between, so the highlight's last place lives here: the next side bar starts its highlight there and slides on to
  * the open page's row. `left` is when it was left there: only a side bar drawn straight after picks it up, so a
  * place from some earlier page is never used. `staff` lets the loading outline keep the Admin row, so the rows
- * under it don't jump. `groups` is which accordions the person opened or closed, by name (those they haven't touched aren't in it).
+ * under it don't jump. `group` is the accordion the person opened by hand ("" for none), while the open page was in the accordion `in`.
  */
-export const sideMemo: { box: Box | null; left: number; staff: boolean; groups: Record<string, boolean> } = { box: null, left: 0, staff: false, groups: {} };
-/** Whether a side bar just drawn has an accordion open: on one of its pages unless they closed it, else once they opened it. */
-export const groupStart = (name: string, inGroup: boolean): boolean => sideMemo.groups[name] ?? inGroup;
+export const sideMemo: { box: Box | null; left: number; staff: boolean; group: { in: string; open: string } | null } = { box: null, left: 0, staff: false, group: null };
+/** The accordion a side bar just drawn has open: the open page's (`inGroup`), unless they opened another or closed it there. */
+export const groupStart = (inGroup: string): string => (sideMemo.group?.in === inGroup ? sideMemo.group.open : inGroup);
 /** How long a place left behind counts (ms): one side bar goes and the next is drawn in the same moment. */
 const HANDOVER = 1500;
 

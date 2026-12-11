@@ -39,11 +39,11 @@ export function ShellSkeleton({ pages = false, children }: { /** A business is o
   const rows = base ? sidePages(base) : [];
   // the row of the page being opened, by its address (the longest match: a business's Overview is its base address)
   const active = path.startsWith(SIDE_ADMIN.href) ? SIDE_ADMIN.href : base ? rowFor(path, base) : "";
-  const groups = rows.filter((r) => r.pages).map((r) => ({ name: r.group ?? "", on: inItem(r, active) }));
+  const inGroup = rows.find((r) => r.pages && inItem(r, active))?.group ?? "";
   const open = useSyncExternalStore(
     noWatch,
-    () => groups.filter((g) => groupStart(g.name, g.on)).map((g) => g.name).join(),
-    () => groups.filter((g) => g.on).map((g) => g.name).join(),
+    () => groupStart(inGroup),
+    () => inGroup,
   );
   const row = (item: SideItem) => (
     <span className={`side-link${item.href === active ? " active" : ""}`} key={item.href}>
@@ -95,7 +95,7 @@ export function ShellSkeleton({ pages = false, children }: { /** A business is o
           {pages &&
             (rows.length ? (
               <div className="side-nav">
-                {rows.map((item) => (item.pages ? <SideGroup key={item.href} item={item} active={active} open={open.split(",").includes(item.group ?? "")} still /> : row(item)))}
+                {rows.map((item) => (item.pages ? <SideGroup key={item.href} item={item} active={active} open={open === item.group} still /> : row(item)))}
               </div>
             ) : (
               <div className="side-nav">{["58px", "88px", "66px", "84px"].map(link)}</div>
@@ -462,6 +462,53 @@ function AllRunsSkeleton() {
     </PanelOutline>
   );
 }
+/** A report, and Payroll history: what it covers, then its rows. */
+function ReportSkeleton({ title = "", fields = 4 }: { title?: string; fields?: number }) {
+  return (
+    <PanelOutline title={title} className=" lt" bar={<span className="grow" />}>
+      <div className="prx-filter rp-ask">
+        <div>
+          {times(fields, (i) => (
+            <Bar key={i} w="100%" h={66} r={10} />
+          ))}
+        </div>
+      </div>
+      {payRows(6)}
+    </PanelOutline>
+  );
+}
+function ReportsSkeleton() {
+  return (
+    <PanelOutline title="Payroll reports" className=" lt" bar={null}>
+      <div className="ps-body">
+        {times(3, (i) => (
+          <div className="ps-part" key={i}>
+            <Bar w={110} h={16} />
+            <div className="rp-grid">
+              {times(3, (k) => (
+                <Bar key={k} w="100%" h={76} r={12} />
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </PanelOutline>
+  );
+}
+function SetupSkeleton() {
+  return (
+    <PanelOutline title="" className=" lt gs-page" bar={null}>
+        <div className="gs">
+          <Bar w={220} h={26} />
+          <Bar w="min(420px,80%)" h={14} />
+          <Bar w="100%" h={8} r={4} />
+          {times(5, (i) => (
+            <Bar key={i} w="100%" h={84} r={12} />
+          ))}
+        </div>
+    </PanelOutline>
+  );
+}
 function StpSkeleton() {
   return (
     <PanelOutline
@@ -641,6 +688,9 @@ export function PageOutline() {
   if (at[0] === "leave") return <LeaveSkeleton />;
   if (at[0] === "timesheets") return at[1] ? <SheetSkeleton /> : <SheetsSkeleton />;
   if (at[0] === "settings") return <SettingsSkeleton />;
+  if (at[0] === "reports") return at[1] ? <ReportSkeleton /> : <ReportsSkeleton />;
+  if (at[0] === "history") return <ReportSkeleton title="Payroll history" fields={6} />;
+  if (at[0] === "setup") return <SetupSkeleton />;
   if (at[0] !== "employees") return <OverviewSkeleton />;
   if (!at[1]) return <EmployeesSkeleton />;
   if (at[1] === "new") return <NewEmployeeSkeleton />;
