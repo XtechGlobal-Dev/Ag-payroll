@@ -183,7 +183,7 @@ export function TaxesTab({ file, run, canEdit, say, onDirty }: TabProps) {
         </Section>
       )}
 
-      {canEdit && <SaveBar busy={op.busy} dirty={form.dirty} onCancel={() => (form.reset(), op.clear())} onSave={() => op.send("tax", v, () => form.set({ tfn: "" }))} />}
+      {canEdit && <SaveBar busy={op.busy} dirty={form.dirty} onCancel={() => (form.reset(), op.clear())} onSave={() => op.send("tax", v, () => form.saved({ tfn: "" }))} />}
 
       {loans && (
         <Dialog
