@@ -120,7 +120,7 @@ function payerChecks(p: StpPayer, abn: string | null): Omit<StpProblem, "id" | "
 /** A contractor who isn't an employee is reported for their super alone. */
 const superOnly = (e: Employee): boolean => e.rec?.employment?.payee === "contractor" && e.rec.employment.income === "NON";
 
-function payeeOf(e: Employee, slip: Payslip): StpPayee {
+function payeeOf(e: Employee, slip: Payslip, items: AppState["settings"]["items"]): StpPayee {
   const only = superOnly(e);
   const year = taxYearOf(slip.pay);
   const slips = (e.rec?.slips ?? []).filter((s) => s.pay <= slip.pay && taxYearOf(s.pay) === year);
@@ -130,7 +130,7 @@ function payeeOf(e: Employee, slip: Payslip): StpPayee {
     if (k) sums[k] = r2((sums[k] ?? 0) + n);
   };
   for (const s of only ? [] : slips) for (const [k, n] of Object.entries(partsOf(s))) put(k, n);
-  for (const l of (!only && open?.lines) || []) put(openingPart(l), l.amount);
+  for (const l of (!only && open?.lines) || []) put(openingPart(l, items), l.amount);
   const own = (contrib = "") => /RESC|voluntary/i.test(contrib);
   const line = (f: (contrib?: string) => boolean) => (open?.lines ?? []).reduce((n, l) => n + (l.kind === "super" && f(l.contrib) ? l.amount : 0), 0);
   const total = (f: (s: Payslip) => number) => slips.reduce((n, s) => n + f(s), 0);
@@ -173,7 +173,7 @@ export function stpReportOf(state: AppState, runId: string, abn: string | null):
   for (const e of [...withSlips(state).emps].sort((a, b) => a.name.localeCompare(b.name))) {
     const slip = e.rec?.slips?.find((s) => s.run === runId);
     if (!slip) continue;
-    const p = payeeOf(e, slip);
+    const p = payeeOf(e, slip, state.settings.items);
     payees.push(p);
     problems.push(...checksOf(e, slip).map((x) => ({ id: e.id, name: p.name, ...x })));
     if (!superOnly(e)) w1 += slip.gross - (slip.adds ?? []).reduce((n, a) => n + (offW1(a) ? a.amt : 0), 0) - (slip.final?.free ?? 0);

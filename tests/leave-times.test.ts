@@ -216,7 +216,7 @@ describe("several pay frequencies", () => {
 describe("pay items", () => {
   it("needs a name of its own and, for earnings, an amount", () => {
     const s = business();
-    const item = (d: object) => applySetting(s, "item", { kind: "earn", name: "Tool money", how: "unit", rate: "25", ote: true, tax: true, ...d }, newId).ok;
+    const item = (d: object) => applySetting(s, "item", { kind: "earn", name: "Tool money", as: "ord", how: "unit", rate: "25", ote: true, tax: true, ...d }, newId).ok;
     assert.deepEqual([item({ rate: "" }), item({ name: "Saturday" }), item({ kind: "x" }), item({}), item({})], [false, false, false, true, false]);
     assert.equal(s.settings.items!.length, 1);
   });

@@ -6,10 +6,12 @@ import { bringIn, takeOutAll } from "./bring-in";
 import { calendarOf, calendarsOf, keepCalendar, nextDates, openCalendarId } from "./calendars";
 import { checkBank, maskAccount, showBsb } from "./bank";
 import { DEDUCTION_TYPES, EARNINGS_TYPES, membershipsOf, REIMBURSEMENT_TYPES, setMemberships } from "./employee-tabs";
+import { earnCategoryOf, readCategory } from "./earn-category";
 import { cap, r2 } from "./format";
 import { holidayGroupName, holidaysBetween } from "./holidays";
 import { LEAVE_AS, LEAVE_TYPES, leaveSettings, type LeaveSetting } from "./leave-book";
 import { isAbn, SUPER_FUNDS } from "./super-funds";
+import { todayIso } from "./overview";
 import { isIsoDay } from "./timesheets";
 import type { AppState, FundItem, HolidayChange, HolidayGroup, LeaveItem, LeaveKey, OrgAccount, OrgSettings, PayCalendar, PayFrom, PayFrequency, PayItem } from "./types";
 
@@ -409,8 +411,11 @@ function saveItem(state: AppState, d: Data, newId: () => string): SettingResult 
   const taken = [...EARNINGS_TYPES, "Ordinary hours", ...DEDUCTION_TYPES, ...REIMBURSEMENT_TYPES, ...LEAVE_TYPES.map((t) => t.label), ...list.filter((x) => x.id !== id).map((x) => x.name)];
   if (taken.some((n) => n.toLowerCase() === name.toLowerCase())) err.name = ["Another pay item has this name."];
   if (kind === "earn" && !(rate > 0)) err.rate = [how === "multiple" ? "Enter how many times the ordinary rate, like 1.5." : "Enter an amount."];
-  if (Object.keys(err).length || !kind) return no(err);
-  const item: PayItem = { id: old?.id ?? newId(), kind, name, how: kind === "earn" ? how : "unit", rate: kind === "earn" ? (how === "multiple" ? Math.round(rate * 10000) / 10000 : r2(rate)) : 0, ote: kind === "earn" && d.ote === true, tax: kind === "reimb" ? false : d.tax === true, ...(kind === "ded" ? { noSuper: d.noSuper === true, noW1: d.noW1 === true } : {}), account: text(d.account, 20), ...(old?.off ? { off: true } : {}) };
+  // one from before categories keeps the one it meant until another is chosen
+  const cat = kind !== "earn" ? {} : readCategory(old && d.as === undefined ? { as: earnCategoryOf(old), sub: old.sub ?? "OD" } : d, todayIso());
+  if ("errors" in cat) Object.assign(err, cat.errors);
+  if (Object.keys(err).length || !kind || "errors" in cat) return no(err);
+  const item: PayItem = { id: old?.id ?? newId(), kind, name, ...cat, how: kind === "earn" ? how : "unit", rate: kind === "earn" ? (how === "multiple" ? Math.round(rate * 10000) / 10000 : r2(rate)) : 0, ote: kind === "earn" && d.ote === true, tax: kind === "reimb" ? false : d.tax === true, ...(kind === "ded" ? { noSuper: d.noSuper === true, noW1: d.noW1 === true } : {}), account: text(d.account, 20), ...(old?.off ? { off: true } : {}) };
   state.settings.items = old ? list.map((x) => (x.id === id ? item : x)) : [...list, item];
   const used = state.emps.filter((e) => e.rec?.template?.some((l) => l.item === item.id));
   for (const e of used) for (const l of e.rec!.template!) if (l.item === item.id) l.type = name;

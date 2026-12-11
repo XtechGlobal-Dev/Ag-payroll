@@ -21,6 +21,8 @@ export const useShell = (): Shell | null => useContext(ShellContext);
 export function rowFor(path: string, base: string): string {
   // the pay run screen and one pay run belong to the list of them
   if (path === `${base}/pay-runs` || path.startsWith(`${base}/pay-runs/`)) return `${base}/pay-runs/all`;
+  // setting payroll up belongs to its settings
+  if (path === `${base}/setup`) return `${base}/settings`;
   return (
     sidePages(base)
       .slice(1)

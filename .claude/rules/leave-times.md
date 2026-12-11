@@ -28,6 +28,15 @@ paths:
   - "server/payroll/holidays.ts"
   - "server/payroll/final-pay.ts"
   - "server/payroll/run-*.ts"
+  - "server/payroll/earn-category.ts"
+  - "server/payroll/reports.ts"
+  - "server/payroll/history.ts"
+  - "server/payroll/setup.ts"
+  - "src/app/o/*/reports/**"
+  - "src/app/o/*/history/**"
+  - "src/app/o/*/setup/**"
+  - "src/components/reports/**"
+  - "src/components/setup/**"
   - "server/payroll/aba.ts"
   - "server/payroll/super-file.ts"
 ---
@@ -68,4 +77,9 @@ paths:
   - **Final pay** (`final-pay.ts`): End employment suggests unused leave, notice and redundancy; all can be changed. Kept in `rec.final`, it goes by itself into the run their last day is in (or the first after), which then lists them though they have left. Tax is its own part (`p.final`), super is on the notice only, and the payslip carries `final` so it is paid once. Not for contractors or someone who has died. **Its tax rules come from secondary sources** (the ATO's site refuses automated reading): have an accountant check them. Tests: `tests/final-pay.test.ts`, `run-send.test.ts`, `super-file.test.ts`.
 - **Employees can't change their own bank or super details** in the staff portal: Xero Me doesn't let them either (Xero's reply of 20 Jan 2026), so it was left.
 - **Single Touch Payroll** (`/o/[clientId]/stp`, `StpPage.tsx`, rules in `stp-year.ts`): Overview (which confirmed runs are reported) and Finalisation (each person's year, RESC and RFBA, the declaration, Undo, CSV, payment summaries). **Nothing is sent to the ATO**, and the page says so: a run is marked as reported by hand. Finalising needs one reported run in the year. The Employees page's "End of year reports" opens it.
+- **From the Clean company in Xero** (user request 2026-12-11, "fix it now"; a plain look on purpose: the user redesigns these screens, so don't restyle them unprompted):
+  - **Earnings categories** (`earn-category.ts`): each earnings pay item of the firm's own says what the ATO is told it is (ordinary, overtime, allowance and its kind, bonus, directors' fees, paid parental leave, workers' compensation, lump sum E with its year, lump sum W). `partOf` in `stp-codes.ts` reads it. An older item without one is worked out from its settings. Pay for leaving isn't one: End employment does it. Every category is taxed with the rest of the pay (Schedule 5 is still pending).
+  - **Payroll reports** (`/reports`, `/reports/[report]`; `reports.ts`, tested in `tests/reports.test.ts`): Xero's fifteen, as cards in groups. A list like Xero's with stars was tried and **the user asked for the cards back** the same day. Each is worked out on the server for the dates and employee in its address, so the browser gets only its rows: no TFN, no account number, and family violence leave is "Special leave". Confirmed payslips only, by pay day. Print and Download CSV. Super payments are what the Superannuation page has marked as paid.
+  - **Payroll history** (`/history`; `history.ts`): employees' histories, pay runs' histories, and the business's own (`AppState.bizLog`, server only, the latest 1000 lines): settings, timesheets, invites, deleted employees, deleted drafts, the Single Touch Payroll page's setup and finalisation. A new kind of change that belongs to no employee or pay run calls `logBiz`. Nothing before 2026-12-11 is in the business's own.
+  - **Get started** (`/setup`; `setup.ts`): Xero's checklist of five steps, each read from what is on file. A banner on Payroll settings leads to it while a step is left, and on the Overview only until the business has paid someone. Payroll settings takes `?tab`.
 - **Code:** the actions are in `src/app/employee-actions.ts` (`approveAllLeaveAction`, `timesheetAction`, `settingsAction`, `accountsAction`). Styles are in `src/app/leave-times.css`, imported after `globals.css`. Tests: `tests/leave-times.test.ts`, `tests/pay-runs.test.ts`, `tests/unscheduled.test.ts` and `tests/pay-inputs.test.ts`. View-only people see all three pages with no buttons that change anything.

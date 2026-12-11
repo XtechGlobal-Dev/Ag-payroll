@@ -93,6 +93,7 @@ export function stateForBrowser(s: AppState): AppState {
   delete out.books;
   delete out.sent;
   delete out.runLog;
+  delete out.bizLog;
   const marks = runMarksOf(s);
   if (marks.length) out.marks = marks;
   out.settings = { ...s.settings };
@@ -115,6 +116,8 @@ export function keepServerOwned(body: AppState, saved: AppState): AppState {
   else delete body.sent;
   if (saved.runLog) body.runLog = saved.runLog;
   else delete body.runLog;
+  if (saved.bizLog) body.bizLog = saved.bizLog;
+  else delete body.bizLog;
   delete body.marks;
   const onFile = new Map(saved.emps.map((e) => [e.id, e]));
   for (const e of body.emps) {

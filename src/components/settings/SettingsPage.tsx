@@ -4,11 +4,13 @@ import { useState } from "react";
 import {
   AU_STATES, dayMonthYear, DEDUCTION_TYPES, EARN_HOW, EARNINGS_TYPES, formatAbnDigits, holidayGroupName, holidayGroups, holidaysBetween, hours, LEAVE_AS, money, REIMBURSEMENT_TYPES, STATE_NAME,
   SUPER_FUNDS, type FundRow, type LeaveSetting, type PayFrequency, type PayItem, type SettingsPage as SettingsData,
+  type Setup, ALLOWANCE_KINDS, categoryWords, EARN_CATEGORIES, earnCategory, earnCategoryOf, lumpYearLabel, todayIso,
 } from "@server/payroll";
 import { settingsAction } from "@/app/employee-actions";
 import { Ask, Check, Day, Dialog, Empty, Field, Note, Pick, Problem, Text, useOp } from "@/components/employees/tabs/kit";
 import { Tile, type Tone } from "@/components/employees/PersonalFields";
 import { RowMenu } from "@/components/leave/leave-kit";
+import { SetupNote } from "@/components/setup/SetupPage";
 import { AccountField } from "@/components/ui/AccountField";
 import { Duo, type DuoName } from "@/components/ui/duo-icons";
 import type { FormState } from "@/lib/form-state";
@@ -46,15 +48,15 @@ function itemWords(x: PayItem): string {
   if (x.kind === "ded") return [x.tax ? "Comes off before tax" : "Comes off after tax", x.noSuper && "reduces super guarantee", (x.noW1 ?? x.tax) !== x.tax && (x.tax ? "counted in W1" : "left out of W1")].filter(Boolean).join(", ");
   if (x.kind === "reimb") return "Added to the pay, with no tax";
   const rate = x.how === "multiple" ? `${x.rate} times the ordinary rate` : x.how === "fixed" ? `${money(x.rate)} each pay` : `${money(x.rate)} an hour or unit`;
-  return [rate, x.tax ? "taxed" : "not taxed", x.ote ? "counts for super" : "no super"].join(", ");
+  return [categoryWords(x), rate, x.tax ? "taxed" : "not taxed", x.ote ? "counts for super" : "no super"].join(", ");
 }
 
 /**
  * Payroll settings (/o/[id]/settings; 2026-12-11, from Xero's): the pay frequencies, the public holidays and the
  * firm's own pay items. View-only people see it with nothing to press.
  */
-export function SettingsPage({ companyId, home, settings, today, canEdit, run }: { companyId: string; /** The business's own state, "VIC". */ home?: string | null; settings: SettingsData; today: string; canEdit: boolean; run?: SettingOp }) {
-  const [tab, setTab] = useState<Tab>("org");
+export function SettingsPage({ companyId, first, setup, home, settings, today, canEdit, run }: { companyId: string; /** The tab it opens on. */ first?: string; setup?: Setup; /** The business's own state, "VIC". */ home?: string | null; settings: SettingsData; today: string; canEdit: boolean; run?: SettingOp }) {
+  const [tab, setTab] = useState<Tab>(TABS.find(([k]) => k === first)?.[0] ?? "org");
   const [state, setState] = useState(settings.states[0] ?? home ?? "NSW");
   const [year, setYear] = useState(+today.slice(0, 4));
   const [calendar, setCalendar] = useState<Calendar | "new" | null>(null);
@@ -91,6 +93,7 @@ export function SettingsPage({ companyId, home, settings, today, canEdit, run }:
 
   return (
     <div className="emps lt">
+      {setup && canEdit && <SetupNote companyId={companyId} setup={setup} />}
       <section className="emp-panel" aria-labelledby="ps-title" aria-busy={op.busy}>
         <div className="emp-bar">
           <h2 id="ps-title">Payroll settings</h2>
@@ -519,8 +522,10 @@ function LeaveFields({ v, put, own, isAnnual, isSpecial, errors }: { v: { name: 
 function ItemDialog({ companyId, old, leave, loading = 17.5, run, say, onClose }: DialogProps & { companyId: string; old: PayItem | null; /** A leave type being changed. */ leave?: LeaveSetting; loading?: number }) {
   const op = useOp(run, say);
   const [l, setL] = useState({ name: leave?.label ?? "", as: (leave?.as ?? "") as string, hours: leave?.hours ? String(leave.hours) : "", loading: String(loading), show: leave?.show ?? true });
-  const [v, set] = useState({ kind: (leave ? "leave" : (old?.kind ?? "")) as string, name: old?.name ?? "", how: old?.how ?? ("unit" as PayItem["how"]), rate: old?.rate ? String(old.rate) : "", ote: old?.ote ?? true, tax: old?.tax ?? true, noSuper: old?.noSuper ?? false, noW1: old?.noW1 ?? (old?.kind === "ded" && old.tax), account: old?.account ?? "" });
+  const [v, set] = useState({ kind: (leave ? "leave" : (old?.kind ?? "")) as string, name: old?.name ?? "", how: old?.how ?? ("unit" as PayItem["how"]), rate: old?.rate ? String(old.rate) : "", ote: old?.ote ?? true, tax: old?.tax ?? true, noSuper: old?.noSuper ?? false, noW1: old?.noW1 ?? (old?.kind === "ded" && old.tax), account: old?.account ?? "", as: (old?.kind === "earn" ? earnCategoryOf(old) : "") as string, sub: old?.sub ?? (old?.kind === "earn" && earnCategoryOf(old) === "allow" ? "OD" : "") });
   const put = (part: Partial<typeof v>) => set({ ...v, ...part });
+  const category = earnCategory(v.as);
+  const ended = +todayIso().slice(0, 4) + (todayIso().slice(5, 7) >= "07" ? 0 : -1);
   return (
     <Dialog title={old || leave ? `Edit ${(old?.name ?? leave?.label ?? "").toString()}` : "Add pay item"} busy={op.busy} onClose={onClose} foot={<Foot busy={op.busy} onClose={onClose} onSave={() => (v.kind === "leave" ? op.send("leave", { key: leave?.key ?? "", ...l }, onClose) : op.send("item", { id: old?.id ?? "", ...v }, onClose))} save={old || leave ? "Save" : "Add"} />}>
       <div className="et-form" ref={op.root}>
@@ -532,6 +537,9 @@ function ItemDialog({ companyId, old, leave, loading = 17.5, run, say, onClose }
             <Text label="Name" value={v.name} onChange={(name) => put({ name })} maxLength={60} error={op.errors.name} hint="As it shows on payslips" />
             {v.kind === "earn" && (
               <>
+                <Pick label="Earnings category" none="Select a category" options={EARN_CATEGORIES.map((c) => [c.k, c.label] as const)} value={v.as} onChange={(as) => put({ as, sub: "", ote: earnCategory(as)?.ote ?? v.ote })} error={op.errors.as} hint={category?.line ?? "How it is reported to the ATO. Pay for leaving is worked out under End employment."} />
+                {v.as === "allow" && <Pick label="Kind of allowance" none="Select one" options={ALLOWANCE_KINDS} value={v.sub} onChange={(sub) => put({ sub })} error={op.errors.sub} />}
+                {v.as === "lumpe" && <Pick label="Financial year it was for" none="Select a year" options={Array.from({ length: 10 }, (_, i) => String(ended - i)).map((y) => [y, lumpYearLabel(y)] as const)} value={v.sub} onChange={(sub) => put({ sub })} error={op.errors.sub} />}
                 <Pick label="How it is worked out" options={EARN_HOW} value={v.how} onChange={(how) => put({ how: how as PayItem["how"] })} />
                 <Text label={v.how === "multiple" ? "Multiple" : v.how === "fixed" ? "Amount" : "Rate"} unit={v.how === "multiple" ? "×" : "$"} inputMode="decimal" value={v.rate} onChange={(rate) => put({ rate })} error={op.errors.rate} />
                 <Check label="Subject to PAYG tax" checked={v.tax} onChange={(tax) => put({ tax })} />

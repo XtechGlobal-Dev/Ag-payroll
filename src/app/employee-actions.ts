@@ -43,6 +43,7 @@ import {
   importPeopleToState,
   invitePortal,
   isIsoDay,
+  logBiz,
   logChange,
   logRun,
   markInviteEmailed,
@@ -64,6 +65,9 @@ import {
   setInviteKey,
   runOpen,
   setPhotoInState,
+  settingItem,
+  sheetItem,
+  sheetWhat,
   STP_FIELDS,
   stpReportOf,
   superFileOf,
@@ -106,6 +110,9 @@ function revalidateEmployees(orgId: string) {
   revalidatePath("/o/[clientId]/pay-runs/[runId]", "page");
   revalidatePath(`/o/${orgId}/super`);
   revalidatePath(`/o/${orgId}/stp`);
+  revalidatePath(`/o/${orgId}/history`);
+  revalidatePath(`/o/${orgId}/setup`);
+  revalidatePath("/o/[clientId]/reports/[report]", "page");
   revalidatePath(`/o/${orgId}/leave`);
   revalidatePath(`/o/${orgId}/timesheets`);
   revalidatePath("/o/[clientId]/timesheets/[sheetId]", "page");
@@ -284,11 +291,12 @@ export async function setPhotoAction(_prev: FormState, formData: FormData): Prom
  * saved pay run (rules in server/payroll/profile.ts). The page asks first; afterwards the person lands on the list.
  */
 export async function deleteEmployeeAction(_prev: FormState, formData: FormData): Promise<FormState> {
-  const { userId, access } = await editableBusiness(formData);
+  const { userId, who, access } = await editableBusiness(formData);
   if (!access) return { error: "Your account can't delete employees from this business." };
   const state = await loadState(access.id);
   const done = removeEmployeeFromState(state, String(formData.get("id") ?? ""));
   if (!done.ok) return { error: done.error };
+  logBiz(state, { now: new Date().toISOString(), who }, { type: "Employee", item: "Employee", emp: done.employee.name, what: "Deleted from Payroll" });
   await saveState(access.id, state, userId);
   await deleteFilesOf(access.id, done.employee.id);
   revalidateEmployees(access.id);
@@ -346,6 +354,7 @@ export async function sendInviteAction(_prev: FormState, formData: FormData): Pr
   const { key, keyHash } = newInviteKey();
   const added = addInviteToState(state, checked.input, { id: randomUUID(), today, who, business: access.name, keyHash });
   if (!added.ok) return { fieldErrors: added.fieldErrors, values };
+  logInvite(state, who, added.invite, "Invited to self-onboard");
   // saved before the email goes, so the link already works when it arrives
   await saveState(access.id, state, userId);
   const { id, first, last, email } = added.invite;
@@ -353,6 +362,11 @@ export async function sendInviteAction(_prev: FormState, formData: FormData): Pr
   const mail = await emailInvite(access.id, state, added.invite, url, userId);
   revalidateEmployees(access.id);
   return { notice: `${first} ${last}`.trim(), link: { url, email, name: first }, mail };
+}
+
+/** A line about an invite in the business's history. */
+function logInvite(state: AppState, who: string, x: { first: string; last: string } | null | undefined, what: string) {
+  logBiz(state, { now: new Date().toISOString(), who }, { type: "Onboarding", item: "Self-onboarding", emp: x ? `${x.first} ${x.last}`.trim() : "", what });
 }
 
 /**
@@ -373,13 +387,14 @@ async function emailInvite(orgId: string, state: Awaited<ReturnType<typeof loadS
  * when email is set up, and shown once either way.
  */
 export async function newInviteLinkAction(_prev: FormState, formData: FormData): Promise<FormState> {
-  const { userId, access } = await editableBusiness(formData);
+  const { userId, who, access } = await editableBusiness(formData);
   if (!access) return { error: "Your account can't change invites for this business." };
   const state = await loadState(access.id);
   const { key, keyHash } = newInviteKey();
   const invite = setInviteKey(state, String(formData.get("invite") ?? ""), keyHash);
   if (!invite) return { error: "This invite can't have a new link: it is gone, or their details have already arrived. Reload the page." };
   if (!invite.business) invite.business = access.name;
+  logInvite(state, who, invite, "New invite link made");
   await saveState(access.id, state, userId);
   const url = inviteLink(access.id, invite.id, key);
   const mail = await emailInvite(access.id, state, invite, url, userId);
@@ -463,10 +478,12 @@ export async function rejectInviteAction(_prev: FormState, formData: FormData): 
  * comes off the list. Nobody is added. The answer is a note for the list to show.
  */
 export async function deleteInviteAction(_prev: FormState, formData: FormData): Promise<FormState> {
-  const { userId, access } = await editableBusiness(formData);
+  const { userId, who, access } = await editableBusiness(formData);
   if (!access) return { error: "Your account can't change invites for this business." };
   const state = await loadState(access.id);
+  const invite = findInvite(state, String(formData.get("invite") ?? ""));
   if (removeInviteFromState(state, String(formData.get("invite") ?? ""))) {
+    logInvite(state, who, invite, "Invite deleted");
     await saveState(access.id, state, userId);
     revalidateEmployees(access.id);
   }
@@ -500,8 +517,12 @@ export async function approveAllLeaveAction(companyId: string): Promise<FormStat
 export async function timesheetAction(companyId: string, op: string, data: unknown): Promise<FormState & { id?: string }> {
   let id: string | undefined;
   const answer = await changeState(companyId, "timesheets", (state, ctx) => {
+    const about = sheetItem(state, data);
     const done = applySheet(state, String(op), data, ctx);
-    if (done.ok) id = done.id;
+    if (done.ok) {
+      id = done.id;
+      logBiz(state, ctx, { type: "Timesheet", ...(id ? sheetItem(state, { id }) : about), what: sheetWhat(String(op)) });
+    }
     return done;
   });
   return { ...answer, ...(id ? { id } : {}) };
@@ -517,7 +538,12 @@ export async function accountsAction(companyId: string): Promise<LedgerAccount[]
 
 /** A change on Payroll settings (rules in server/payroll/pay-settings.ts). */
 export async function settingsAction(companyId: string, op: string, data: unknown): Promise<FormState> {
-  return changeState(companyId, "payroll settings", (state, ctx) => applySetting(state, String(op), data, ctx.newId));
+  return changeState(companyId, "payroll settings", (state, ctx) => {
+    const done = applySetting(state, String(op), data, ctx.newId);
+    // its message says what happened, up to the part about the open pay run
+    if (done.ok) logBiz(state, ctx, { type: "Payroll settings", item: settingItem(String(op)), what: done.notice.replace(/\.( The open pay run.*)?$/, "") });
+    return done;
+  });
 }
 
 /** The staff portal: gives an employee their private link (shown once, and emailed when email is set up), or takes their access away. */
@@ -560,8 +586,11 @@ export async function payRunAction(companyId: string, op: string, data: unknown)
       carryLog(state);
       return done;
     }
-    if (op === "discard") return discardParked(state, cal);
-    if (op === "undo") return undoExtra(state, run);
+    if (op === "discard" || op === "undo") {
+      const done = op === "discard" ? discardParked(state, cal) : undoExtra(state, run);
+      if (done.ok) logBiz(state, ctx, { type: "Pay run", item: op === "discard" ? "Draft pay run" : "Unscheduled pay run", what: op === "discard" ? "Draft deleted" : "Taken back" });
+      return done;
+    }
     if (op === "revert") {
       const done = revertRun(state, run);
       carryLog(state);
@@ -680,7 +709,12 @@ export async function superAction(companyId: string, op: string, data: unknown):
 
 /** A change on the Single Touch Payroll page (rules in server/payroll/stp-year.ts). */
 export async function stpAction(companyId: string, op: string, data: unknown): Promise<FormState> {
-  return changeState(companyId, "Single Touch Payroll", (state, ctx, access) => noted(state, op, data, ctx, applyStp(state, String(op), data, { ...ctx, abn: access.abn })));
+  return changeState(companyId, "Single Touch Payroll", (state, ctx, access) => {
+    const done = noted(state, op, data, ctx, applyStp(state, String(op), data, { ...ctx, abn: access.abn }));
+    // what isn't about a pay run, which has its own history
+    if (done.ok && !RUN_NOTES[op]) logBiz(state, ctx, { type: "Single Touch Payroll", item: op === "payer" ? "Setup" : "Finalisation", what: done.notice.replace(/\.$/, "") });
+    return done;
+  });
 }
 
 /** A pay run's report to the ATO (rules in server/payroll/stp-file.ts), read when its pop-up opens. Null when there is none. */

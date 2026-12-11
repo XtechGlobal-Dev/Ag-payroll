@@ -31,6 +31,7 @@ export const sidePages = (base: string): SideItem[] => [
   { href: `${base}/employees`, label: "Employees", group: "Employee management", icon: "users", pages: [{ href: `${base}/leave`, label: "Leave" }, { href: `${base}/timesheets`, label: "Timesheets" }] },
   // Xero's "Payroll processing" (user request 2026-12-11)
   { href: `${base}/pay-runs/all`, label: "Pay employees", group: "Payroll processing", icon: "note", pages: [{ href: `${base}/super`, label: "Superannuation" }, { href: `${base}/stp`, label: "Single Touch Payroll" }] },
+  { href: `${base}/reports`, label: "Payroll reports", group: "Reports", icon: "trend", pages: [{ href: `${base}/history`, label: "Payroll history" }] },
   { href: `${base}/settings`, label: "Payroll settings", icon: "sliders" },
 ];
 /** The row's own page or one of its list's is the one open. */
@@ -184,7 +185,7 @@ function Bell({ alerts, label }: { alerts: number; label: string }) {
  * The side bar (user request 2026-12-08: the navigation moved here from the top bar; its structure follows a
  * reference image the same day). Two floating white cards on the grey ground: the top card (logo, the bell and the
  * user menu), as tall as the page header card beside it; and the menu card (Admin for staff; under a "PAYROLL"
- * label, the open business's pages: Overview, Employee management, Payroll processing, Payroll settings; at its foot "Accountant Genie" as a light blue button),
+ * label, the open business's pages: Overview, Employee management, Payroll processing, Reports, Payroll settings; at its foot "Accountant Genie" as a light blue button),
  * with the round blue fold button on its right edge. The business chooser lives in the page header
  * (`BusinessSwitcher`). It folds to a rail of icons (the choice is kept in a cookie, so the server draws it right
  * the first time); folded, the bell and user menu move to the menu card's foot. Under 1000px it is a drawer opened
@@ -207,21 +208,19 @@ export function SideNav({ nav, user, alerts, alertsLabel = "Items that need atte
   const base = nav.org ? `/o/${nav.org.id}` : null;
   const top: SideItem[] = nav.staff ? [SIDE_ADMIN] : [];
   const pages: SideItem[] = base ? sidePages(base) : [];
-  // The accordions: each open on its own pages unless the person closed it, and elsewhere once they opened it.
-  const groups = pages.filter((p) => p.pages);
-  const inGroup = groups.find((p) => inItem(p, nav.active))?.group ?? "";
-  const [openGroups, setOpenGroups] = useState<readonly string[]>(() => groups.map((p) => p.group ?? "").filter((g) => groupStart(g, g === inGroup)));
-  // Going to one of its pages opens it, unless the person closed it; leaving them doesn't close it, so the rows under
-  // it stay where they are.
+  // One accordion is open at a time (user request 2026-12-11): the open page's, or the one opened by hand. A press on
+  // another module's row closes it at once.
+  const inGroup = pages.find((p) => p.pages && inItem(p, shown))?.group ?? "";
+  const [openGroup, setOpenGroup] = useState(() => groupStart(inGroup));
   const [wasIn, setWasIn] = useState(inGroup);
   if (wasIn !== inGroup) {
     setWasIn(inGroup);
-    if (inGroup && sideMemo.groups[inGroup] === undefined && !openGroups.includes(inGroup)) setOpenGroups([...openGroups, inGroup]);
+    setOpenGroup(inGroup);
   }
   const toggleGroup = (name: string) => {
-    const opening = !openGroups.includes(name);
-    sideMemo.groups[name] = opening;
-    setOpenGroups(opening ? [...openGroups, name] : openGroups.filter((g) => g !== name));
+    const next = openGroup === name ? "" : name;
+    sideMemo.group = { in: inGroup, open: next };
+    setOpenGroup(next);
   };
   const back = AG_URL ? (nav.org ? `${AG_URL}/clients/${encodeURIComponent(nav.org.id)}` : AG_URL) : null;
   const attention = alerts ? `${alerts} ${alertsLabel.charAt(0).toLowerCase()}${alertsLabel.slice(1)}` : "Nothing needs attention";
@@ -348,7 +347,7 @@ export function SideNav({ nav, user, alerts, alertsLabel = "Items that need atte
           <nav className="side-nav" aria-labelledby="side-business">
             {pages.map((item) =>
               item.pages ? (
-                <SideGroup key={item.href} item={item} active={shown} open={openGroups.includes(item.group ?? "")} rail={rail} onToggle={() => toggleGroup(item.group ?? "")} onPick={pick} />
+                <SideGroup key={item.href} item={item} active={shown} open={openGroup === item.group} rail={rail} onToggle={() => toggleGroup(item.group ?? "")} onPick={pick} />
               ) : (
                 <NavLink key={item.href} item={item} active={shown} onPick={pick} />
               ),
@@ -374,7 +373,7 @@ export function SideNav({ nav, user, alerts, alertsLabel = "Items that need atte
           </a>
         )}
         {/* the moving highlights behind the rows */}
-        <SideGlide at={shown} rail={rail} open={openGroups.join()} />
+        <SideGlide at={shown} rail={rail} open={openGroup} />
         </div>
       </aside>
       <SessionWatch userId={user.id} />

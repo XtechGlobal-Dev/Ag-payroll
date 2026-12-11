@@ -3,6 +3,8 @@
  * and any note about it. Pure; kept by the server alone (`AppState.runLog`), by the run's id. A run gets a new id
  * when it is reverted to draft or put aside and opened again, and its history goes with it.
  */
+import { logBiz } from "./history";
+import { dayMonthYear } from "./overview";
 import { withSlips } from "./pay-runs";
 import type { AppState, RunEvent } from "./types";
 
@@ -43,11 +45,14 @@ export function carryLog(s: AppState): void {
 }
 
 /** What a save did to the run on the pay run screen: `before` is the document on file, `after` the one to be saved. */
-export function logSave(before: Pick<AppState, "run" | "parked">, after: AppState, ctx: RunLogContext): void {
+export function logSave(before: Pick<AppState, "run" | "parked"> & Partial<Pick<AppState, "settings">>, after: AppState, ctx: RunLogContext): void {
   const run = after.run;
   carryLog(after);
-  if (!run?.id) return;
   const was = before.run;
+  // a draft that is nowhere any more
+  if (was?.id && was.status !== "gross" && ![run, ...Object.values(after.parked ?? {})].some((r) => r && [r.id, r.old, r.redo].includes(was.id)))
+    logBiz(after, ctx, { type: "Pay run", item: before.settings?.pay ? `Draft to be paid ${dayMonthYear(before.settings.pay)}` : "Draft pay run", what: "Draft deleted" });
+  if (!run?.id) return;
   const same = was?.id === run.id;
   const known = same || (!!was?.id && was.id === run.redo) || Object.values(before.parked ?? {}).some((r) => r.id === run.id || r.id === run.old);
   if (!known) logRun(after, run.id, ctx, "Pay run created");
