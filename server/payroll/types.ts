@@ -24,7 +24,7 @@ export type LineKey =
   | "ul" | "ucl";
 
 export type LineGroup = "work" | "ot" | "leave" | "unpaid";
-export type LineKind = LineGroup | "load" | "bonus" | "allow";
+export type LineKind = LineGroup | "load" | "bonus" | "allow" | "item";
 
 /** Award allowances (Classic artifact). `lh` is all-purpose: it is added to the hourly rate, not paid as a line. */
 export type AllowKey = "lh" | "fa" | "cold" | "meal" | "laundry" | "car";
@@ -172,9 +172,11 @@ export interface EmploymentRecord {
   timesBy: string;
 }
 
-/** Taxes tab: the answers Payroll's tax figures don't use yet (see `taxNotUsed`). */
+/** Taxes tab: the answers beyond the pay run's own fields. The tax figures use them (`taxPlanOf`, 2026-12-11). */
 export interface TaxRecord {
   exemption: string;
+  /** The day the exemption was answered: waiting for a TFN only counts for 28 days. */
+  exemptOn?: string;
   variation: boolean;
   variationPct: number;
   scale: string;
@@ -192,7 +194,8 @@ export interface ExtraBank extends BankDetails {
   amount: number;
 }
 
-export type LeaveKey = "al" | "pl" | "cl" | "clu" | "csl" | "lsl" | "ucl" | "ppl" | "ul" | "fdv";
+/** One of Payroll's own leave types, or (from "x") one the firm added on Payroll settings. */
+export type LeaveKey = "al" | "pl" | "cl" | "clu" | "csl" | "lsl" | "ucl" | "ppl" | "ul" | "fdv" | `x${string}`;
 export type AccrualMethod = "fixed" | "manual" | "none" | "ordinary";
 export interface LeaveTypeOn {
   key: LeaveKey;
@@ -205,20 +208,160 @@ export interface LeaveTypeOn {
   payOut: boolean;
   /** The day the opening balance was true; leave accrues from it. */
   on: string;
+  /** Its name, for one the firm added. Filled in for the screens (`employeeTabsOf`); never saved. */
+  label?: string;
 }
 export interface LeaveRequest {
   id: string;
   kind: "leave" | "cash";
   key: LeaveKey;
+  /** As `LeaveTypeOn.label`. */
+  label?: string;
   desc: string;
   start: string;
   end: string;
   /** Hours in each pay period the dates touch, in order. */
   hours: number[];
   total: number;
-  status: "approved" | "rejected";
+  /** "requested" is waiting for a review (Xero's "To review"). */
+  status: "requested" | "approved" | "rejected";
   on: string;
   by: string;
+  /** Who approved or rejected it, and the day. */
+  decidedBy?: string;
+  decidedOn?: string;
+  /** Its pay period is over and nothing paid it: what is left of it goes in the next pay run. */
+  late?: boolean;
+}
+
+/** A day of hours on each earnings rate, for one pay period (the Timesheets page). */
+export interface TimesheetLine {
+  key: LineKey;
+  /** One figure a day of the period, in order. */
+  hours: number[];
+}
+export type TimesheetStatus = "draft" | "pending" | "approved" | "declined";
+export interface Timesheet {
+  id: string;
+  /** The employee's id. */
+  emp: string;
+  start: string;
+  end: string;
+  lines: TimesheetLine[];
+  status: TimesheetStatus;
+  /** The day it was made, and by whom. */
+  on: string;
+  by: string;
+  decidedBy?: string;
+  decidedOn?: string;
+}
+
+/** One pay frequency with its own period and pay day (Xero's pay calendars). */
+export interface PayCalendar {
+  id: string;
+  name: string;
+  freq: PayFrequency;
+  start: string;
+  pay: string;
+}
+
+/** What a pay item of the firm's own is in the report to the ATO (Xero's earnings categories). */
+export type EarnCategory = "ord" | "ot" | "allow" | "bonus" | "dir" | "ppl" | "wc" | "lumpe" | "lumpw";
+
+/**
+ * A pay item the firm added (Xero's pay items): an earnings rate, a deduction or a reimbursement that a pay
+ * template can use beside Payroll's own.
+ */
+export interface PayItem {
+  id: string;
+  kind: "earn" | "ded" | "reimb";
+  name: string;
+  /** Earnings: a rate for each hour or unit, a fixed amount, or a multiple of the ordinary rate. */
+  how: "unit" | "fixed" | "multiple";
+  /** Dollars, or how many times the ordinary rate. 0 for a deduction or a reimbursement. */
+  rate: number;
+  /** Earnings: what it is to the ATO (earn-category.ts). Absent on ones from before categories. */
+  as?: EarnCategory;
+  /** An allowance's kind ("CD"), or the year ("2024" for 2023–24) back pay under Lump sum E was for. */
+  sub?: string;
+  /** Earnings: counts for super. */
+  ote: boolean;
+  /** Earnings: PAYG is withheld from it. Deductions: it comes off before tax. */
+  tax: boolean;
+  /** Deductions: super is worked out on the pay less this. */
+  noSuper?: boolean;
+  /** Deductions: left out of gross wages (W1). Absent on ones from before 2026-12-11: those before tax are. */
+  noW1?: boolean;
+  account: string;
+  /** Not offered any more; pay templates that have it keep it. */
+  off?: boolean;
+}
+
+/** What a leave type of the firm's own goes on the pay run as. */
+export type LeaveAs = "al" | "pl" | "lsl" | "ul";
+/**
+ * A leave type on Payroll settings (Xero's leave pay items): a change to one of Payroll's own, or (a key from
+ * "x") one the firm added. Payroll's own that were never changed aren't listed.
+ */
+export interface LeaveItem {
+  key: LeaveKey;
+  /** Only the firm's own; Payroll's keep their names. */
+  name?: string;
+  as?: LeaveAs;
+  /** Hours a year of a full-time employee: what Assign leave type starts with. */
+  hours: number;
+  /** Its balance is on payslips. */
+  show: boolean;
+  off?: boolean;
+}
+
+/** Payroll settings' Organisation tab. */
+export type OrgAccount = "bank" | "payg" | "wages" | "payable" | "super" | "superExp";
+export interface OrgSettings {
+  accounts: Partial<Record<OrgAccount, string>>;
+  /** A small PNG or JPEG data URL for payslips; "" for none. */
+  logo: string;
+  /** On payslips: the annual salary of someone on one, and the employment basis. */
+  salary: boolean;
+  basis: boolean;
+}
+
+/** The business's own account, for the bank file that pays wages (aba.ts). */
+export interface PayFrom extends BankDetails {
+  /** The bank's three letters, like CBA. */
+  bank: string;
+  /** The direct entry user ID the bank gave the business; "" when it has none. */
+  userId: string;
+  /** What staff see on their statement when their own account has no text. */
+  text: string;
+  /** The file ends with one line that takes the whole amount out of the business's account. */
+  balance: boolean;
+}
+
+/** A super fund the business pays into (Payroll settings, Superannuation). */
+export interface FundItem {
+  id: string;
+  name: string;
+  abn: string;
+  usi: string;
+  /** The employer's number with the fund. */
+  employer: string;
+  /** A self-managed fund's electronic service address and bank account. */
+  smsf?: { esa: string; bank: BankDetails };
+}
+
+/** A holiday group of the firm's own, beside the states. Its id takes a state's place in `HolidayChange.state`. */
+export interface HolidayGroup {
+  id: string;
+  name: string;
+}
+
+/** A public holiday the firm added, or took out of the calendar's own (`on` false), for a state. */
+export interface HolidayChange {
+  date: string;
+  name: string;
+  state: string;
+  on: boolean;
 }
 
 /** A confirmed pay, kept as it was paid. */
@@ -228,7 +371,18 @@ export interface Payslip {
   end: string;
   pay: string;
   freq: PayFrequency;
-  lines: { l: string; h: number; rate: number; amt: number }[];
+  /** `account`: the line's own account code, when its pay item or template line has one. */
+  lines: { l: string; h: number; rate: number; amt: number; account?: string }[];
+  /** An unscheduled pay (2026-12-11): it can share its pay period with an ordinary one. */
+  extra?: true;
+  /** What tax was worked out on, what super was, and the pay in the parts the ATO's report asks for (stp-file.ts). Absent before 2026-12-11. */
+  taxable?: number;
+  ote?: number;
+  stp?: Record<string, number>;
+  /** The annual salary they were on; absent for an hourly rate and on payslips from before 2026-12-11. */
+  salary?: number;
+  /** Leave balances at the end of the period, for the types whose balance is on payslips: hours built up in it, taken in it, and left. */
+  balances?: { l: string; built: number; took: number; left: number }[];
   gross: number;
   tax: number;
   net: number;
@@ -237,6 +391,39 @@ export interface Payslip {
   member: string;
   cls: string;
   typeLabel: string;
+  /** What came off the pay or was added to it besides the tax (2026-12-11; absent on older payslips). */
+  adds?: PayAdd[];
+  /** Hours of each leave request in it, by the request's id. Absent on payslips from before 2026-12-11. */
+  leave?: Record<string, number>;
+  /** Hours taken of each kind of leave, and hours each leave type built up. */
+  took?: Partial<Record<LeaveKey, number>>;
+  accrued?: Partial<Record<LeaveKey, number>>;
+  /** The timesheet its hours came from. */
+  sheet?: string;
+  /** When it was last typed in (ISO). */
+  edited?: string;
+  /** It paid their final pay: which one, the tax on it, and how much of it was tax free. */
+  final?: { id: string; tax: number; free: number };
+}
+
+/** A deduction, reimbursement or extra super on a pay. */
+export interface PayAdd {
+  l: string;
+  /** The line it is from, while the pay is worked out; payslips don't keep it. */
+  id?: string;
+  /** "pre" comes off before tax and "post" after it; "reimb" is added; "super" is paid to the fund on top. */
+  kind: "pre" | "post" | "reimb" | "super";
+  amt: number;
+  /** It also goes to their super fund (a sacrifice, or their own contribution). */
+  fund?: boolean;
+  /** Super isn't worked out on it. */
+  noSuper?: boolean;
+  /** It comes off gross wages (W1). Absent: one before tax does. */
+  w1?: boolean;
+  /** Its account codes, when the pay template has them: the expense or control account, and super's liability. */
+  account?: string;
+  liability?: string;
+  expr: string;
 }
 
 export type TemplateKind = "earn" | "ded" | "super" | "reimb";
@@ -248,13 +435,19 @@ export interface TemplateLine {
   value: number;
   units: number;
   desc: string;
+  /** The firm's own pay item, when the type is one. */
+  item?: string;
+  /** Account codes from Accountant Genie's chart: the expense (or control) account, and super's liability. */
+  account?: string;
+  liability?: string;
 }
 
 export type OpeningKind = "earn" | "leave" | "ded" | "reimb" | "super";
 export interface OpeningBalances {
   date: string;
   tax: number;
-  lines: { kind: OpeningKind; type: string; amount: number }[];
+  /** `contrib`: a super line's contribution type. */
+  lines: { kind: OpeningKind; type: string; amount: number; contrib?: string }[];
 }
 
 export interface EmployeeNote {
@@ -268,6 +461,38 @@ export interface EmployeeNote {
  * What the employee's own page keeps beyond the pay run's fields (2026-12-10, the ten tabs). Only the server holds
  * it whole: the pay run screen never receives it and can't change it (`stateForBrowser`, `keepServerOwned`).
  */
+/** Someone's way in to the staff portal (server/payroll/portal.ts). Only hashes of their link and password are kept. */
+export interface PortalAccess {
+  keyHash: string;
+  /** The day they were invited, and by whom. */
+  on: string;
+  by: string;
+  /** Their password's hash, once they have chosen one, and the day. */
+  hash?: string;
+  at?: string;
+  /** The day they last signed in. */
+  seen?: string;
+  /** Wrong passwords in a row, and the lock they end in. */
+  fails?: number;
+  lockedUntil?: string;
+}
+
+/** What someone who is leaving is paid on top of their ordinary pay (final-pay.ts). Every figure is in hours. */
+export interface FinalPay {
+  id: string;
+  /** Their last day, and why they left. */
+  on: string;
+  reason: string;
+  al: number;
+  /** Leave loading is paid on it. */
+  load: boolean;
+  lsl: number;
+  notice: number;
+  red: number;
+  /** A genuine redundancy, or leaving because of invalidity: taxed less. */
+  genuine: boolean;
+}
+
 export interface EmployeeRecord {
   employment?: EmploymentRecord;
   tax?: TaxRecord;
@@ -281,6 +506,35 @@ export interface EmployeeRecord {
   opening?: OpeningBalances;
   notes?: EmployeeNote[];
   ended?: { on: string; reason: string };
+  final?: FinalPay;
+  portal?: PortalAccess;
+}
+
+/**
+ * What a pay works from beyond an employee's own fields: the part of their record the pay run needs, with no bank
+ * account, note or payslip in it. The server builds it from `rec` (`payInputsOf`); the pay run screen, which never
+ * gets `rec`, is sent this instead.
+ */
+export interface PayInputs {
+  /** A contractor's income type, "LAB" or "NON"; "" for an employee. */
+  contractor: string;
+  /** A working holiday maker. */
+  whm: boolean;
+  tax: TaxRecord;
+  /** The Taxes tab has been saved, so its answer about super on leave loading counts. */
+  taxSaved: boolean;
+  lines: TemplateLine[];
+  leave: LeaveRequest[];
+  /** Hours of each late request (`LeaveRequest.late`) that confirmed pay runs have paid already. */
+  settled: Record<string, number>;
+  /** Whose public holidays go on their payslips; "" for none. */
+  holiday: string;
+  /** Taxable pay earlier this financial year, by pay day (working holiday makers' rates depend on it). */
+  paid: { pay: string; amt: number }[];
+  /** They are leaving, and no confirmed pay run has paid this yet. */
+  final?: FinalPay;
+  /** Their confirmed pays: an unscheduled pay (`extra`) is taxed together with any other for its pay period. */
+  pays?: { start: string; taxable: number; tax: number; extra?: boolean }[];
 }
 
 export interface Employee {
@@ -330,6 +584,16 @@ export interface Employee {
   history?: HistoryEntry[];
   /** The rest of their own page's tabs. Kept by the server alone. */
   rec?: EmployeeRecord;
+  /** The pay run screen's copy of what `rec` adds to a pay; never saved. */
+  pay?: PayInputs;
+  /** The pay calendar they are paid on; absent for the business's first one. */
+  cal?: string;
+  /** Leave cashed out in the open pay run (put there by its approved request). */
+  cash?: { req: string; key: "al" | "pl"; h: number }[];
+  /** Lines for this pay alone, added on the payslip; the pay template's lines left out of it; and dollars more (or less) tax. */
+  once?: TemplateLine[];
+  skip?: string[];
+  taxMore?: number;
   hrs: Hours;
 }
 
@@ -340,15 +604,68 @@ export interface Settings {
   rates: Rates;
   /** Company-wide allowance rates that differ from the defaults in `ALLOWANCE_TYPES`. */
   allowRates?: Partial<Record<AllowKey, number>>;
+  /** The pay calendar the dates above belong to; absent for the business's first one. */
+  cal?: string;
+  /**
+   * An unscheduled pay run is on the pay run screen: the dates above are its own, and these are the pay calendar's
+   * (unscheduled.ts). Pays are worked out as unscheduled ones while it is here.
+   */
+  back?: { start: string; pay: string };
+  /** The firm's own pay items, and its changes to the public holidays. Kept by the server alone. */
+  items?: PayItem[];
+  holidays?: HolidayChange[];
+  groups?: HolidayGroup[];
+  leaveItems?: LeaveItem[];
+  /** Leave loading for new employees; absent for 17.5%. */
+  loadPct?: number;
+  /** The browser never gets these two. */
+  org?: OrgSettings;
+  funds?: FundItem[];
+  /** The account wages are paid from. The browser never gets it. */
+  payFrom?: PayFrom;
 }
 
+/** What approved leave, public holidays and a timesheet put on one employee in a pay run, so it can be taken out again. */
+export interface Brought {
+  /** What was asked for, so a later check can tell whether it changed. */
+  key: string;
+  /** Hours added to each leave line, with how much weekday ordinary time each one took away. */
+  leave?: Partial<Record<LineKey, { h: number; ord: number }>>;
+  /** Hours of each request, by id. */
+  reqs?: Record<string, number>;
+  /** Hours of public holidays. */
+  hol?: number;
+  /** The timesheet, and the hours that were there before it. */
+  sheet?: { id: string; was: Partial<Record<LineKey, number>> };
+}
+
+/** What is typed for one pay: an unscheduled pay run has its own. */
+export type TypedPay = Pick<Employee, "hrs" | "allow" | "bons" | "shown" | "once" | "skip" | "taxMore">;
+
 export interface PayRun {
+  /**
+   * An unscheduled pay run (unscheduled.ts): its dates, and what was typed for each person before it, to be put
+   * back when it leaves the pay run screen. `typed` is its own, while it is the one put aside.
+   */
+  extra?: { start: string; pay: string; was?: Record<string, TypedPay>; typed?: Record<string, TypedPay> };
   /** Made when the run is generated, so its payslips follow it when its dates change; absent on runs from before 2026-12-10. */
   id?: string;
+  /** The id of the run this one took the place of, so a tab still showing that one can't save over it. */
+  was?: string;
+  /** The id it was confirmed under before "Edit pay run": those payslips are taken back. */
+  redo?: string;
+  /** The id it had before it was put aside: its history is under it. */
+  old?: string;
+  /** When each person's pay was last typed in (ISO), by employee id. */
+  edited?: Record<string, string>;
   ids: string[];
   confirmed: Record<string, boolean>;
   /** "gross" = every employee confirmed (shown as "Confirmed"; the stored value is kept so saved runs still load). */
   status: "draft" | "gross";
+  /** By employee id. */
+  brought?: Record<string, Brought>;
+  /** A confirmed run's own copy of what its figures come from (locked-run.ts), by employee id. */
+  paid?: { emps: Record<string, Employee>; settings: Pick<Settings, "rates" | "allowRates" | "items"> };
 }
 
 export interface PaneState {
@@ -357,6 +674,87 @@ export interface PaneState {
   w: number;
   /** Flow steps the user opened or closed, by step number. Unset steps follow the current step. */
   fopen?: Record<string, boolean>;
+}
+
+/** A pay run marked as reported to the ATO (Payroll sends nothing itself). */
+export interface StpFiling {
+  on: string;
+  by: string;
+  /** The receipt number, when it was typed. */
+  ref: string;
+}
+/** One employee's year end: what was typed for it, and the finalisation. */
+export interface StpYear {
+  /** Reportable fringe benefits; reportable super, when it differs from the payslips'. */
+  rfba?: number;
+  resc?: number;
+  final?: { on: string; by: string; /** The figures as they were finalised. */ key: string };
+}
+export interface StpState {
+  /** By pay run id. */
+  filed?: Record<string, StpFiling>;
+  /** By the year a tax year ends in ("2027" is 2026/27), then by employee. */
+  years?: Record<string, Record<string, StpYear>>;
+  /** The Superannuation page: pay runs whose super has been paid to the funds, by pay run id. */
+  superPaid?: Record<string, { on: string; by: string }>;
+  /** Pay runs whose report has been checked and declared, waiting to be lodged. By pay run id. */
+  ready?: Record<string, { on: string; by: string }>;
+  payer?: StpPayer;
+}
+/** Who the ATO hears from (the Single Touch Payroll page's Setup tab). */
+export interface StpPayer {
+  /** The ABN's branch number. */
+  branch: string;
+  contact: string;
+  phone: string;
+  email: string;
+  /** Who lodges it: the business, or its registered agent (with their agent number). */
+  by: "employer" | "agent";
+  agent: string;
+}
+
+/** What has been done with a confirmed pay run, for the pay run screen (run-marks.ts). Never saved. */
+export interface RunMark {
+  run: string;
+  start: string;
+  /** Who it paid. */
+  ids: string[];
+  extra?: true;
+  /** Reported to the ATO; its super paid; its journal entered. */
+  filed?: true;
+  sup?: true;
+  books?: true;
+}
+
+/** What was sent out of a confirmed pay run. */
+export interface RunSent {
+  /** Its bank file was made. */
+  bank?: { on: string; by: string };
+  /** Payslips emailed: the day, by employee id. */
+  mail?: Record<string, string>;
+}
+
+/** One line of a pay run's history (run-log.ts). */
+/** One line of the business's own history (history.ts): a change that isn't in an employee's or a pay run's. */
+export interface BizEvent {
+  /** The moment (ISO), and who. */
+  at: string;
+  by: string;
+  /** "Payroll settings", "Timesheet"… */
+  type: string;
+  /** What was changed: its name. */
+  item: string;
+  /** The employee it was about, by name; they may be off file now. */
+  emp?: string;
+  what: string;
+}
+export interface RunEvent {
+  /** The moment (ISO), and who. */
+  at: string;
+  by: string;
+  what: string;
+  /** What a note says, or more about it. */
+  text?: string;
 }
 
 export type View = "runs" | "wizard";
@@ -372,6 +770,24 @@ export interface AppState {
    * someone new (2026-12-10). Absent until someone is deleted; "Reset sample data" starts it again.
    */
   empSeq?: number;
+  /** The pay calendars, once there is more than one. The open one's dates are also in `settings`. */
+  calendars?: PayCalendar[];
+  /** The browser only gets the approved ones. */
+  timesheets?: Timesheet[];
+  /** Draft pay runs put aside while another is on the screen, by their calendar ("x:" first for an unscheduled one). */
+  parked?: Record<string, PayRun>;
+  /** Single Touch Payroll. Kept by the server alone. */
+  stp?: StpState;
+  /** Pay runs whose journal has been entered in Accountant Genie, by pay run id. Kept by the server alone. */
+  books?: Record<string, { on: string; by: string }>;
+  /** Bank files made and payslips emailed, by pay run id. Kept by the server alone. */
+  sent?: Record<string, RunSent>;
+  /** Each pay run's history, by its id. Kept by the server alone. */
+  runLog?: Record<string, RunEvent[]>;
+  /** The business's own history, newest first. Kept by the server alone. */
+  bizLog?: BizEvent[];
+  /** Only on the pay run screen; never saved. */
+  marks?: RunMark[];
   sel: string;
   view: View;
   run: PayRun | null;
@@ -393,6 +809,10 @@ export interface PayLine {
   why: string;
   extra: number;
   expr: string;
+  /** No PAYG is withheld from it (a pay item the firm set up that way). */
+  untaxed?: boolean;
+  /** Its own account code (the pay template's). */
+  account?: string;
 }
 
 export type CheckLevel = "ok" | "warn" | "bad" | "info";
@@ -444,6 +864,8 @@ export interface Computation {
   allows: PayLine[];
   /** Bonuses then allowances, in that order. */
   extras: PayLine[];
+  /** The pay template's own earnings lines, and leave cashed out (also in `all`). */
+  items: PayLine[];
   /** What the all-purpose allowance adds across this period's lines (shown only; already inside the line rates). */
   lhPaid: number;
   gross: number;

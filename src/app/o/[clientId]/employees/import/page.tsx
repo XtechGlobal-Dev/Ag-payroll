@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { requireOrg } from "@server/auth/dal";
-import { onFileKeys, todayIso } from "@server/payroll";
+import { onFileKeys, runOpen, todayIso } from "@server/payroll";
 import { loadState } from "@server/store/payrun-store";
 import { ImportPage } from "@/components/employees/ImportPage";
 import { AppShell } from "@/components/shell/AppShell";
@@ -22,7 +22,7 @@ export default async function ImportEmployeesRoute({ params }: { params: Promise
   const state = await loadState(access.id);
   return (
     <AppShell user={user} org={{ id: access.id, name: access.name }} active={list}>
-      <ImportPage companyId={access.id} today={todayIso()} listHref={list} hasRun={!!state.run} onFile={onFileKeys(state)} />
+      <ImportPage companyId={access.id} today={todayIso()} listHref={list} hasRun={runOpen(state)} onFile={onFileKeys(state)} />
     </AppShell>
   );
 }

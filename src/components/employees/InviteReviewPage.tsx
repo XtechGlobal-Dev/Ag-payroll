@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { startTransition, useActionState, useEffect, useId, useState } from "react";
+import { startTransition, useEffect, useId, useState } from "react";
 import { createPortal } from "react-dom";
 import { dayMonthYear, type FirmReview } from "@server/payroll";
 import { approveInviteAction, rejectInviteAction, showInviteAccountAction } from "@/app/employee-actions";
 import { Ico } from "@/components/employees/InvitePage";
 import { Duo } from "@/components/ui/duo-icons";
-import { EMPTY_FORM, type FormState } from "@/lib/form-state";
+import type { FormState } from "@/lib/form-state";
+import { useSave } from "@/lib/use-save";
 
 type Kind = FirmReview["groups"][number]["kind"];
 
@@ -89,8 +90,8 @@ export function InviteReviewPage({
   /** "Show" beside the bank account number (a prop for the same reason). */
   reveal?: (formData: FormData) => Promise<{ account?: string; error?: string }>;
 }) {
-  const [saved, approve, saving] = useActionState(save, EMPTY_FORM);
-  const [gone, drop, removing] = useActionState(remove, EMPTY_FORM);
+  const [saved, approve, saving] = useSave(save);
+  const [gone, drop, removing] = useSave(remove);
   const [asking, setAsking] = useState(false);
   // the whole bank account number, once "Show" has fetched it; "" while it is hidden
   const [account, setAccount] = useState("");
@@ -312,7 +313,7 @@ export function InviteReviewPage({
 
       <div className="edt-card rvw-foot">
         <p role={saved.error ? "alert" : "status"} className={saved.error ? "bad" : hasRun ? "run" : undefined}>
-          {saved.error || (hasRun && "A pay run is open: they join it, and it goes back to draft.")}
+          {saved.error || (hasRun && "A draft pay run is open: they join it.")}
         </p>
         <button type="button" className="rvw-reject" disabled={busy} onClick={() => setAsking(true)}>
           Reject and discard

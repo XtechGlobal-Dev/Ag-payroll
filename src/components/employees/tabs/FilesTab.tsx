@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { checkFile, FILE_ACCEPT, FILE_MAX_BYTES, fileSize, type EmployeeFileRow } from "@server/payroll";
+import { Tile } from "@/components/employees/PersonalFields";
 import { Duo } from "@/components/ui/duo-icons";
 import { Ask, Dialog, Empty, Problem } from "./kit";
 
@@ -70,8 +71,11 @@ export function FilesTab({ files, api, canEdit, say }: { files: EmployeeFileRow[
   return (
     <div className="edt-card">
       <div className="edt-card-h edt-head">
-        <h3>
-          Files <small>Only people who can open this business see them</small>
+        <h3 className="edt-h4">
+          <Tile icon="clip" tone="violet" />
+          <span>
+            Files <small>Only people who can open this business see them</small>
+          </span>
         </h3>
         {canEdit && !!files?.length && button}
       </div>

@@ -52,7 +52,7 @@ export function FlowView({ e, c, p, settings, run, current, opened, onToggle, on
   const work = c.lines.filter((L) => (L.kind === "work" || L.kind === "ot") && L.h > 0);
   const lv = c.lines.filter((L) => (L.kind === "leave" || L.kind === "unpaid") && L.h > 0);
   const used = c.lines.filter((L) => L.h > 0 && L.pct > 0);
-  const workTotal = r2(sumAmounts(work) + sumAmounts(c.extras));
+  const workTotal = r2(sumAmounts(work) + sumAmounts(c.extras) + sumAmounts(c.items));
   const leaveTotal = r2(sumAmounts(lv) + (c.loading ? c.loading.amt : 0));
   const first = c.checks[0];
 
@@ -93,7 +93,7 @@ export function FlowView({ e, c, p, settings, run, current, opened, onToggle, on
           <R k="Super applies on (OTE)" v={money(c.ote)} cls="yes" f="ordinary hours, penalties, paid leave, loading, normal bonus" />
           <R k="No super" v={money(c.nonOte)} cls="no" f="overtime and unpaid leave" />
           <div className="fd-note">
-            Super = {p.superPct}% × {money(c.ote)} = <b>{money(p.sup)}</b>, paid on top of the pay (step 8).
+            Super = {p.superPct}% × {money(p.superBase)} = <b>{money(p.sup)}</b>, paid on top of the pay (step 8).
           </div>
         </>
       ),
@@ -129,7 +129,7 @@ export function FlowView({ e, c, p, settings, run, current, opened, onToggle, on
       b: (
         <>
           {work.length ? work.map((L) => <LineR key={L.k} L={L} />) : <None text="No hours entered yet." />}
-          {c.extras.map((L) => (
+          {[...c.extras, ...c.items].map((L) => (
             <LineR key={L.k} L={L} />
           ))}
           <R k="Subtotal" v={money(workTotal)} cls="tot" />
@@ -171,16 +171,25 @@ export function FlowView({ e, c, p, settings, run, current, opened, onToggle, on
     },
     {
       v: p.ok ? money(p.tax) : "–",
-      d: p.ok ? `${p.sc.short} · net pay ${money(p.net)}` : "No tax table for this pay date",
+      d: p.ok ? `${p.how.short} · net pay ${money(p.net)}` : "No tax table for this pay date",
       b: p.ok ? (
         <>
-          <R k="Tax scale" v={p.sc.short} f={p.sc.why} />
+          <R k="Tax scale" v={p.how.short} f={p.how.why} />
           <R k="Gross pay" v={money(c.gross)} />
-          {p.noWhAmt ? <R k="Less: no tax withheld" v={"− " + money(p.noWhAmt)} cls="no" f={p.noWh.map((L) => L.l).join(", ")} /> : null}
+          {p.noWhAmt ? <R k={p.final ? "Less: taxed on its own, or no tax withheld" : "Less: no tax withheld"} v={"− " + money(p.noWhAmt)} cls="no" f={p.noWh.map((L) => L.l).join(", ")} /> : null}
+          {p.adds.filter((x) => x.kind === "pre").map((x, i) => (
+            <R key={i} k={"Less: " + x.l} v={"− " + money(x.amt)} cls="no" f={x.expr} />
+          ))}
           <R k="Taxable pay" v={money(p.taxable)} cls="tot" />
           <FormulaBox e={e} c={c} p={p} settings={settings} />
-          <R k={`Super ${p.superPct}% of OTE (on top)`} v={money(p.sup)} cls="yes" f={`${money(c.ote)} × ${p.superPct}%`} />
-          <R k="Net pay" v={money(p.net)} cls="tot" f={`${money(c.gross)} − ${money(p.tax)}`} />
+          <R k={`Super ${p.superPct}% of OTE (on top)`} v={money(p.sup)} cls="yes" f={`${money(p.superBase)} × ${p.superPct}%`} />
+          {p.adds.filter((x) => x.kind === "super").map((x, i) => (
+            <R key={i} k={x.l} v={money(x.amt)} cls="yes" f={x.expr} />
+          ))}
+          {p.adds.filter((x) => x.kind === "post" || x.kind === "reimb").map((x, i) => (
+            <R key={i} k={x.l} v={`${x.kind === "post" ? "−" : "+"} ${money(x.amt)}`} cls={x.kind === "post" ? "no" : ""} f={x.expr} />
+          ))}
+          <R k="Net pay" v={money(p.net)} cls="tot" f={p.pre || p.post || p.reimb ? undefined : `${money(c.gross)} − ${money(p.tax)}`} />
           <R k="Confirmed" v={run && run.confirmed[e.id] ? "Yes" : "Not yet"} />
         </>
       ) : (

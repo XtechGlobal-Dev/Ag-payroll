@@ -87,7 +87,7 @@ describe("the sample run (fortnightly, paid Wed 2 Dec 2026, 1 July 2026 table)",
   });
 
   it("run totals: W1 $8,578.30, W2 $2,523.00, super $994.90, net $6,055.30", () => {
-    assert.deepEqual(runTotals(run), { gross: 8578.3, ote: 8290.8, tax: 2523, sup: 994.9, net: 6055.3 });
+    assert.deepEqual(runTotals(run), { gross: 8578.3, w1: 8578.3, ote: 8290.8, tax: 2523, sup: 994.9, net: 6055.3 });
   });
 
   it("super is due 7 business days after Wed 2 Dec 2026: Fri 11 Dec 2026 (Payday Super)", () => {

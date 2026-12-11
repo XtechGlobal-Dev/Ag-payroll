@@ -1,0 +1,85 @@
+---
+paths:
+  - "src/components/leave/**"
+  - "src/components/timesheets/**"
+  - "src/components/settings/**"
+  - "src/app/o/*/leave/**"
+  - "src/app/o/*/timesheets/**"
+  - "src/app/o/*/settings/**"
+  - "src/app/o/*/stp/**"
+  - "src/app/o/*/pay-runs/**"
+  - "src/components/runs/**"
+  - "src/components/stp/**"
+  - "src/app/o/*/super/**"
+  - "src/components/super/**"
+  - "src/app/leave-times.css"
+  - "server/payroll/bring-in.ts"
+  - "server/payroll/leave-page.ts"
+  - "server/payroll/timesheets.ts"
+  - "server/payroll/pay-settings.ts"
+  - "server/payroll/pay-runs.ts"
+  - "server/payroll/pay-lines.ts"
+  - "server/payroll/pay-screen.ts"
+  - "server/payroll/unscheduled.ts"
+  - "src/components/PayrollApp.tsx"
+  - "server/payroll/stp-year.ts"
+  - "server/payroll/super-page.ts"
+  - "server/payroll/calendars.ts"
+  - "server/payroll/holidays.ts"
+  - "server/payroll/final-pay.ts"
+  - "server/payroll/run-*.ts"
+  - "server/payroll/earn-category.ts"
+  - "server/payroll/reports.ts"
+  - "server/payroll/history.ts"
+  - "server/payroll/setup.ts"
+  - "src/app/o/*/reports/**"
+  - "src/app/o/*/history/**"
+  - "src/app/o/*/setup/**"
+  - "src/components/reports/**"
+  - "src/components/setup/**"
+  - "server/payroll/aba.ts"
+  - "server/payroll/super-file.ts"
+---
+
+# Leave, Timesheets, Payroll settings, pay runs and STP
+
+- **User request 2026-12-11:** "build Leave and Timesheets fully, and fix everything that is saved but not used", under the rule of the same day: **everything works as Xero's does, the look is ours**. The screens' look is mine, not reviewed yet. The rest of the list (settings, keeping every pay run, STP year end and the staff portal) was asked for later the same day; the portal's notes are in `staff-portal.md`.
+- **Leave** (`/o/[clientId]/leave`, `LeavePage.tsx`): everyone's requests in groups: To review (with Approve, and Approve all), Not yet paid (over, and no confirmed pay run has paid it), Approved, Taken and Rejected. New leave and Edit open the Leave tab's own pop-ups; the parts both share are `leave-kit.tsx`. A request saved "for review" does nothing until it is approved.
+- **Timesheets** (`/o/[clientId]/timesheets`, `SheetsPage.tsx`; one at `/timesheets/[sheetId]`, `SheetPage.tsx`): hours a day on each earnings rate, for one pay period, typed as 7.5 or 7:30. Draft, Pending approval, Approved, Declined, then Processed once its pay run is confirmed (it can't be changed then). "Missing" lists people paid by the hour who have none for the dates chosen, or (no dates) for the pay period they are in now (`missingNow`). The dates list has Xero's presets and "Choose dates…". A change to an approved one makes it a draft again.
+  - **Both screens are the user's design images** (2026-12-11): the title outside the panel with Create timesheet on its right; stage pills with counts; search, dates with an arrow each side, and sort in one row; then a table (Employee, Status, Hours) under each pay period's dates and pay day, with "This pay period" marked. Sorted by anything but date it is one list, and each row says its dates. One timesheet: three figures with a line under each, a week to a block with its dates and total, weekends grey, today blue, and the bar at the foot. Their colours are the employee page's (`.tsl` / `.tsd` in `leave-times.css`); an employee with a photo shows it, not initials.
+- **What goes into a pay run by itself** (`bring-in.ts`): approved leave in the open pay period, the public holidays of people whose Employment tab includes them, and an approved timesheet, whose hours replace the ones typed there. What was put in is noted on the run (`PayRun.brought`), so rejecting the leave or starting the next run takes exactly that out. Anyone changed is un-confirmed. **A confirmed run is never touched**: leave approved after it stays "Not yet paid". `bringIn` runs after a leave, timesheet or settings change, when a run is generated, and when the pay run screen opens.
+- **Leave that was never paid:** its row has "Pay in next run" (`leave-late`, `payLate` in `employee-tabs.ts`), which puts its remaining hours in the employee's next pay run, and "Take out of the pay run". Leave from the start of the pay period due next (`leave.due`) has no button: it goes in by itself.
+- **Generating after a confirmed run never loses payslips:** the Generate pop-up keeps its dates to itself until Generate is pressed and offers the next period (`nextPeriod`), and changing a pay frequency's dates in settings with a confirmed run puts the run away. Before, changing the dates there un-confirmed the run and removed its payslips.
+- **The Overview** lists what waits for approval (`waitingOf` in `overview.ts`, `Waiting` in `CompanyDashboard.tsx`): no leave type is named there. Its "Payroll last month" and "this year to date" still count only the one saved run, not the payslips.
+- **Payroll settings** (`/o/[clientId]/settings`, `SettingsPage.tsx`), five tabs:
+  - **Organisation:** the accounts (a pay run's ledger journal uses them), the payslip's logo and whether it shows the annual salary. **Superannuation:** the business's funds, offered first on an Employment tab.
+  - **Pay frequencies** (`calendars.ts`): with one, the business works as it always did. With several, each employee's is chosen on their Employment tab, and Generate pay run asks which to pay. One run is open at a time, for the calendar on screen (`settings.cal`); another calendar's draft is put aside (below). One with people on it, or the one on screen, can't be removed.
+  - **Holidays** (`holidays.ts`), by state or by a group of the firm's own: each state's statewide days, worked out from their rules, with the firm's own added or removed. They come out of leave requests.
+  - **Pay items**: leave types (the standard ones, and the firm's own), and the firm's own earnings, deductions and reimbursements for pay templates. A deduction comes off after tax unless it is marked "Reduces PAYG tax"; it can also reduce super guarantee or be left out of W1, as in Xero (2026-12-11; tax already left it out of W1 before that, so `noW1` absent means "as the tax"). One on somebody's pay template can't be removed.
+- **All pay runs** (`/o/[clientId]/pay-runs/all`, `RunsList.tsx`; one at `/pay-runs/[runId]`, `RunDetail.tsx`): every run the business has had. A confirmed run lives on as its payslips (`Employee.rec.slips`), so it is those put back together by run id (`pay-runs.ts`); someone with a payslip can't be deleted. "New pay run" goes to `/pay-runs?new=1` (or `?new=extra` for an unscheduled one), which opens Generate. **Generating on another frequency puts the open draft aside** (`AppState.parked`); Continue opens it again. Leave and timesheets brought into it are taken out while it waits and go back in when it opens, so the list works out its figures on a copy.
+- **The pay run and payslip screens are laid out as Xero's, in our look** (user request 2026-12-11: "eska payroll process ka jo ui ha vo humhare m implement ko, sara ui theme humhare software ki acc hogi"). They replaced the artifact's pay runs page and dock as what opens first; the artifact's steps and Calculation & flow panel are behind "Step by step" on a payslip. CSS is the `.prx-*` block in `leave-times.css`; shared parts are in `src/components/runs/parts.tsx`.
+  - **A draft run** (`/pay-runs`, `DraftRun.tsx`): figures across the top, everyone with an "Included" tick (`setInRun`), history and notes, and the bar at the foot: Delete, Reset payslips, View reports, Confirm pay run. With no run open the page goes to the list.
+  - **A payslip in it** (`/pay-runs?employee=<id>`, `PaySlipEditor.tsx`): a card for each part of the pay, every line typed in place, saved as it is typed ("Save & next" only moves on). Lines added or taken off are **for that pay alone** (`Employee.once`, `skip`, `taxMore`; rules in `pay-lines.ts`), and are gone when the next run is generated. The address is set with `pushState`, so Back goes to the payslip before.
+  - **A confirmed run** (`/pay-runs/[runId]`, `RunDetail.tsx`) and its payslips (`/pay-runs/[runId]/[employeeId]`, `PaySlipView.tsx`): View reports, Email payslips, Make payment, Report to ATO, and Revert to draft (`revertRun`; before called "Edit pay run"), which a reported run, or one with a run after it, can't have.
+  - **History and notes** (`run-log.ts`, `AppState.runLog`, server only): created, confirmed, reverted, reported, emailed, and notes. The PUT route's `logSave` writes the first three.
+  - **The super set-up card** on the Superannuation page (`SetUp`, `superSetupOf`; the user's picture of Xero's "To set up auto super"): what is still missing before a super file can be made. Payroll has no bank feed or auto super, so those rows are ours.
+  - On a phone the run's table has only the name and net pay, and the bar at the foot doesn't stick. Tests: `tests/pay-screen.test.ts`. The look hasn't been reviewed by the user yet.
+- **The side bar's list is Xero's "Payroll processing"** (user request 2026-12-11, with a picture of Xero's menu): Pay employees (the list of pay runs above; the pay run screen opens from it), Superannuation, Single Touch Payroll.
+- **Superannuation** (`/o/[clientId]/super`, `SuperPage.tsx`, rules in `super-page.ts`; the look is mine, not reviewed yet): each confirmed run's super, from its payslips, and the day the funds must have it. **Nothing is paid**, and the page says so: a run is marked as paid by hand (`AppState.stp.superPaid`).
+- **Unscheduled pay runs** (user request 2026-12-11, "do what Xero does"; rules in `unscheduled.ts`): an extra pay for one of the calendar's periods (8 back to 2 ahead) with its own payment date, for the people ticked. Generate has the choice. Nothing goes in by itself (no template, leave, holidays or timesheet). **It is taxed together with the other pay for the same period**, and so is an ordinary pay after one. While it is on screen `settings.start` / `pay` are its own and the calendar's wait in `settings.back`; everyone's own hours wait in `run.extra.was` (`openExtra` / `closeExtra`). Read the calendar's dates with `calendarsOf` or `nextDates`, never `settings` alone. It has its own place among drafts put aside (`parked["x:<calendar>"]`). One that has left the screen has "Take back" on its page (`undoExtra`; mine: Xero reverts to draft). Amounts below zero aren't possible.
+- **The report to the ATO** (`stp-file.ts`, the parts of a pay in `stp-codes.ts`, kept on each payslip as `stp`): "Prepare report" shows W1, W2, what must be fixed first, and everyone's year in STP Phase 2 parts; with a declaration it is saved as "Ready to lodge" (`stp.ready`), downloaded as CSV, lodged elsewhere, then marked as reported. The Setup tab holds who the ATO hears from. It never holds a whole TFN. Special leave counts as gross pay (the ATO wants it as the payslip shows it). **The codes were checked only through other sources** (the ATO's site refuses automated reading): have someone check them before anything is really sent.
+- **The ledger journal** (`journal.ts`, `JournalCard.tsx` on a pay run's page): debits and credits by account code, a CSV, and "Mark as entered" (`AppState.books`, kept by the server). Accountant Genie can't take it from Payroll yet: it needs a payroll journal source there first.
+- **The last steps of a pay run** (user request 2026-12-11, "fix this": the rows where Xero was better). The look is mine, not reviewed yet.
+  - **A reported run can't be edited**, and its pay period can't be generated again (`run-marks.ts`; the PUT route answers 409): the way on is an unscheduled run or the next one. Editing a run whose super is paid or journal entered warns first.
+  - **Pay wages** (`aba.ts`, `run-send.ts`, `SendDialogs.tsx`): the bank file (ABA) of a confirmed run, paid from the account in Payroll settings, Organisation (`settings.payFrom`, server only). It splits a pay between someone's accounts and leaves out, by name, anyone with none or one over 9 digits. **The file holds whole account numbers**: the one place besides "Show" where they leave the server (`bankFileAction`, editors only). It isn't kept.
+  - **Email payslips** (`payslip-email.ts`): the payslip in the email itself; needs `.env`'s mail settings. What was sent is in `AppState.sent`.
+  - **Super file** (`super-file.ts`): the clearing house's SAFF 1.0 CSV, 133 columns by place, from a pay period's pop-up on the Superannuation page. The TFN column is always empty. Whether a clearing house wants 3.0 isn't confirmed.
+  - **Final pay** (`final-pay.ts`): End employment suggests unused leave, notice and redundancy; all can be changed. Kept in `rec.final`, it goes by itself into the run their last day is in (or the first after), which then lists them though they have left. Tax is its own part (`p.final`), super is on the notice only, and the payslip carries `final` so it is paid once. Not for contractors or someone who has died. **Its tax rules come from secondary sources** (the ATO's site refuses automated reading): have an accountant check them. Tests: `tests/final-pay.test.ts`, `run-send.test.ts`, `super-file.test.ts`.
+- **Employees can't change their own bank or super details** in the staff portal: Xero Me doesn't let them either (Xero's reply of 20 Jan 2026), so it was left.
+- **Single Touch Payroll** (`/o/[clientId]/stp`, `StpPage.tsx`, rules in `stp-year.ts`): Overview (which confirmed runs are reported) and Finalisation (each person's year, RESC and RFBA, the declaration, Undo, CSV, payment summaries). **Nothing is sent to the ATO**, and the page says so: a run is marked as reported by hand. Finalising needs one reported run in the year. The Employees page's "End of year reports" opens it.
+- **From the Clean company in Xero** (user request 2026-12-11, "fix it now"; a plain look on purpose: the user redesigns these screens, so don't restyle them unprompted):
+  - **Earnings categories** (`earn-category.ts`): each earnings pay item of the firm's own says what the ATO is told it is (ordinary, overtime, allowance and its kind, bonus, directors' fees, paid parental leave, workers' compensation, lump sum E with its year, lump sum W). `partOf` in `stp-codes.ts` reads it. An older item without one is worked out from its settings. Pay for leaving isn't one: End employment does it. Every category is taxed with the rest of the pay (Schedule 5 is still pending).
+  - **Payroll reports** (`/reports`, `/reports/[report]`; `reports.ts`, tested in `tests/reports.test.ts`): Xero's fifteen, as cards in groups. A list like Xero's with stars was tried and **the user asked for the cards back** the same day. Each is worked out on the server for the dates and employee in its address, so the browser gets only its rows: no TFN, no account number, and family violence leave is "Special leave". Confirmed payslips only, by pay day. Print and Download CSV. Super payments are what the Superannuation page has marked as paid.
+  - **Payroll history** (`/history`; `history.ts`): employees' histories, pay runs' histories, and the business's own (`AppState.bizLog`, server only, the latest 1000 lines): settings, timesheets, invites, deleted employees, deleted drafts, the Single Touch Payroll page's setup and finalisation. A new kind of change that belongs to no employee or pay run calls `logBiz`. Nothing before 2026-12-11 is in the business's own.
+  - **Get started** (`/setup`; `setup.ts`): Xero's checklist of five steps, each read from what is on file. A banner on Payroll settings leads to it while a step is left, and on the Overview only until the business has paid someone. Payroll settings takes `?tab`.
+- **Code:** the actions are in `src/app/employee-actions.ts` (`approveAllLeaveAction`, `timesheetAction`, `settingsAction`, `accountsAction`). Styles are in `src/app/leave-times.css`, imported after `globals.css`. Tests: `tests/leave-times.test.ts`, `tests/pay-runs.test.ts`, `tests/unscheduled.test.ts` and `tests/pay-inputs.test.ts`. View-only people see all three pages with no buttons that change anything.

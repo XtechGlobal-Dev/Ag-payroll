@@ -2,7 +2,7 @@ import { employmentOf, PAYEE_INCOME, taxRecordOf, TFN_EXEMPTIONS } from "./emplo
 import type { PayeeType } from "./invite";
 import { NO_TFN_REASONS } from "./onboard";
 import { taxScaleFor } from "./payg";
-import { reopenFor, setEmployeeActive } from "./roster";
+import { reopenFor } from "./roster";
 import { maskTfn, tfnCheck, tfnDigits } from "./tfn";
 import type { AppState, Employee } from "./types";
 
@@ -16,8 +16,8 @@ import type { AppState, Employee } from "./types";
  * chooses from their lists (`PAYEE_INCOME`, `TFN_EXEMPTIONS`): the page and the tabs always agree. Before the
  * tabs were merged in (2026-12-10) it kept `Employee.payee` and `Employee.income`; `upgradeState` moves those over.
  *
- * - Employment type: Employee or Contractor. As on the Employment tab, a contractor is left out of pay runs
- *   (Payroll has no contractor payments), and someone in the pay run can't be made one.
+ * - Employment type: Employee or Contractor. A contractor is paid in pay runs too (2026-12-11): super isn't
+ *   automatic, and a non-employee has no tax taken.
  * - Income type: from the chosen employment type's list. "Set" means a Save has put one on file: until then the
  *   tabs show Salary and wages, and the list still asks for it.
  * - TFN or TFN exemption: a typed TFN must pass the ATO's check; a blank keeps the one on file (the page never
@@ -64,9 +64,8 @@ export function incomeSetOf(e: Pick<Employee, "rec">): string {
 
 /**
  * Check the Update page's form against the employee it is for. Field names are the form's inputs (`STP_FIELDS`).
- * `inRun`: they are in the pay run, so they can't be made a contractor.
  */
-export function checkStpDetails(raw: Record<string, unknown>, e: Pick<Employee, "name" | "tfn" | "onboarded">, inRun = false): StpCheck {
+export function checkStpDetails(raw: Record<string, unknown>, e: Pick<Employee, "name" | "tfn" | "onboarded">): StpCheck {
   const errors: Record<string, string[]> = {};
   const payeeRaw = String(raw.payee ?? "");
   const payee: PayeeType = payeeRaw === "contractor" ? "contractor" : "employee";
@@ -76,7 +75,6 @@ export function checkStpDetails(raw: Record<string, unknown>, e: Pick<Employee, 
   const scale = String(raw.scale ?? "");
 
   if (payeeRaw !== "employee" && payeeRaw !== "contractor") errors.payee = ["Choose the employment type."];
-  else if (payee === "contractor" && inRun) errors.payee = [`${e.name || "This employee"} is in the pay run, and pay runs can't pay contractors. Take them out of it on the pay run screen first.`];
   if (!PAYEE_INCOME[payee].some(([code]) => code === income)) errors.income = ["Choose an income type."];
   if (exemption && !TFN_EXEMPTIONS.some(([code]) => code === exemption)) errors.exemption = ["Choose from the list."];
   else if (tfn && exemption) errors.exemption = ["Give a TFN or an exemption, not both."];
@@ -91,10 +89,10 @@ export function checkStpDetails(raw: Record<string, unknown>, e: Pick<Employee, 
 
 /**
  * Save the checked Update page onto the employee's record, the one their Employment and Taxes tabs keep. A new TFN
- * changes their tax, so they are un-confirmed in an open pay run, which goes back to draft (`reopened`). A
- * contractor is left out of new pay runs (`leftOut`: they were included until now). Null when the id is not on file.
+ * or exemption, or another employment or income type, changes their tax, so they are un-confirmed in an open pay
+ * run, which goes back to draft (`reopened`). Null when the id is not on file.
  */
-export function applyStpDetails(state: AppState, id: string, input: StpInput): { employee: Employee; reopened: boolean; leftOut: boolean } | null {
+export function applyStpDetails(state: AppState, id: string, input: StpInput, today = ""): { employee: Employee; reopened: boolean } | null {
   const e = state.emps.find((x) => x.id === id);
   if (!e) return null;
   const was = employmentOf(e);
@@ -110,13 +108,15 @@ export function applyStpDetails(state: AppState, id: string, input: StpInput): {
     holidays: contractor ? false : was.holidays,
   };
   let tax = e.rec?.tax;
-  let taxChanged = false;
+  let taxChanged = was.payee !== input.payee || was.income !== input.income;
   if (input.tfn) {
-    taxChanged = e.tfn !== input.tfn;
+    taxChanged ||= e.tfn !== input.tfn;
     e.tfn = input.tfn;
     if (tax?.exemption) tax = { ...tax, exemption: "" };
   } else if (input.exemption) {
-    tax = { ...taxRecordOf(e), exemption: input.exemption };
+    taxChanged ||= taxRecordOf(e).exemption !== input.exemption;
+    const had = taxRecordOf(e);
+    tax = { ...had, exemption: input.exemption, ...(had.exemption === input.exemption && had.exemptOn ? {} : today ? { exemptOn: today } : {}) };
   }
   // the reason given at self-onboarding is answered here now, by the TFN or by the exemption
   if ((input.tfn || input.exemption) && e.onboarded?.noTfnReason) {
@@ -125,9 +125,7 @@ export function applyStpDetails(state: AppState, id: string, input: StpInput): {
     else delete e.onboarded;
   }
   e.rec = { ...e.rec, employment, ...(tax ? { tax } : {}) };
-  const leftOut = contractor && e.inc !== false;
-  if (leftOut) setEmployeeActive(state, id, false);
-  return { employee: e, reopened: taxChanged && reopenFor(state, id), leftOut };
+  return { employee: e, reopened: taxChanged && reopenFor(state, id) };
 }
 
 /** What the Update page starts from. The TFN never leaves the server: only its mask does. */

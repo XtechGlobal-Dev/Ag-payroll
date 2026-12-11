@@ -3,31 +3,24 @@
 import { scrollToTop, usePayroll } from "@/state/PayrollProvider";
 import { useResetSampleData } from "@/state/useResetSampleData";
 import { BusinessSwitcher } from "./BusinessSwitcher";
-import type { ShellNav } from "./nav-types";
+import { useShell } from "./ShellFrame";
 
 /**
  * The pay run screen's page header (`.page-header.biz`): only the business chooser (user request 2026-12-08: no
- * crumbs or sub line), the run's status beside it in the wizard, and the actions. Pay runs: Reset sample data.
- * Wizard: the panel toggle and Back to pay runs.
+ * crumbs or sub line), the run's status beside it in the step-by-step view, and the actions: Reset sample data, or
+ * in that view the panel toggle and Back to the payslip.
  */
-export function PageHeader({ nav }: { nav: ShellNav }) {
+export function PageHeader({ steps: wizard = false, plain = false, onBack }: { /** The step-by-step view. */ steps?: boolean; /** One payslip: no Reset sample data. */ plain?: boolean; onBack?: () => void }) {
+  const shell = useShell();
   const { state, update, focusAfter, readOnly } = usePayroll();
   const reset = useResetSampleData();
-  const wizard = state.view === "wizard" && !!state.run;
-  const confirmed = state.run?.status === "gross";
-
-  const showRuns = (ev: React.MouseEvent) => {
-    ev.preventDefault();
-    update((d) => void (d.view = "runs"));
-    scrollToTop();
-  };
 
   return (
     <div className="page-header biz">
       <div className="page-header-inner px">
         <div className="ph-title">
-          <BusinessSwitcher nav={nav} />
-          {wizard && <span className={`badge ${confirmed ? "badge-green" : "badge-grey"}`}>{confirmed ? "Confirmed" : "Draft"}</span>}
+          {shell && <BusinessSwitcher nav={shell.nav} />}
+          {wizard && <span className="badge badge-grey">Draft</span>}
         </div>
         <div className="page-actions">
           {readOnly && <span className="badge badge-amber">View only · changes are not saved</span>}
@@ -44,11 +37,18 @@ export function PageHeader({ nav }: { nav: ShellNav }) {
               >
                 {state.pane.open ? "Hide calculation & flow" : "Calculation & flow"}
               </button>
-              <button className="btn" type="button" onClick={showRuns}>
-                Back to pay runs
+              <button
+                className="btn"
+                type="button"
+                onClick={() => {
+                  onBack?.();
+                  scrollToTop();
+                }}
+              >
+                Back to the payslip
               </button>
             </>
-          ) : readOnly ? null : (
+          ) : readOnly || plain ? null : (
             <button className="btn" type="button" onClick={reset.onClick}>
               {reset.label}
             </button>

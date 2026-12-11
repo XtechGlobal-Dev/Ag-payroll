@@ -4,8 +4,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
-  accruedHours, applyTab, bankOfBsb, changeLines, checkFile, compute, defaultState, employeeFileOf, FILE_MAX_BYTES, keepServerOwned, leaveBalance, leaveDates, leavePeriods,
-  membershipsOf, openingAdvice, payg, stateForBrowser, syncPayslips, taxNotUsed, upgradeState, type AppState, type LeaveTypeOn,
+  accruedHours, applyTab, bankOfBsb, changeLines, checkFile, compute, defaultState, employeeFileOf, FILE_MAX_BYTES, keepServerOwned, leaveBalance, leaveDates, leaveDatesText, leavePage, leavePeriods, leaveWhen, yearlyHours,
+  membershipsOf, openingAdvice, payg, stateForBrowser, syncPayslips, taxNotUsed, templatePay, templateSum, upgradeState, type AppState, type LeaveRequest, type LeaveTypeOn,
 } from "../server/payroll/index.ts";
 
 const TODAY = "2026-12-10";
@@ -26,6 +26,12 @@ const confirmed = () => {
   s.run = { id: "r1", ids: ["E001", "E002"], confirmed: { E001: true, E002: true }, status: "gross" };
   return s;
 };
+/** Everyone in it is confirmed, but the run isn't: what an edit un-confirms. */
+const open = () => {
+  const s = confirmed();
+  s.run!.status = "draft";
+  return s;
+};
 const EMPLOYEE = { payee: "employee", income: "SAW", basis: "ft", hpw: "38", started: "2025-02-03", cls: "Retail Employee Level 2" };
 
 describe("Employment", () => {
@@ -39,18 +45,18 @@ describe("Employment", () => {
     assert.equal(emp(s, "E001").rec?.employment?.group, "Shop floor");
     assert.equal(s.run?.status, "gross");
   });
-  it("a change of basis puts an open run back to draft; a casual is paid by the hour", () => {
-    const s = confirmed();
+  it("a change of basis un-confirms them in an open run; a casual is paid by the hour", () => {
+    const s = open();
     assert.ok(apply(s, "E001", "employment", { ...EMPLOYEE, basis: "cas" }).ok);
-    assert.equal(s.run?.status, "draft");
+    assert.deepEqual(s.run?.confirmed, { E002: true });
     assert.deepEqual([emp(s, "E001").type, emp(s, "E001").basis, emp(s, "E001").loadOn], ["cas", "hourly", false]);
   });
   it("a part-timer's hours are under 38", () => assert.ok(refused(defaultState(), "E001", "employment", { ...EMPLOYEE, basis: "pt", hpw: "38" }).hpw));
-  it("a contractor is left out of pay runs, and can't be in one", () => {
-    const s = defaultState();
+  it("a contractor is paid in pay runs too, and becoming one un-confirms them in an open run", () => {
+    const s = open();
     assert.ok(apply(s, "E001", "employment", { payee: "contractor", income: "NON", abn: "51 824 753 556", started: "2026-01-05" }).ok);
-    assert.equal(emp(s, "E001").inc, false);
-    refused(confirmed(), "E001", "employment", { payee: "contractor", income: "LAB", started: "2026-01-05" });
+    assert.notEqual(emp(s, "E001").inc, false);
+    assert.deepEqual(s.run?.confirmed, { E002: true });
     assert.ok(refused(defaultState(), "E001", "employment", { payee: "contractor", income: "NON", abn: "51824753557", started: "2026-01-05" }).abn);
   });
   it("ends employment on the day given, and takes them back", () => {
@@ -90,16 +96,16 @@ describe("Taxes", () => {
     assert.equal(emp(s, "E001").tfn, "");
   });
   it("a foreign resident can't claim the threshold", () => {
-    const s = confirmed();
+    const s = open();
     assert.ok(apply(s, "E001", "tax", { resident: false, scale: "foreign", tft: true, offsetOn: true }).ok);
-    assert.deepEqual([emp(s, "E001").resident, emp(s, "E001").tft, s.run?.status], [false, false, "draft"]);
+    assert.deepEqual([emp(s, "E001").resident, emp(s, "E001").tft, s.run?.confirmed], [false, false, { E002: true }]);
     assert.ok(refused(s, "E001", "tax", { resident: false, scale: "regular" }).scale);
   });
-  it("says what the pay run doesn't use yet", () => {
+  it("the pay run uses all of it, but for a loan on a pay day before Payroll's loan table", () => {
     const s = defaultState();
-    assert.deepEqual(taxNotUsed(emp(s, "E001")), []);
     assert.ok(apply(s, "E001", "tax", { ...RESIDENT, help: true, extraOn: true, extra: "20" }).ok);
-    assert.deepEqual(taxNotUsed(emp(s, "E001")), ["the study or training loan", "the extra tax each pay"]);
+    assert.deepEqual(taxNotUsed(emp(s, "E001"), "2026-12-16"), []);
+    assert.equal(taxNotUsed(emp(s, "E001"), "2025-09-23").length, 1);
     assert.ok(refused(s, "E001", "tax", { ...RESIDENT, variation: true, variationPct: "101" }).variationPct);
   });
   it("history never holds the TFN", () => {
@@ -161,6 +167,28 @@ describe("Leave", () => {
     assert.equal(leaveDates("2026-11-19", "2026-11-20"), "19–20 Nov 2026");
     assert.equal(leaveDates("2026-11-28", "2026-12-02"), "28 Nov – 2 Dec 2026");
     assert.equal(leaveDates("2026-12-28", "2027-01-02"), "28 Dec 2026 – 2 Jan 2027");
+  });
+  it("says the dates in words, as a calendar page, and how far off they are", () => {
+    assert.equal(leaveDatesText("2027-01-04", "2027-01-15"), "4 to 15 Jan 2027");
+    assert.equal(leaveDatesText("2026-09-21", "2026-10-02"), "21 Sep to 2 Oct 2026");
+    assert.deepEqual(leavePage("2026-12-11", "2026-12-11"), { month: "Dec", days: "11" });
+    assert.deepEqual(leavePage("2027-01-04", "2027-01-15"), { month: "Jan", days: "4–15" });
+    assert.deepEqual(leavePage("2026-09-21", "2026-10-02"), { month: "Sep–Oct", days: "21–2" });
+    const r = (start: string, end: string, more: Partial<LeaveRequest> = {}): LeaveRequest => ({ id: "r", kind: "leave", key: "al", desc: "", start, end, hours: [1], total: 1, status: "approved", on: start, by: "x", ...more });
+    const at = (x: LeaveRequest) => leaveWhen(x, "2026-12-11");
+    assert.equal(at(r("2026-12-11", "2026-12-11")), "On leave now");
+    assert.equal(at(r("2026-12-12", "2026-12-13")), "Starts tomorrow");
+    assert.equal(at(r("2027-01-04", "2027-01-15")), "Starts in 24 days");
+    assert.equal(at(r("2026-12-01", "2026-12-10")), "Finished");
+    assert.equal(at(r("2026-12-11", "2026-12-11", { kind: "cash" })), "Today");
+    assert.equal(at(r("2026-12-11", "2026-12-11", { status: "rejected" })), "");
+  });
+  it("says what a balance builds up in a year", () => {
+    const t: LeaveTypeOn = { key: "al", method: "fixed", hours: 152, fullWeek: 38, opening: 0, payOut: false, on: "2026-12-11" };
+    assert.equal(yearlyHours(t, { type: "ft", hpw: 38 }), 152);
+    assert.equal(yearlyHours({ ...t, method: "ordinary" }, { type: "pt", hpw: 19 }), 76);
+    assert.equal(yearlyHours({ ...t, method: "ordinary" }, { type: "cas", hpw: 0 }), 0);
+    assert.equal(yearlyHours({ ...t, method: "manual" }, { type: "ft", hpw: 38 }), 0);
   });
 });
 
@@ -230,11 +258,34 @@ describe("Payslips", () => {
 
 describe("Pay template and opening balances", () => {
   it("sets the pay rate, and asks for a real one", () => {
-    const s = confirmed();
+    const s = open();
     assert.ok(refused(s, "E002", "template", { basis: "hourly", hourly: "33.505", hpw: "20" }).hourly);
     assert.ok(apply(s, "E002", "template", { basis: "hourly", hourly: "34.50", hpw: "22", lines: [{ kind: "ded", type: "Union fees/subscriptions", calc: "fixed", value: "12" }] }).ok);
-    assert.deepEqual([emp(s, "E002").hourly, emp(s, "E002").hpw, s.run?.status, emp(s, "E002").rec!.template!.length], [34.5, 22, "draft", 1]);
+    assert.deepEqual([emp(s, "E002").hourly, emp(s, "E002").hpw, s.run?.confirmed, emp(s, "E002").rec!.template!.length], [34.5, 22, { E001: true }, 1]);
     assert.deepEqual(Object.keys(refused(s, "E002", "template", { basis: "hourly", hourly: "34.50", hpw: "22", lines: [{ kind: "ded", type: "Nope", calc: "pre", value: "120" }] })).sort(), ["type_0", "value_0"]);
+  });
+  it("what ordinary hours come to each pay is what the pay run pays", () => {
+    const ft = { type: "ft", basis: "salary", salary: 92000, hourly: 0, hpw: 38 } as const;
+    assert.deepEqual(templatePay(ft, "fortnightly"), { rate: 46.56, amount: 3538.56 }); // 92,000 / 52 / 38 = 46.56; x 76 hours
+    assert.equal(templatePay(ft, "monthly").amount, 7667.04); // x 164.67 hours
+    assert.equal(templatePay({ ...ft, hpw: 0 }, "weekly").amount, 1769.28); // full-time with no hours set: 38
+    assert.deepEqual(templatePay({ type: "pt", basis: "hourly", salary: 0, hourly: 34.5, hpw: 22 }, "weekly"), { rate: 34.5, amount: 759 });
+    assert.deepEqual(templatePay({ type: "cas", basis: "hourly", salary: 0, hourly: 28.5, hpw: 0 }, "weekly"), { rate: 28.5, amount: null });
+    const s = confirmed();
+    const e = emp(s, "E001");
+    e.hrs = { ord: 76 } as typeof e.hrs;
+    assert.equal(templatePay(e, "fortnightly").amount, compute({ ...e, bons: [], allow: {} } as typeof e, { ...s.settings, freq: "fortnightly" }).gross);
+  });
+  it("what the template's other lines come to each pay", () => {
+    const lines = [
+      { kind: "ded", calc: "fixed", value: 180, units: 0 }, { kind: "ded", calc: "pre", value: 5, units: 0 }, { kind: "ded", calc: "post", value: 2, units: 0 },
+      { kind: "earn", calc: "rate", value: 40, units: 3 }, { kind: "earn", calc: "award", value: 0, units: 2 }, { kind: "super", calc: "pct", value: 3, units: 0 },
+    ] as const;
+    assert.deepEqual(templateSum(lines, "ded", 1000), { amount: 230, also: "2% after tax" });
+    assert.deepEqual(templateSum(lines, "ded", null), { amount: 180, also: "5% of pay + 2% after tax" });
+    assert.deepEqual(templateSum(lines, "earn", 1000), { amount: 120, also: "2 hours at the award rate" });
+    assert.deepEqual(templateSum(lines, "super", 1000), { amount: 30, also: "" });
+    assert.deepEqual(templateSum(lines, "reimb", 1000), { amount: 0, also: "" });
   });
   it("opening earnings count in the year they are for", () => {
     const s = defaultState();

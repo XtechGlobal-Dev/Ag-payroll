@@ -1,14 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { startTransition, useActionState, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { startTransition, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { dayMonthYear, INCOME_TYPES, type PayeeType } from "@server/payroll";
 import { sendInviteAction } from "@/app/employee-actions";
 import { DatePicker } from "@/components/ui/DatePicker";
 import { InviteLink } from "@/components/employees/InviteLink";
 import { ARROW_LEFT, Svg } from "@/components/employees/PersonalFields";
 import { Duo } from "@/components/ui/duo-icons";
-import { EMPTY_FORM, type FormState } from "@/lib/form-state";
+import type { FormState } from "@/lib/form-state";
+import { useSave } from "@/lib/use-save";
 
 /** The ATO's pages the form points to. */
 const ATO_EMPLOYEE_OR_CONTRACTOR = "https://www.ato.gov.au/businesses-and-organisations/hiring-and-paying-your-workers/employee-or-independent-contractor";
@@ -259,7 +260,7 @@ interface Live {
 const NO_LIVE: Live = { first: "", last: "", email: "", cfirst: "", clast: "", cemail: "", cphone: "" };
 
 function InviteForm({ companyId, businessName, tone = 0, me, backHref, today, payee: startPayee, mailOn, send = sendInviteAction, again }: InviteProps & { again: () => void }) {
-  const [state, action, sending] = useActionState(send, EMPTY_FORM);
+  const [state, action, sending] = useSave(send);
   const [payee, setPayee] = useState<PayeeType>(startPayee);
   const [income, setIncome] = useState("");
   const [due, setDue] = useState("");
@@ -542,7 +543,7 @@ function InviteForm({ companyId, businessName, tone = 0, me, backHref, today, pa
                 ? mailOn
                   ? "They get an email with a private link to start online, with no sign-in. You get the same link after Send invite, in case you want to pass it on another way."
                   : "Email isn't set up for Payroll yet, so after Send invite you get a private link to pass on to them. They open it and fill in their details online, with no sign-in."
-                : "Contractors can't be added to Payroll yet, so no link is made for them."}
+                : "Contractors can't self-onboard yet, so no link is made for them. Use Add manually, then choose Contractor on their Employment tab."}
             </p>
             <p className="inv2-learn">
               <ExperienceNote payee={payee}>Learn about the {who} experience</ExperienceNote>

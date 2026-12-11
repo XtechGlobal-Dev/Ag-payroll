@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist } from "next/font/google";
 import localFont from "next/font/local";
 import "./globals.css";
+import "./leave-times.css";
 
 // Same type as Accountant Genie: Plus Jakarta Sans for the interface (the variable font, read from the repo),
 // Geist for figures because it has true tabular numerals (`.num` in globals.css).

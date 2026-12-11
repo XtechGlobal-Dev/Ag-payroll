@@ -2,9 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { Duo } from "@/components/ui/duo-icons";
-import { announceToast, onOtherToast } from "@/lib/one-toast";
 
 /**
  * A header button's menu. It closes on Escape (focus back to the button) and on a press outside it; when it
@@ -43,31 +41,6 @@ export function useMenu() {
     };
   }, [open]);
   return { open, setOpen, wrap, button, list };
-}
-
-/** A short message at the foot of the window that goes away by itself. */
-function useToast() {
-  const [toast, setToast] = useState("");
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const me = useRef({});
-  useEffect(() => () => clearTimeout(timer.current), []);
-  // the page's own note takes this one's place
-  useEffect(() => onOtherToast(me.current, () => setToast("")), []);
-  const say = (msg: string) => {
-    announceToast(me.current);
-    setToast(msg);
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => setToast(""), 3500);
-  };
-  const node =
-    toast &&
-    createPortal(
-      <div className="biz-toast" role="status">
-        {toast}
-      </div>,
-      document.body,
-    );
-  return { say, node };
 }
 
 const Chevron = () => (
@@ -141,11 +114,10 @@ const REPORTS = ["STP finalisation", "Payment summaries"] as const;
 
 /**
  * "End of year reports" (the Employees page's header), with the two reports of the user's reference image
- * (2026-12-09). Payroll has neither yet, so choosing one says it isn't available; they arrive with Reporting.
+ * (2026-12-09). Both are on the Single Touch Payroll page's Finalisation tab (2026-12-11).
  */
-export function EndOfYearReports() {
+export function EndOfYearReports({ companyId }: { companyId: string }) {
   const pop = useMenu();
-  const { say, node } = useToast();
   return (
     <div className="emp-head-menu" ref={pop.wrap}>
       <button ref={pop.button} type="button" className="bbtn" aria-haspopup="menu" aria-expanded={pop.open} onClick={() => pop.setOpen((v) => !v)}>
@@ -156,22 +128,12 @@ export function EndOfYearReports() {
       {pop.open && (
         <div className="ov-menu emp-opts slim" role="menu" aria-label="End of year reports" ref={pop.list}>
           {REPORTS.map((name) => (
-            <button
-              key={name}
-              type="button"
-              className="emp-opt"
-              role="menuitem"
-              onClick={() => {
-                pop.setOpen(false);
-                say(`${name} isn't available yet. It arrives with Reporting.`);
-              }}
-            >
+            <Link key={name} className="emp-opt" role="menuitem" href={`/o/${companyId}/stp?tab=final`} onClick={() => pop.setOpen(false)}>
               <b>{name}</b>
-            </button>
+            </Link>
           ))}
         </div>
       )}
-      {node}
     </div>
   );
 }

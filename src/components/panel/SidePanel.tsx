@@ -182,7 +182,7 @@ export function SidePanel() {
         </div>
         <div className="pane-totals p4">
           <div className="g"><span>Gross pay</span><strong className="num">{money(c.gross)}</strong></div>
-          <div className="s"><span>Super base</span><strong className="num">{money(c.ote)}</strong></div>
+          <div className="s"><span>Super base</span><strong className="num">{money(pt.superBase)}</strong></div>
           <div className="t"><span>PAYG tax</span><strong className="num">{pt.ok ? money(pt.tax) : "–"}</strong></div>
           <div><span>Net pay</span><strong className="num">{pt.ok ? money(pt.net) : "–"}</strong></div>
         </div>

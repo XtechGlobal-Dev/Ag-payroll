@@ -1,10 +1,4 @@
-import { ShellSkeleton, UpdateSkeleton } from "@/components/shell/Skeletons";
+import { PageLoading } from "@/components/shell/Skeletons";
 
-/** While the Update page loads: its outline. */
-export default function Loading() {
-  return (
-    <ShellSkeleton pages>
-      <UpdateSkeleton />
-    </ShellSkeleton>
-  );
-}
+/** While the page loads: its outline, beside the side bar, which stays. */
+export default PageLoading;
