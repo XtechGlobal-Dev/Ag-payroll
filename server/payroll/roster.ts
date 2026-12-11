@@ -5,9 +5,11 @@
  * Generate pay run dialog uses.
  */
 import { EMPLOYMENT_TYPE_NAME } from "./award";
+import { calendarOf, onOpenCalendar, settingsFor } from "./calendars";
 import { compute } from "./engine";
 import { cap, money, r2 } from "./format";
-import { daysBetween } from "./overview";
+import { runOpen } from "./locked-run";
+import { daysBetween, payAfter } from "./overview";
 import { newEmployee } from "./sample-data";
 import { maskTfn, tfnCheck, tfnDigits } from "./tfn";
 import type { AppState, Employee, EmploymentType, PayBasis, PayFrequency, TfnResult } from "./types";
@@ -33,7 +35,21 @@ export function todoNote(todo: readonly EmployeeTodo[]): string {
   return `Needs ${parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}` : parts[0]}`;
 }
 
+/** What the firm sees of someone's access to the staff portal. */
+export interface PortalStatus {
+  state: "none" | "invited" | "active";
+  /** The day they were invited, or chose their password; "" for none. */
+  on: string;
+  /** The day they last signed in; "" for never. */
+  seen: string;
+}
+export function portalStatusOf(e: Employee): PortalStatus {
+  const p = e.rec?.portal;
+  return !p ? { state: "none", on: "", seen: "" } : { state: p.hash ? "active" : "invited", on: (p.hash && p.at) || p.on, seen: p.seen ?? "" };
+}
+
 export interface RosterEntry {
+  portal: PortalStatus;
   id: string;
   name: string;
   /** The name split for the list's two columns: the last word is the last name. */
@@ -74,6 +90,10 @@ export interface RosterEntry {
   stp: boolean;
   /** Their next pay day (yyyy-mm-dd): the saved pay date while they are paid in it, "" when they are not. */
   nextPay: string;
+  /** How often they are paid ("Fortnightly"), their pay calendar's name, and whether it is the open one. */
+  freqLabel: string;
+  calendar: string;
+  onCycle: boolean;
   /** The day they were left out of pay runs (yyyy-mm-dd), for the Past tab; "" while active or when it wasn't recorded. */
   leftOn: string;
   /** The Edit details form's starting values, by field name (never the TFN). */
@@ -118,9 +138,12 @@ export function todoOf(e: Employee): EmployeeTodo[] {
   if (!((e.basis === "salary" && e.type !== "cas" ? +e.salary : +e.hourly) > 0)) out.push("pay");
   const t = tfnCheck(e.tfn).s;
   // no TFN with a recorded reason (a TFN exemption, from the Update page, their Taxes tab or their self-onboarding) is not missing
-  if (t === "none" && !e.onboarded?.noTfnReason && !e.rec?.tax?.exemption) out.push("tfn");
+  // and nor is a contractor's who isn't an employee; super isn't automatic for a contractor
+  const job = e.rec?.employment;
+  const contractor = job?.payee === "contractor";
+  if (t === "none" && !e.onboarded?.noTfnReason && !e.rec?.tax?.exemption && !(contractor && job.income === "NON")) out.push("tfn");
   if (t === "bad") out.push("tfn-check");
-  if (!e.fund.trim()) out.push("fund");
+  if (!e.fund.trim() && !contractor) out.push("fund");
   return out;
 }
 
@@ -130,14 +153,30 @@ function listName(e: Employee): { first: string; last: string } {
   return { first: [n.first, n.middle].filter(Boolean).join(" "), last: n.last };
 }
 
-export function rosterOf(state: AppState): Roster {
+/**
+ * An employee's next pay day: their calendar's pay date, or the one after it once that date is before `today` and has
+ * been paid. An open pay run pays the employees in it; with none open, the next one pays everyone who is active.
+ */
+function nextPayOf(state: AppState, e: Employee, today: string): string {
+  const { pay, freq } = calendarOf(state, e);
+  if (!isDate(pay)) return "";
+  const active = e.inc !== false;
+  const run = onOpenCalendar(state, e) ? state.run : null;
+  const paid = run && !state.settings.back ? run.status === "gross" : !!e.rec?.slips?.some((p) => p.pay === pay);
+  if (pay < today && paid) return active ? payAfter(pay, freq, true) : "";
+  return (run ? run.ids.includes(e.id) : active) ? pay : "";
+}
+
+/** `today` (yyyy-mm-dd) moves a next pay day that has passed and was paid on to the one after it. */
+export function rosterOf(state: AppState, today = ""): Roster {
   const runIds = new Set(state.run?.ids ?? []);
-  const payDay = isDate(state.settings.pay) ? state.settings.pay : "";
   const all = state.emps.map((e): RosterEntry => {
+    const cal = calendarOf(state, e);
     const active = e.inc !== false;
     const inRun = runIds.has(e.id);
     const todo = todoOf(e);
     return {
+      portal: portalStatusOf(e),
       id: e.id,
       name: e.name || "Unnamed employee",
       ...(e.name ? listName(e) : { first: "Unnamed employee", last: "" }),
@@ -147,7 +186,7 @@ export function rosterOf(state: AppState): Roster {
       typeLabel: EMPLOYMENT_TYPE_NAME[e.type],
       cls: e.cls,
       basisLabel: e.basis === "salary" ? "Salary" : "Hourly",
-      base: compute(e, state.settings).base,
+      base: compute(e, settingsFor(state, e)).base,
       salary: e.basis === "salary" ? e.salary : 0,
       basis: e.basis,
       rate: e.basis === "salary" ? e.salary : e.hourly,
@@ -161,8 +200,10 @@ export function rosterOf(state: AppState): Roster {
       todo,
       // an income type is "set" once a Save has put one on their record (the Update page, or their Employment tab)
       stp: !e.rec?.employment?.income || todo.includes("tfn") || todo.includes("tfn-check"),
-      // an open pay run pays the employees in it; with none open, the next one pays everyone who is active
-      nextPay: (state.run ? inRun : active) ? payDay : "",
+      nextPay: nextPayOf(state, e, today),
+      freqLabel: cap(cal.freq),
+      calendar: cal.name,
+      onCycle: onOpenCalendar(state, e),
       leftOn: !active && e.leftOn && isDate(e.leftOn) ? e.leftOn : "",
       form: {
         name: e.name,
@@ -198,9 +239,12 @@ export interface PayCycle {
 
 /** `today` is yyyy-mm-dd. */
 export function payCycleOf(state: AppState, today: string): PayCycle {
-  const { freq, pay } = state.settings;
-  const payDate = isDate(pay) ? pay : "";
-  const stage = state.run ? state.run.status : "none";
+  const { freq, pay, back } = state.settings;
+  const saved = isDate(pay) ? pay : "";
+  // paid, and its pay date has passed: the next one is what counts
+  const done = state.run?.status === "gross" && saved !== "" && saved < today;
+  const payDate = done && back && isDate(back.pay) ? back.pay : payAfter(saved, freq, done);
+  const stage = state.run && !done ? state.run.status : "none";
   const daysToPay = payDate ? daysBetween(today, payDate) : 0;
   return { freq, freqLabel: cap(freq), payDate, stage, daysToPay, daysLate: stage !== "gross" && daysToPay < 0 ? -daysToPay : 0 };
 }
@@ -219,6 +263,7 @@ export function setEmployeeActive(state: AppState, id: string, on: boolean, toda
   if (on) {
     delete e.leftOn;
     delete e.rec?.ended;
+    delete e.rec?.final;
   }
   else if (was && isDate(today)) e.leftOn = today;
   return e;
@@ -322,25 +367,22 @@ export function checkNewEmployee(raw: Record<string, unknown>): NewEmployeeCheck
 
 /**
  * Add a checked employee to the company's pay run document. They are active (included in new pay runs) and,
- * when a pay run is open, join it and put it back to draft, as "+ Add employee" on the pay run screen does.
+ * when a draft pay run is open, join it, as "+ Add employee" on the pay run screen does.
  * The screen's own view and selection are left alone.
  */
 export function addEmployeeToState(state: AppState, input: NewEmployeeInput): Employee {
   // Casuals get no paid leave, so no leave loading (as in the sample data).
-  const e: Employee = { ...newEmployee(state.emps, state.empSeq), ...input, loadOn: input.type !== "cas", inc: true };
+  const e: Employee = { ...newEmployee(state.emps, state.empSeq), ...input, ...(state.settings.loadPct !== undefined ? { loadPct: state.settings.loadPct } : {}), loadOn: input.type !== "cas", inc: true };
   state.emps.push(e);
-  if (state.run) {
-    if (!state.run.ids.includes(e.id)) state.run.ids.push(e.id);
-    state.run.status = "draft";
-  }
+  // a confirmed run is locked: they are paid from the next one
+  if (state.run && runOpen(state) && !state.run.extra && !state.run.ids.includes(e.id) && onOpenCalendar(state, e)) state.run.ids.push(e.id);
   return e;
 }
 
-/** Un-confirms an employee in the open pay run, which goes back to draft (what any edit on the pay run screen does). */
+/** Un-confirms an employee in a draft pay run (what any edit on the pay run screen does). A confirmed run is locked: the change is for the next pay. */
 export function reopenFor(state: AppState, id: string): boolean {
-  if (!state.run || !state.run.ids.includes(id)) return false;
+  if (!state.run || !runOpen(state) || !state.run.ids.includes(id)) return false;
   delete state.run.confirmed[id];
-  state.run.status = "draft";
   return true;
 }
 

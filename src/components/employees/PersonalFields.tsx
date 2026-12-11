@@ -3,7 +3,7 @@
 import { useId, useRef, useState, type ReactNode } from "react";
 import { ageOn, AU_STATES, GENDERS, parseAddress, SALUTATIONS, STATE_NAME, type AddressParts } from "@server/payroll";
 import { DatePicker } from "@/components/ui/DatePicker";
-import { Duo } from "@/components/ui/duo-icons";
+import { Duo, type DuoName } from "@/components/ui/duo-icons";
 import { InfoMark, Tip } from "@/components/ui/Tip";
 import type { FormState } from "@/lib/form-state";
 
@@ -21,6 +21,29 @@ export const Svg = ({ d, size = 16, stroke = 2 }: { d: string; size?: number; st
 export const CHEVRON = "M6 9l6 6 6-6";
 export const ARROW_LEFT = "M19 12H5M11 6l-6 6 6 6";
 export const UPLOAD = "M12 15V4M7.5 8.5 12 4l4.5 4.5M5 15v3.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V15";
+
+/** The soft colours a part's icon can have (the user's design image, 2026-12-11). */
+export type Tone = "blue" | "violet" | "green" | "amber" | "sky" | "pink" | "grey";
+
+/** A part's icon on its soft coloured tile. */
+export const Tile = ({ icon, tone }: { icon: DuoName; tone: Tone }) => (
+  <span className={`edt-tile ${tone}`} aria-hidden="true">
+    <Duo name={icon} size={18} />
+  </span>
+);
+
+/** A part's name at the left of its fields: its icon, the name and a line about it. */
+export function SideHead({ icon, tone, title, lead }: { icon: DuoName; tone: Tone; title: string; lead?: ReactNode }) {
+  return (
+    <div className="edt-side-h">
+      <Tile icon={icon} tone={tone} />
+      <div>
+        <h4>{title}</h4>
+        {lead && <p>{lead}</p>}
+      </div>
+    </div>
+  );
+}
 
 /** A label with "(optional)" in grey and an "i" where the design has one. */
 function Label({ id, label, optional, tip }: { id: string; label: string; optional?: boolean; tip?: string }) {
@@ -198,6 +221,7 @@ export function PersonalFields({
   canEdit,
   photo,
   foldAddress = false,
+  portal,
   say,
 }: {
   /** The last Save's answer: what was typed and what was wrong with it; before that, what is on file. */
@@ -216,6 +240,8 @@ export function PersonalFields({
    * address is read by Address search, or one of them was refused.
    */
   foldAddress?: boolean;
+  /** Where they stand with the staff portal, and what can be done about it; leave out for someone not on file yet. */
+  portal?: ReactNode;
   /** Shows a short message at the foot of the window. */
   say: (msg: string) => void;
 }) {
@@ -238,7 +264,7 @@ export function PersonalFields({
     <>
       <div className="edt-sec" ref={root}>
         <div className="edt-side">
-          <h4>Basic information</h4>
+          <SideHead icon="person" tone="blue" title="Basic information" />
           {photo}
         </div>
         <fieldset className="edt-fields" disabled={!canEdit}>
@@ -255,7 +281,7 @@ export function PersonalFields({
 
       <div className="edt-sec">
         <div className="edt-side">
-          <h4>Contact information</h4>
+          <SideHead icon="pin" tone="green" title="Contact information" />
         </div>
         <fieldset className="edt-fields" disabled={!canEdit}>
           <legend className="sr">Contact information</legend>
@@ -278,29 +304,19 @@ export function PersonalFields({
           <Text name="mobile" label="Mobile number" tip="Kept on their file. Payroll doesn't send text messages." type="tel" inputMode="tel" state={state} />
           <Text name="phone" label="Phone number" optional type="tel" inputMode="tel" state={state} />
           <Text name="email" label="Email" tip="Shown in the employees list. Payroll doesn't send emails yet." type="email" inputMode="email" state={state} />
-          <label className="edt-check">
-            {/* there is no staff portal to invite anyone to, so the box never stays ticked */}
-            <input type="checkbox" checked={false} onChange={() => say("The staff portal isn't available yet, so no invitation is sent.")} />
-            Invite employee to staff portal
-          </label>
+          {portal}
           <p className="edt-info edt-full">
             <span className="edt-info-mark">
               <InfoMark />
             </span>
-            <span>
-              The staff portal isn&apos;t available yet, so no invitation can be sent. It is where employees would see their payslips, send timesheets and leave requests, and claim expenses, without seeing sensitive data.{" "}
-              <button type="button" onClick={() => say("There is no staff portal yet, so there is no guide to read.")}>
-                Learn about the staff portal
-                <Duo name="ext" size={13} stroke={2.2} />
-              </button>
-            </span>
+            <span>In the staff portal, employees see their payslips and leave, and send in leave requests and timesheets.{!portal && " Save them first, then invite them from their own page."}</span>
           </p>
         </fieldset>
       </div>
 
       <div className="edt-sec">
         <div className="edt-side">
-          <h4>Emergency contact</h4>
+          <SideHead icon="phone" tone="pink" title="Emergency contact" />
         </div>
         <fieldset className="edt-fields" disabled={!canEdit}>
           <legend className="sr">Emergency contact</legend>

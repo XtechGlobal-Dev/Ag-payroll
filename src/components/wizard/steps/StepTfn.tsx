@@ -9,7 +9,7 @@ import { PageCard } from "../parts";
 const yesNo = (v: boolean) => (v ? "true" : "false");
 
 export function StepTfn() {
-  const { state, update } = usePayroll();
+  const { state, update, tax } = usePayroll();
   const e = selectedEmployee(state);
   const t = tfnCheck(e.tfn);
   const d = tfnDigits(e.tfn);
@@ -91,7 +91,7 @@ export function StepTfn() {
         </div>
       </div>
       <div className="explain" id="scaleblk" style={{ marginTop: 16 }}>
-        <ScaleBlock e={e} />
+        <ScaleBlock e={e} p={tax(e.id)} />
       </div>
     </PageCard>
   );

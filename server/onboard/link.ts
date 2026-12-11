@@ -23,7 +23,7 @@ export function inviteLink(orgId: string, inviteId: string, key: string): string
   return `${authEnv.appUrl}/onboard/${encodeURIComponent(orgId)}/${encodeURIComponent(inviteId)}/${encodeURIComponent(key)}`;
 }
 
-function keyMatches(key: string, keyHash: string): boolean {
+export function keyMatches(key: string, keyHash: string): boolean {
   if (!/^[0-9a-f]{64}$/.test(keyHash) || !/^[A-Za-z0-9_-]{20,100}$/.test(key)) return false;
   return timingSafeEqual(Buffer.from(hashKey(key), "hex"), Buffer.from(keyHash, "hex"));
 }

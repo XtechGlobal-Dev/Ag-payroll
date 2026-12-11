@@ -101,12 +101,11 @@ describe("addEmployeeToState", () => {
     assert.equal(roster.active.at(-1)!.base, compute(e, s.settings).base);
   });
 
-  it("joins an open pay run and puts it back to draft", () => {
+  it("joins an open pay run", () => {
     const s = defaultState();
-    s.run = { ids: ["E001", "E002"], confirmed: { E001: true, E002: true }, status: "gross" };
+    s.run = { ids: ["E001", "E002"], confirmed: { E001: true, E002: true }, status: "draft" };
     const e = addEmployeeToState(s, valid({ type: "cas", hourly: "28" }));
     assert.deepEqual(s.run.ids, ["E001", "E002", e.id]);
-    assert.equal(s.run.status, "draft");
     assert.equal(e.loadOn, false);
     const roster = rosterOf(s);
     assert.equal(roster.active.find((x) => x.id === e.id)!.inRun, true);
@@ -199,6 +198,11 @@ describe("the Employees page list (rosterOf, payCycleOf)", () => {
     assert.equal(payCycleOf(s, "2026-12-01").daysToPay, 1);
     s.run = { ids: ["E001"], confirmed: { E001: true }, status: "gross" };
     assert.equal(payCycleOf(s, "2026-12-09").daysLate, 0);
+    // confirmed and its pay date gone by: the next one is a fortnight later, for everyone active
+    assert.deepEqual([payCycleOf(s, "2026-12-09").payDate, payCycleOf(s, "2026-12-02").payDate], ["2026-12-16", "2026-12-02"]);
+    s.emps[3].inc = false;
+    assert.deepEqual(rosterOf(s, "2026-12-09").all.map((e) => e.nextPay), ["2026-12-16", "2026-12-16", "2026-12-16", ""]);
+    assert.deepEqual(rosterOf(s, "2026-12-02").all.map((e) => e.nextPay), ["2026-12-02", "", "", ""]);
     s.settings.pay = "";
     assert.equal(payCycleOf(s, "2026-12-09").payDate, "");
   });
@@ -221,12 +225,11 @@ describe("updateEmployeeInState (Edit details)", () => {
 
   it("a change to pay or TFN un-confirms them in the open pay run; a change of email doesn't", () => {
     const s = defaultState();
-    s.run = { ids: ["E001", "E002"], confirmed: { E001: true, E002: true }, status: "gross" };
+    s.run = { ids: ["E001", "E002"], confirmed: { E001: true, E002: true }, status: "draft" };
     const same = { name: "Mia Chen", title: "Sales assistant", basis: "salary", salary: "63232", cls: "Retail Employee Level 2", fund: "Sample Super Fund", member: "88001234" };
     assert.equal(updateEmployeeInState(s, "E001", valid({ ...same, email: "mia@example.com" }))!.reopened, false);
-    assert.equal(s.run.status, "gross");
+    assert.deepEqual(s.run.confirmed, { E001: true, E002: true });
     assert.equal(updateEmployeeInState(s, "E001", valid({ ...same, salary: "65000" }))!.reopened, true);
-    assert.equal(s.run.status, "draft");
     assert.deepEqual(s.run.confirmed, { E002: true });
     assert.equal(s.emps[0].salary, 65000);
   });
@@ -417,12 +420,11 @@ describe("Update pay rates", () => {
 
   it("saves only the rates that changed and un-confirms those people in an open run", () => {
     const s = defaultState();
-    s.run = { ids: ["E001", "E002"], confirmed: { E001: true, E002: true }, status: "gross" };
+    s.run = { ids: ["E001", "E002"], confirmed: { E001: true, E002: true }, status: "draft" };
     const changed = applyPayRates(s, { E001: 63232, E002: 35, E003: 31 });
     assert.deepEqual(changed.map((e) => e.id), ["E002", "E003"]);
     assert.equal(s.emps[1].hourly, 35);
     assert.equal(s.emps[2].hourly, 31);
-    assert.equal(s.run.status, "draft");
     assert.deepEqual(s.run.confirmed, { E001: true });
     assert.equal(rosterOf(s).all[1].base, compute(s.emps[1], s.settings).base);
   });

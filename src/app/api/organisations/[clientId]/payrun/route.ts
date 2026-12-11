@@ -1,6 +1,6 @@
 import { orgAccess, type OrgAccess } from "@server/auth/access";
 import { sessionForApi, type ActiveSession } from "@server/auth/dal";
-import { isAppState, keepServerOwned, stateForBrowser, upgradeState } from "@server/payroll";
+import { isAppState, isStaleRun, keepServerOwned, logSave, losesReported, stateForBrowser, upgradeState } from "@server/payroll";
 import { loadState, resetState, saveState } from "@server/store/payrun-store";
 
 type Ctx = { params: Promise<{ clientId: string }> };
@@ -39,7 +39,14 @@ export async function PUT(request: Request, ctx: Ctx) {
   if (!isAppState(body)) {
     return Response.json({ error: "Body is not a pay run document (needs settings, emps, pane, view and step)." }, { status: 422 });
   }
-  await saveState(auth.access.id, keepServerOwned(upgradeState(body), await loadState(auth.access.id)), auth.session.user.id);
+  const saved = await loadState(auth.access.id);
+  // confirmed, reopened or replaced in another tab: this one would undo that
+  if (isStaleRun(body, saved)) return Response.json({ error: "This pay run was changed in another tab. Reload the page." }, { status: 409 });
+  const next = keepServerOwned(upgradeState(body), saved);
+  // what was reported to the ATO stays as it was paid
+  if (losesReported(saved, next)) return Response.json({ error: "This pay run is reported to the ATO, so it can't be changed.", reported: true }, { status: 409 });
+  logSave(saved, next, { now: new Date().toISOString(), who: auth.session.user.name || auth.session.user.email });
+  await saveState(auth.access.id, next, auth.session.user.id);
   return Response.json({ ok: true });
 }
 

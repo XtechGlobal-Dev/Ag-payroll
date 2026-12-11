@@ -1,100 +1,23 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { createPortal } from "react-dom";
-import { dayMonthYear, formatAbn, hours, leaveDates, money, type EmployeeFile, type Payslip } from "@server/payroll";
+import { useState } from "react";
+import { dayMonthYear, leaveDates, money, r2, type EmployeeFile, type Payslip } from "@server/payroll";
+import { Svg } from "@/components/employees/PersonalFields";
 import { Duo } from "@/components/ui/duo-icons";
-import { Day, Dialog, Empty } from "./kit";
-
-/** The business as it is written on a payslip. */
-export interface Employer {
-  name: string;
-  abn: string | null;
-}
+import { Slip, type Employer } from "@/components/payslip/Slip";
+import { usePrintSlips } from "@/components/payslip/usePrint";
+import { CardHead, Day, Dialog, Empty, Figures } from "./kit";
 
 const SIZES = [5, 10, 15, 30, 60] as const;
-
-/** One payslip, as it is shown and printed. */
-function Slip({ s, file, employer }: { s: Payslip; file: EmployeeFile; employer: Employer }) {
-  return (
-    <article className="et-slip">
-      <header>
-        <div>
-          <h3>{employer.name}</h3>
-          {employer.abn && <p>ABN {formatAbn(employer.abn)}</p>}
-        </div>
-        <div className="r">
-          <b>Payslip</b>
-          <p>Paid {dayMonthYear(s.pay)}</p>
-        </div>
-      </header>
-      <dl>
-        <div>
-          <dt>Employee</dt>
-          <dd>{file.entry.name}</dd>
-        </div>
-        <div>
-          <dt>Pay period</dt>
-          <dd>{leaveDates(s.start, s.end)}</dd>
-        </div>
-        <div>
-          <dt>Employment</dt>
-          <dd>{s.typeLabel}</dd>
-        </div>
-        <div>
-          <dt>Classification</dt>
-          <dd>{s.cls || "–"}</dd>
-        </div>
-      </dl>
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">Earnings</th>
-            <th scope="col">Hours</th>
-            <th scope="col">Rate</th>
-            <th scope="col">Amount</th>
-          </tr>
-        </thead>
-        <tbody>
-          {s.lines.map((l, i) => (
-            <tr key={i}>
-              <td>{l.l}</td>
-              <td>{l.h ? hours(l.h) : ""}</td>
-              <td>{l.h && l.rate ? money(l.rate, 4).replace(/0{1,2}$/, "") : ""}</td>
-              <td>{money(l.amt)}</td>
-            </tr>
-          ))}
-          <tr className="sum">
-            <td colSpan={3}>Gross pay</td>
-            <td>{money(s.gross)}</td>
-          </tr>
-          <tr>
-            <td colSpan={3}>PAYG tax</td>
-            <td>{money(-s.tax)}</td>
-          </tr>
-          <tr className="sum net">
-            <td colSpan={3}>Net pay</td>
-            <td>{money(s.net)}</td>
-          </tr>
-        </tbody>
-      </table>
-      <p className="et-slip-super">
-        <span>
-          Superannuation{s.fund ? `, ${s.fund}` : ", fund details pending"}
-          {s.member && ` (member ${s.member})`}
-        </span>
-        <b>{money(s.sup)}</b>
-      </p>
-    </article>
-  );
-}
+const EVERY = { weekly: "Every week", fortnightly: "Every fortnight", monthly: "Every month" } as const;
 
 /**
  * Payslips (as Xero's): each confirmed pay, newest first, with a start and end date and Download selected payslips.
  * A row opens its payslip. Downloading opens the browser's print window with the chosen payslips, a page each,
- * where "Save as PDF" keeps them.
+ * where "Save as PDF" keeps them. Its look is the user's design image of 2026-12-11: three figures for this
+ * financial year, then the dates and the list, each row with View and Download.
  */
-export function PayslipsTab({ file, today, employer, payrollHref }: { file: EmployeeFile; today: string; employer: Employer; payrollHref: string }) {
+export function PayslipsTab({ file, today, employer, payrollHref }: { file: { entry: { name: string; nextPay: string }; ytd: { from: string }; bank: unknown; tabs: { slips: EmployeeFile["tabs"]["slips"] } }; today: string; employer: Employer; /** Leave out on the employee's own page. */ payrollHref?: string }) {
   const { slips } = file.tabs;
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
@@ -103,19 +26,8 @@ export function PayslipsTab({ file, today, employer, payrollHref }: { file: Empl
   const [size, setSize] = useState<number>(5);
   const [page, setPage] = useState(1);
   const [open, setOpen] = useState<Payslip | null>(null);
-  const [printing, setPrinting] = useState<Payslip[] | null>(null);
-
-  useEffect(() => {
-    if (!printing) return;
-    const done = () => setPrinting(null);
-    document.body.classList.add("et-printing");
-    window.addEventListener("afterprint", done);
-    window.print();
-    return () => {
-      document.body.classList.remove("et-printing");
-      window.removeEventListener("afterprint", done);
-    };
-  }, [printing]);
+  const { print: printSlips, node: printed } = usePrintSlips(employer);
+  const setPrinting = (list: readonly Payslip[]) => printSlips(list.map((s) => ({ s, name: file.entry.name })));
 
   const found = slips.filter((s) => (!from || s.pay >= from) && (!to || s.pay <= to));
   const list = oldest ? [...found].reverse() : found;
@@ -130,14 +42,27 @@ export function PayslipsTab({ file, today, employer, payrollHref }: { file: Empl
     setPicked(next);
   };
   const filtered = !!(from || to);
+  const { nextPay } = file.entry;
+  // the figures: this financial year, whatever dates the list is narrowed to
+  const year = slips.filter((s) => s.pay >= file.ytd.from && s.pay <= today);
+  const [last, since] = [year[0], year[year.length - 1]];
+  const when = !last ? "None yet" : year.length === 1 ? `Paid on ${dayMonthYear(last.pay)}` : `${year.every((s) => s.freq === last.freq) ? `${EVERY[last.freq]} since` : "Since"} ${dayMonthYear(since.pay)}`;
 
   return (
     <div className="edt-card">
-      <div className="edt-card-h edt-head et-slips-head">
-        <h3>Payslip history</h3>
+      <CardHead title="Payslip history" icon="note" tone="amber" end="This financial year" />
+      <div className="et-intro">
+        <Figures
+          plain
+          items={[
+            ["Payslips", String(year.length), when],
+            ["Total pay", money(r2(year.reduce((t, s) => t + s.net, 0))), file.bank ? (payrollHref ? "Paid into their bank account" : "Paid into your bank account") : "After tax"],
+            ["Last paid", last ? dayMonthYear(last.pay) : "Not yet", nextPay ? `Next pay day ${dayMonthYear(nextPay)}` : payrollHref ? "No next pay day set" : undefined],
+          ]}
+        />
         <div className="et-range">
-          <Day label="Start date" value={from} onChange={(d) => (setFrom(d), setPage(1))} today={today} max={to || undefined} />
-          <Day label="End date" value={to} onChange={(d) => (setTo(d), setPage(1))} today={today} min={from || undefined} />
+          <Day label="Paid from" value={from} onChange={(d) => (setFrom(d), setPage(1))} today={today} max={to || undefined} />
+          <Day label="Paid to" value={to} onChange={(d) => (setTo(d), setPage(1))} today={today} min={from || undefined} />
           <button type="button" className="bbtn primary" disabled={!chosen.length} onClick={() => setPrinting(chosen)}>
             <Duo name="download" size={16} line />
             Download selected payslips
@@ -145,7 +70,7 @@ export function PayslipsTab({ file, today, employer, payrollHref }: { file: Empl
         </div>
       </div>
       <div className="et-scroll">
-        <table className="et-table et-click">
+        <table className="et-table et-click et-slips">
           <thead>
             <tr>
               <th scope="col" className="c-tick">
@@ -154,60 +79,82 @@ export function PayslipsTab({ file, today, employer, payrollHref }: { file: Empl
               <th scope="col">Period</th>
               <th scope="col" aria-sort={oldest ? "ascending" : "descending"}>
                 <button type="button" onClick={() => setOldest(!oldest)}>
-                  Payment date <span aria-hidden="true">{oldest ? "↑" : "↓"}</span>
+                  Payment date
+                  <Svg d={oldest ? "M12 19V5M6 11l6-6 6 6" : "M12 5v14M6 13l6 6 6-6"} size={13} />
                 </button>
               </th>
               <th scope="col" className="r">
                 Total pay
               </th>
+              <th scope="col" className="c-do">
+                <span className="sr">View and download</span>
+              </th>
             </tr>
           </thead>
           <tbody>
-            {rows.map((s) => (
-              <tr key={s.run} onClick={(ev) => !(ev.target as HTMLElement).closest("input, button") && setOpen(s)}>
-                <td className="c-tick">
-                  <input type="checkbox" aria-label={`Select the payslip for ${leaveDates(s.start, s.end)}`} checked={picked.has(s.run)} onChange={(ev) => tick(s.run, ev.target.checked)} />
-                </td>
-                <td>
-                  <button type="button" className="et-open" onClick={() => setOpen(s)}>
-                    {leaveDates(s.start, s.end)}
-                  </button>
-                </td>
-                <td>{dayMonthYear(s.pay)}</td>
-                <td className="r num">{money(s.net)}</td>
-              </tr>
-            ))}
+            {rows.map((s) => {
+              const dates = leaveDates(s.start, s.end);
+              return (
+                <tr key={s.run} className={picked.has(s.run) ? "picked" : undefined} onClick={(ev) => !(ev.target as HTMLElement).closest("input, button") && setOpen(s)}>
+                  <td className="c-tick">
+                    <input type="checkbox" aria-label={`Select the payslip for ${dates}`} checked={picked.has(s.run)} onChange={(ev) => tick(s.run, ev.target.checked)} />
+                  </td>
+                  <td>
+                    <button type="button" className="et-open" onClick={() => setOpen(s)}>
+                      {dates}
+                    </button>
+                  </td>
+                  <td>{dayMonthYear(s.pay)}</td>
+                  <td className="r">
+                    <b>{money(s.net)}</b>
+                  </td>
+                  <td className="c-do">
+                    <div>
+                      <button type="button" className="et-icon" aria-label={`View the payslip for ${dates}`} title="View" onClick={() => setOpen(s)}>
+                        <Duo name="eye" size={17} />
+                      </button>
+                      <button type="button" className="et-icon" aria-label={`Download the payslip for ${dates}`} title="Download" onClick={() => setPrinting([s])}>
+                        <Duo name="download" size={17} />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
         {!rows.length && (
           <Empty
             icon={<Duo name="note" size={26} line />}
             title={filtered ? "No payslips between those dates" : "No payslips"}
-            text={filtered ? "Change the dates to see more." : <>They appear here when a pay run they are in is confirmed. <a href={payrollHref}>Open pay runs</a></>}
+            text={filtered ? "Change the dates to see more." : <>They appear here when {payrollHref ? <>a pay run they are in is confirmed. <a href={payrollHref}>Open pay runs</a></> : "you are paid."}</>}
           />
         )}
       </div>
       <div className="et-pages">
         <span>
-          Showing items {list.length ? `${(at - 1) * size + 1}–${(at - 1) * size + rows.length}` : "0"} of {list.length}
+          Showing {list.length ? `${(at - 1) * size + 1}–${(at - 1) * size + rows.length}` : "0"} of {list.length}
         </span>
         <label>
+          Show
           <select className="inv-input inv-select" value={size} onChange={(ev) => (setSize(+ev.target.value), setPage(1))}>
             {SIZES.map((n) => (
               <option key={n}>{n}</option>
             ))}
           </select>
-          items per page
+          a page
         </label>
-        <label>
-          Page
-          <select className="inv-input inv-select" value={at} onChange={(ev) => setPage(+ev.target.value)}>
-            {Array.from({ length: pages }, (_, i) => (
-              <option key={i}>{i + 1}</option>
-            ))}
-          </select>
-          of {pages}
-        </label>
+        <div className="et-turn">
+          <button type="button" aria-label="Previous page" disabled={at <= 1} onClick={() => setPage(at - 1)}>
+            <Svg d="M15 18l-6-6 6-6" size={15} />
+          </button>
+          <span role="status">
+            Page {at} of {pages}
+          </span>
+          <button type="button" aria-label="Next page" disabled={at >= pages} onClick={() => setPage(at + 1)}>
+            <Svg d="M9 18l6-6-6-6" size={15} />
+          </button>
+        </div>
       </div>
 
       {open && (
@@ -227,18 +174,10 @@ export function PayslipsTab({ file, today, employer, payrollHref }: { file: Empl
             </>
           }
         >
-          <Slip s={open} file={file} employer={employer} />
+          <Slip s={open} name={file.entry.name} employer={employer} />
         </Dialog>
       )}
-      {printing &&
-        createPortal(
-          <div className="et-print" aria-hidden="true">
-            {printing.map((s) => (
-              <Slip key={s.run} s={s} file={file} employer={employer} />
-            ))}
-          </div>,
-          document.body,
-        )}
+      {printed}
     </div>
   );
 }

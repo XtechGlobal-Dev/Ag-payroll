@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { requireOrg } from "@server/auth/dal";
-import { findInvite, firmReviewOf, incomeLabel } from "@server/payroll";
+import { findInvite, firmReviewOf, incomeLabel, runOpen } from "@server/payroll";
 import { loadState } from "@server/store/payrun-store";
 import { InviteReviewPage } from "@/components/employees/InviteReviewPage";
 import { AppShell } from "@/components/shell/AppShell";
@@ -29,7 +29,7 @@ export default async function ReviewInviteRoute({ params }: { params: Promise<{ 
   if (!review) redirect(list);
   return (
     <AppShell user={user} org={{ id: access.id, name: access.name }} active={`/o/${access.id}/employees`}>
-      <InviteReviewPage companyId={access.id} inviteId={invite.id} listHref={list} review={review} income={incomeLabel(invite)} hasRun={!!state.run} />
+      <InviteReviewPage companyId={access.id} inviteId={invite.id} listHref={list} review={review} income={incomeLabel(invite)} hasRun={runOpen(state)} />
     </AppShell>
   );
 }

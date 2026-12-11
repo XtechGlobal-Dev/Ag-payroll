@@ -3,7 +3,11 @@
  * The rules match the Gross Pay Run Classic prototype exactly (award rates, allowances, bonuses, OTE split, hours checks).
  */
 import { ALLOWANCE_TYPES, allowanceRate, BONUS_TYPES, HOUR_TYPES, PAYS_PER_YEAR } from "./award";
+import { onOpenCalendar } from "./calendars";
+import { dayMonthYear } from "./overview";
+import { finalDue, finalLines, gone } from "./final-pay";
 import { hours as hf, money as m, r2 } from "./format";
+import { keptLines, payInputsOf, tfnExcused } from "./pay-inputs";
 import { tfnCheck } from "./tfn";
 import type {
   AllPurpose,
@@ -17,6 +21,7 @@ import type {
   HourType,
   PayLine,
   PayRun,
+  Rates,
   SalaryCheck,
   Settings,
   StepState,
@@ -110,7 +115,36 @@ export function allowanceLines(e: Employee, settings: Settings, weeks: number): 
   return out;
 }
 
+/**
+ * The pay template's earnings lines (2026-12-11): an award rate or a rate of its own for so many hours, or one of
+ * the firm's pay items. Hours worked count towards the ordinary hours, as they do on the timesheet.
+ */
+function templateLines(e: Employee, settings: Settings, base: number, R: Rates["perm"]): { line: PayLine; hours: "work" | "ot" | "" }[] {
+  const out: { line: PayLine; hours: "work" | "ot" | "" }[] = [];
+  // an unscheduled pay has only what is typed into it
+  const kept = settings.back || gone(payInputsOf(e).final, settings) ? [] : keptLines(e, payInputsOf(e).lines);
+  for (const l of [...kept, ...(e.once ?? [])]) {
+    if (l.kind !== "earn") continue;
+    const item = l.item ? settings.items?.find((x) => x.id === l.item) : undefined;
+    const t = HOUR_TYPES.find((x) => x.sec === "earn" && x.l === l.type);
+    const account = l.account || item?.account;
+    const mk = (h: number, rate: number, amt: number, ote: boolean, expr: string): PayLine => ({ ...extraLine("tpl-" + l.id, l.type, amt, ote, "item", expr, kept.includes(l) ? "From their pay template." : "Added to this pay."), h, rate, ...(account ? { account } : {}) });
+    if (item?.how === "fixed") {
+      const amt = r2(l.calc === "rate" ? l.value : item.rate);
+      if (amt > 0) out.push({ line: { ...mk(0, 0, amt, item.ote, "fixed amount"), untaxed: !item.tax }, hours: "" });
+    } else if (item || t) {
+      const own = l.calc === "rate" && l.value > 0;
+      const rate = own ? r2(l.value) : item ? r2(item.how === "multiple" ? base * item.rate : item.rate) : r2((base * R[t!.rk!]) / 100);
+      const amt = r2(l.units * rate);
+      const ote = item ? item.ote : t!.g === "work";
+      if (amt > 0) out.push({ line: { ...mk(l.units, rate, amt, ote, `${hf(l.units)} ${item ? "×" : "hrs ×"} ${m(rate)}`), untaxed: !!item && !item.tax }, hours: item ? (item.how === "multiple" ? (item.ote ? "work" : "ot") : "") : t!.g === "work" ? "work" : "ot" });
+    }
+  }
+  return out;
+}
+
 export function compute(e: Employee, settings: Settings): Computation {
+  const inp = payInputsOf(e);
   const cas = e.type === "cas";
   const R = settings.rates[cas ? "cas" : "perm"];
   const ppy = PAYS_PER_YEAR[settings.freq];
@@ -241,31 +275,52 @@ export function compute(e: Employee, settings: Settings): Computation {
       pct: 0,
       rate: 0,
       amt: r2((al.amt * p) / 100),
-      ote: true,
+      // the Taxes tab's answer, once it has been saved
+      ote: inp.taxSaved ? inp.tax.loadingSuper : true,
       kind: "load",
       allowed: true,
       extra: 0,
       expr: `${m(al.amt)} × ${p}%`,
-      why: "Added to annual leave. Counts as OTE unless it only makes up for lost overtime.",
+      why: inp.taxSaved && !inp.tax.loadingSuper ? "Added to annual leave. Their Taxes tab says super isn't paid on it." : "Added to annual leave. Counts as OTE unless it only makes up for lost overtime.",
     };
   }
   const bonuses = bonusLines(e, base0, hpw);
   const allows = allowanceLines(e, settings, weeks);
   const extras = bonuses.concat(allows);
+  const own = templateLines(e, settings, base, R);
+  for (const x of own) {
+    if (x.hours === "work") ordW = r2(ordW + x.line.h);
+    if (x.hours === "ot") otH = r2(otH + x.line.h);
+  }
+  const items = own.map((x) => x.line);
+  for (const x of e.cash ?? []) {
+    const what = x.key === "al" ? "Annual leave" : "Personal leave";
+    const amt = r2(x.h * base);
+    items.push({ ...extraLine("cash-" + x.req, `${what} cashed out`, amt, true, "item", `${hf(x.h)} hrs × ${m(base)}`, "Leave paid out instead of taken, from its approved request."), h: x.h, rate: base });
+    const p = +e.loadPct || 0;
+    if (x.key === "al" && !cas && e.loadOn && p > 0)
+      items.push(extraLine("cashload-" + x.req, `Leave loading ${p}% on leave cashed out`, r2((amt * p) / 100), inp.taxSaved ? inp.tax.loadingSuper : true, "item", `${m(amt)} × ${p}%`, "They get what they would have been paid on leave."));
+  }
+  if (inp.final && finalDue(inp.final, settings)) items.push(...finalLines(inp.final, base, +e.loadPct || 0));
   const lhPaid = ap.on ? r2(lines.filter((L) => L.h > 0 && L.pct > 0).reduce((s, L) => s + (L.h * ap.amt * L.pct) / 100, 0)) : 0;
 
   const all = lines
     .filter((x) => x.h > 0)
     .concat(loading ? [loading] : [])
-    .concat(extras);
+    .concat(extras)
+    .concat(items.filter((x) => x.amt > 0));
   const gross = r2(all.reduce((s, x) => s + x.amt, 0));
   const ote = r2(all.filter((x) => x.ote).reduce((s, x) => s + x.amt, 0));
   const nonOte = r2(gross - ote);
-  const expected = cas ? null : r2(hpw * weeks);
+  const left = gone(inp.final, settings);
+  const expected = cas || inp.contractor || settings.back || left ? null : r2(hpw * weeks);
   const counted = r2(ordW + paidL + unpaidH);
 
   const checks: Check[] = [];
-  if (cas) checks.push({ t: "info", m: `Casual: pay the ${hf(ordW)} hrs worked. Each shift must be at least 3 hrs (minimum engagement).` });
+  if (settings.back) checks.push({ t: "info", m: "Unscheduled pay: only what is entered here is paid." });
+  else if (left) checks.push({ t: "info", m: `They left on ${dayMonthYear(inp.final!.on)}: this is their final pay, with no ordinary hours.` });
+  else if (inp.contractor) checks.push({ t: "info", m: `Contractor: pay the ${hf(ordW)} hrs on their invoice or timesheet.` });
+  else if (cas) checks.push({ t: "info", m: `Casual: pay the ${hf(ordW)} hrs worked. Each shift must be at least 3 hrs (minimum engagement).` });
   else if (hpw <= 0) checks.push({ t: "bad", m: "Set the ordinary hours per week." });
   else {
     const exp = expected as number;
@@ -280,11 +335,12 @@ export function compute(e: Employee, settings: Settings): Computation {
       });
     else checks.push({ t: "warn", m: `${hf(-d)} hrs short of ${hf(exp)}. Record the missing time as unpaid leave, or check the timesheet.` });
   }
+  if (inp.final && !left && finalDue(inp.final, settings)) checks.push({ t: "warn", m: `Their last day is ${dayMonthYear(inp.final.on)}: pay only the hours up to it. Their final pay is in this pay.` });
   if (base <= 0) checks.push({ t: "bad", m: "Base rate is $0. Enter a salary or hourly rate." });
 
   // The salary check compares against the salary itself, so it uses the rate before the all-purpose allowance.
   let sal: SalaryCheck | null = null;
-  if (salaried && hpw > 0) {
+  if (salaried && hpw > 0 && !settings.back && !left) {
     const per = r2((+e.salary || 0) / ppy);
     const bh = r2(ordW + paidL);
     const atBase = r2(bh * base0);
@@ -308,6 +364,7 @@ export function compute(e: Employee, settings: Settings): Computation {
     bonuses,
     allows,
     extras,
+    items,
     lhPaid,
     gross,
     ote,
@@ -327,12 +384,15 @@ export function compute(e: Employee, settings: Settings): Computation {
 export const statusOf = (c: Computation): EmployeeStatus =>
   c.checks.some((x) => x.t === "bad") ? "bad" : c.checks.some((x) => x.t === "warn") ? "warn" : "ok";
 
+/** No TFN, and that changes nothing: a TFN exemption, or a contractor whose pay has no tax taken. */
+const noTfnNeeded = (e: Employee): boolean => tfnExcused(e) || payInputsOf(e).contractor === "NON";
+
 export function issuesFor(e: Employee, c: Computation): string[] {
   const out: string[] = [];
   const t = tfnCheck(e.tfn);
   c.checks.filter((x) => x.t === "warn" || x.t === "bad").forEach((x) => out.push(x.m));
   if (t.s === "bad") out.push(`TFN ${t.l.toLowerCase()}.`);
-  if (t.s === "none") out.push("No TFN provided (47% withholding in the tax step).");
+  if (t.s === "none" && !noTfnNeeded(e)) out.push("No TFN provided (47% withholding in the tax step).");
   return out;
 }
 
@@ -342,17 +402,18 @@ export const employeeState = (e: Employee, c: Computation): EmployeeStatus =>
 /** Status of the eight wizard steps for one employee. */
 export function stepStates(e: Employee, c: Computation, run: PayRun | null): StepState[] {
   const t = tfnCheck(e.tfn);
+  const tfnOk = t.s === "ok" || (t.s === "none" && noTfnNeeded(e));
   const conf = !!(run && run.confirmed[e.id]);
-  const hasEarn = c.lines.some((L) => (L.kind === "work" || L.kind === "ot") && L.h > 0) || c.extras.length > 0;
+  const hasEarn = c.lines.some((L) => (L.kind === "work" || L.kind === "ot") && L.h > 0) || c.extras.length > 0 || c.items.length > 0;
   return [
     e.name && e.cls ? "done" : "todo",
-    t.s === "ok" ? "done" : "warn",
+    tfnOk ? "done" : "warn",
     "done",
     c.base > 0 && (c.cas || c.hpw > 0) ? "done" : "todo",
     hasEarn || c.paidL > 0 ? "done" : "todo",
     c.cas ? (c.all.length ? "done" : "todo") : statusOf(c) === "ok" ? "done" : "warn",
     c.gross > 0 ? "done" : "todo",
-    conf ? "done" : t.s === "ok" ? "todo" : "warn",
+    conf ? "done" : tfnOk ? "todo" : "warn",
   ];
 }
 
@@ -367,6 +428,6 @@ export function visibleTypes(e: Employee): HourType[] {
 export const runEmployees = (s: AppState): Employee[] => (s.run ? s.emps.filter((e) => s.run!.ids.includes(e.id)) : []);
 
 /** Employees counted in the totals: the pay run's, or everyone ticked to include. */
-export const listEmployees = (s: AppState): Employee[] => (s.run ? runEmployees(s) : s.emps.filter((e) => e.inc !== false));
+export const listEmployees = (s: AppState): Employee[] => (s.run ? runEmployees(s) : s.emps.filter((e) => e.inc !== false && onOpenCalendar(s, e)));
 
 export const sumAmounts = (lines: PayLine[]): number => r2(lines.reduce((s, x) => s + x.amt, 0));
