@@ -485,5 +485,10 @@ export function useForm<T extends object>(first: T, onDirty: (dirty: boolean) =>
     return () => onDirty(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the page's setter; only a change matters
   }, [dirty]);
-  return { value, set: (part: Partial<T>) => setValue((v) => ({ ...v, ...part })), reset: () => setValue(start), /** A Save went through: what is typed is what is on file. */ saved: () => setStart(value), dirty };
+  /** A Save went through: what is typed is what is on file, but for `part` (a TFN box goes back to empty). */
+  const saved = (part: Partial<T> = {}) => {
+    setStart({ ...value, ...part });
+    setValue((v) => ({ ...v, ...part }));
+  };
+  return { value, set: (part: Partial<T>) => setValue((v) => ({ ...v, ...part })), reset: () => setValue(start), saved, dirty };
 }

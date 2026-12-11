@@ -234,7 +234,7 @@ export function TaxesTab({ file, run, canEdit, say, onDirty, history }: TabProps
           busy={op.busy}
           dirty={form.dirty}
           onCancel={() => (form.reset(), op.clear())}
-          onSave={() => op.send("tax", v, () => form.set({ tfn: "" }))}
+          onSave={() => op.send("tax", v, () => form.saved({ tfn: "" }))}
           left={
             <span className={`edt-note${wrong ? " imp-why" : ""}`}>
               {wrong ? `Fix the ${wrong === 1 ? "field" : `${wrong} fields`} marked in red` : form.dirty ? "Save to keep what you changed" : `Pay runs use ${scale}`}
